@@ -378,13 +378,20 @@
         ctx.fillText(`⚛${y.acad}`, sc.x + 12 * cam.zoom, sc.y + hexR * 0.56);
       }
 
-      // Capital / Boss City labels
+      // Capital / Boss City labels (clean dark pill positioned high above token!)
       if (t.isCapital || t.isBoss) {
-        ctx.fillStyle = t.isCapital ? "#ffb52e" : (t.owner === "player" ? "#45e08b" : "#ff4f68");
-        ctx.font = `800 ${Math.round(10 * cam.zoom)}px 'Space Grotesk', sans-serif`;
+        const tag = t.isCapital ? "SOLAR HIVE" : `${t.cityName.toUpperCase()} • 11`;
+        ctx.font = `800 ${Math.round(8.8 * cam.zoom)}px 'Space Grotesk', sans-serif`;
+        const tw = ctx.measureText(tag).width + 10 * cam.zoom;
+        const ly = sc.y - hexR * 0.80;
+        ctx.fillStyle = "rgba(6, 15, 28, 0.92)";
+        ctx.fillRect(sc.x - tw / 2, ly - 9 * cam.zoom, tw, 13 * cam.zoom);
+        ctx.strokeStyle = t.isCapital ? "#ffb52e" : (t.owner === "player" ? "#45e08b" : "#ff4f68");
+        ctx.lineWidth = 1;
+        ctx.strokeRect(sc.x - tw / 2, ly - 9 * cam.zoom, tw, 13 * cam.zoom);
+        ctx.fillStyle = t.isCapital ? "#ffe08a" : (t.owner === "player" ? "#a6ffcb" : "#ffb8c2");
         ctx.textAlign = "center";
-        const tag = t.isCapital ? "SOLAR HIVE" : `${t.cityName.toUpperCase()} • LV 11`;
-        ctx.fillText(tag, sc.x, sc.y - hexR * 0.56);
+        ctx.fillText(tag, sc.x, ly + 0.5 * cam.zoom);
       }
 
       // Path Level Badge (1..10)
@@ -406,17 +413,21 @@
         ctx.textBaseline = "alphabetic";
       }
 
-      // Improvement tag
+      // Improvement badge (top-left corner — zero overlap with bottom yield pips!)
       if (t.improvement) {
         const imp = RULESET.improvements.find((i) => i.id === t.improvement);
         if (imp) {
-          ctx.fillStyle = "rgba(8, 22, 38, 0.92)";
-          ctx.fillRect(sc.x - 16 * cam.zoom, sc.y + hexR * 0.16, 32 * cam.zoom, 13 * cam.zoom);
+          const ix = sc.x - hexR * 0.42, iy = sc.y - hexR * 0.36;
+          ctx.fillStyle = "rgba(8, 22, 38, 0.94)";
+          ctx.fillRect(ix - 14 * cam.zoom, iy - 6.5 * cam.zoom, 28 * cam.zoom, 13 * cam.zoom);
           ctx.strokeStyle = "#ffb52e"; ctx.lineWidth = 1;
-          ctx.strokeRect(sc.x - 16 * cam.zoom, sc.y + hexR * 0.16, 32 * cam.zoom, 13 * cam.zoom);
+          ctx.strokeRect(ix - 14 * cam.zoom, iy - 6.5 * cam.zoom, 28 * cam.zoom, 13 * cam.zoom);
           ctx.fillStyle = "#ffe08a";
-          ctx.font = `800 ${Math.round(8.2 * cam.zoom)}px 'Space Grotesk', sans-serif`;
-          ctx.fillText(imp.short, sc.x, sc.y + hexR * 0.16 + 9.5 * cam.zoom);
+          ctx.font = `800 ${Math.round(7.6 * cam.zoom)}px 'Space Grotesk', sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(imp.short, ix, iy + 0.5 * cam.zoom);
+          ctx.textBaseline = "alphabetic";
         }
       }
 

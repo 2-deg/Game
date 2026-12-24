@@ -32,6 +32,9 @@
   <link rel="preload" as="image" href="assets/portraits/phys.png" />
   <link rel="preload" as="image" href="assets/portraits/c_expert.png" />
   <link rel="preload" as="image" href="assets/portraits/java_expert.png" />
+  <link rel="preload" as="image" href="assets/portraits/enemy_tech.png" />
+  <link rel="preload" as="image" href="assets/portraits/enemy_coder.png" />
+  <link rel="preload" as="image" href="assets/portraits/enemy_phys.png" />
   <link rel="preload" as="image" href="assets/portraits/boss_crimson.png" />
   <link rel="preload" as="image" href="assets/portraits/boss_obsidian.png" />
   <style>:root {
@@ -257,10 +260,11 @@ html, body {
 .tech-board { position: relative; min-width: 600px; height: 318px; }
 .tech-lines-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 .tech-node {
-  position: absolute; z-index: 2; width: 176px; transform: translate(-50%, -50%);
+  position: absolute; z-index: 3; width: 176px; transform: translate(-50%, -50%);
   padding: 10px; border-radius: 12px; text-align: left; cursor: pointer;
-  border: 1.5px solid rgba(120,165,215,0.35);
-  background: linear-gradient(180deg, #132540, #0c192c); color: var(--ink);
+  border: 1.5px solid rgba(120,165,215,0.4);
+  background: #102139; color: var(--ink);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.45);
 }
 .tech-node.done { border-color: var(--gold); background: linear-gradient(180deg, #3c2a10, #1f1608); }
 .tech-node.researching { border-color: var(--green); box-shadow: 0 0 20px rgba(69,224,139,0.35); }
@@ -536,8 +540,8 @@ html, body {
     <div id="techModal" class="modal-backdrop" role="dialog" aria-modal="true">
       <div class="modal-card">
         <div class="modal-head"><h2>ACADEMIA TECH TREE</h2><button id="btnCloseTech" class="icon-btn" type="button">×</button></div>
-        <div class="tech-era-row"><span>ERA I • FOUNDATIONS</span><span>ERA II • ENGINEERING</span><span>ERA III • FRONTIER</span></div>
         <div class="tech-board-wrap">
+          <div class="tech-era-row" style="min-width:600px;"><span>ERA I • FOUNDATIONS</span><span>ERA II • ENGINEERING</span><span>ERA III • FRONTIER</span></div>
           <div id="techBoard" class="tech-board"><svg id="techLinesSvg" class="tech-lines-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg></div>
         </div>
       </div>
@@ -1818,13 +1822,20 @@ window.QB["AIMLExpert"] = [
         ctx.fillText(`⚛${y.acad}`, sc.x + 12 * cam.zoom, sc.y + hexR * 0.56);
       }
 
-      // Capital / Boss City labels
+      // Capital / Boss City labels (clean dark pill positioned high above token!)
       if (t.isCapital || t.isBoss) {
-        ctx.fillStyle = t.isCapital ? "#ffb52e" : (t.owner === "player" ? "#45e08b" : "#ff4f68");
-        ctx.font = `800 ${Math.round(10 * cam.zoom)}px 'Space Grotesk', sans-serif`;
+        const tag = t.isCapital ? "SOLAR HIVE" : `${t.cityName.toUpperCase()} • 11`;
+        ctx.font = `800 ${Math.round(8.8 * cam.zoom)}px 'Space Grotesk', sans-serif`;
+        const tw = ctx.measureText(tag).width + 10 * cam.zoom;
+        const ly = sc.y - hexR * 0.80;
+        ctx.fillStyle = "rgba(6, 15, 28, 0.92)";
+        ctx.fillRect(sc.x - tw / 2, ly - 9 * cam.zoom, tw, 13 * cam.zoom);
+        ctx.strokeStyle = t.isCapital ? "#ffb52e" : (t.owner === "player" ? "#45e08b" : "#ff4f68");
+        ctx.lineWidth = 1;
+        ctx.strokeRect(sc.x - tw / 2, ly - 9 * cam.zoom, tw, 13 * cam.zoom);
+        ctx.fillStyle = t.isCapital ? "#ffe08a" : (t.owner === "player" ? "#a6ffcb" : "#ffb8c2");
         ctx.textAlign = "center";
-        const tag = t.isCapital ? "SOLAR HIVE" : `${t.cityName.toUpperCase()} • LV 11`;
-        ctx.fillText(tag, sc.x, sc.y - hexR * 0.56);
+        ctx.fillText(tag, sc.x, ly + 0.5 * cam.zoom);
       }
 
       // Path Level Badge (1..10)
@@ -1846,17 +1857,21 @@ window.QB["AIMLExpert"] = [
         ctx.textBaseline = "alphabetic";
       }
 
-      // Improvement tag
+      // Improvement badge (top-left corner — zero overlap with bottom yield pips!)
       if (t.improvement) {
         const imp = RULESET.improvements.find((i) => i.id === t.improvement);
         if (imp) {
-          ctx.fillStyle = "rgba(8, 22, 38, 0.92)";
-          ctx.fillRect(sc.x - 16 * cam.zoom, sc.y + hexR * 0.16, 32 * cam.zoom, 13 * cam.zoom);
+          const ix = sc.x - hexR * 0.42, iy = sc.y - hexR * 0.36;
+          ctx.fillStyle = "rgba(8, 22, 38, 0.94)";
+          ctx.fillRect(ix - 14 * cam.zoom, iy - 6.5 * cam.zoom, 28 * cam.zoom, 13 * cam.zoom);
           ctx.strokeStyle = "#ffb52e"; ctx.lineWidth = 1;
-          ctx.strokeRect(sc.x - 16 * cam.zoom, sc.y + hexR * 0.16, 32 * cam.zoom, 13 * cam.zoom);
+          ctx.strokeRect(ix - 14 * cam.zoom, iy - 6.5 * cam.zoom, 28 * cam.zoom, 13 * cam.zoom);
           ctx.fillStyle = "#ffe08a";
-          ctx.font = `800 ${Math.round(8.2 * cam.zoom)}px 'Space Grotesk', sans-serif`;
-          ctx.fillText(imp.short, sc.x, sc.y + hexR * 0.16 + 9.5 * cam.zoom);
+          ctx.font = `800 ${Math.round(7.6 * cam.zoom)}px 'Space Grotesk', sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(imp.short, ix, iy + 0.5 * cam.zoom);
+          ctx.textBaseline = "alphabetic";
         }
       }
 
