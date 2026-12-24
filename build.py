@@ -10,6 +10,7 @@ data_files = [
     "questions-software-b1.js",
     "questions-cyber.js",
     "questions-software-b2.js",
+    "ruleset-data.js",
     "campaign-data.js",
 ]
 data = "\n;\n".join((root / name).read_text(encoding="utf-8") for name in data_files)

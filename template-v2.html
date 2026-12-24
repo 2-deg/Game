@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <meta name="description" content="MindIsles — Visual character-driven knowledge strategy game across a fog-covered beehive kingdom." />
+  <meta name="description" content="MindIsles — Visual character-driven hex strategy game inspired by Unciv rulesets & CoC progression." />
   <title>MindIsles — Knowledge Beehive Kingdom</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,3 59,18 59,46 32,61 5,46 5,18' fill='%23ffb52e' stroke='%23fff0b3' stroke-width='4'/%3E%3Cpolygon points='32,16 46,24 46,40 32,48 18,40 18,24' fill='%230c1a2e'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -46,33 +46,43 @@
         <canvas id="fogCanvas"></canvas>
         <svg id="mapPathsSvg" class="map-paths-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
         <div id="mapHomeSquad" class="map-home-squad"></div>
+        <div id="mapFloatYields" class="map-float-yields"></div>
         <div id="mapNodes" class="map-nodes"></div>
 
         <header class="hud-top">
           <button id="btnSquad" class="hud-squad-btn" type="button" aria-label="Open Squad">
             <span class="hud-squad-avatar"><img id="hudHeroImg" src="assets/portraits/math.png" alt="Hero" /></span>
             <span class="hud-squad-meta">
-              <small id="hudHeroLv">HERO LV.1</small>
+              <small id="hudHeroLv">HERO LV.2</small>
               <span id="hudHeroName">Mathematician</span>
             </span>
           </button>
 
-          <div class="hud-res" aria-label="Resources">
-            <div class="res-pill" title="Knowledge Stars"><i class="res-dot star"></i><span id="hudStars">60</span></div>
-            <div class="res-pill" title="Academia"><i class="res-dot acad"></i><span id="hudAcad">120</span></div>
+          <div class="hud-res" aria-label="Resources and Yields">
+            <div class="res-pill" title="Knowledge Stars"><i class="res-dot star"></i><span id="hudStars">60</span><em id="hudStarYield" class="res-yield">+6</em></div>
+            <div class="res-pill" title="Academia"><i class="res-dot acad"></i><span id="hudAcad">120</span><em id="hudAcadYield" class="res-yield">+8</em></div>
           </div>
 
           <div class="hud-actions">
+            <button id="btnTech" class="icon-btn tech-btn" type="button" title="Academia Tech Tree">TECH</button>
             <button id="btnPathBar" class="icon-btn" type="button" title="Path Bar">⬡</button>
             <button id="btnMute" class="icon-btn" type="button" title="Sound">🔊</button>
             <button id="btnReset" class="icon-btn" type="button" title="Reset">↺</button>
           </div>
         </header>
 
-        <div id="mapTitleChip" class="map-title-chip">PATH 1 • 0 / 10</div>
+        <div id="mapTitleChip" class="map-title-chip">
+          <span id="hudEra">ERA I</span>
+          <span>•</span>
+          <span id="hudTurn">TURN 1</span>
+          <span>•</span>
+          <span id="hudPathStatus">PATH 1 • 0 / 10</span>
+        </div>
 
         <div class="map-bottom-bar">
+          <button id="btnBuild" class="btn-ghost" type="button">BUILD</button>
           <button id="btnMapPlay" class="btn-play" type="button">PLAY</button>
+          <button id="btnNextTurn" class="btn-turn" type="button">NEXT TURN</button>
         </div>
       </div>
     </section>
@@ -109,7 +119,7 @@
           <div id="bossHpWrap" class="boss-hp-wrap"><div id="bossHpFill" class="boss-hp-fill" style="width:100%"></div></div>
         </div>
 
-        <div style="display:flex;align-items:center;gap:8px;">
+        <div style="display:flex;align-items:center;gap:6px;">
           <div id="enemyShields" class="shields" aria-label="Enemy Shields"></div>
           <button id="btnExplain" class="icon-btn" type="button" title="Concept Tip">?</button>
           <button id="btnLeaveBattle" class="icon-btn" type="button" title="Back">←</button>
@@ -124,12 +134,13 @@
         <div id="qReadonlyNote" class="q-readonly-note" style="display:none;"></div>
       </div>
 
-      <!-- Turn Order Choice Over Live Characters -->
+      <!-- Pre-Battle Unciv Combat Preview + Turn Order Choice -->
       <div id="turnChoiceBox" class="turn-choice-box hidden">
         <div id="turnChoiceTitle" class="turn-choice-title">WHO STARTS FIRST?</div>
+        <div id="combatPreview" class="combat-preview"></div>
         <div class="turn-choice-btns">
-          <button id="btnYouFirst" class="btn-play" type="button" style="min-width:155px;font-size:14px;">YOU FIRST</button>
-          <button id="btnEnemyFirst" class="btn-play boss" type="button" style="min-width:155px;font-size:14px;">ENEMY FIRST</button>
+          <button id="btnYouFirst" class="btn-play" type="button" style="min-width:140px;font-size:13px;padding:10px 18px;">YOU FIRST</button>
+          <button id="btnEnemyFirst" class="btn-play boss" type="button" style="min-width:140px;font-size:13px;padding:10px 18px;">ENEMY FIRST</button>
         </div>
       </div>
 
@@ -140,14 +151,44 @@
       <div id="arenaSquadBar" class="arena-squad-bar"></div>
     </section>
 
-    <!-- ========== MODALS: SQUAD / RESULT / EXPLAIN ========== -->
+    <!-- ========== MODALS: SQUAD / TECH TREE / BUILD / RESULT / EXPLAIN ========== -->
     <div id="squadModal" class="modal-backdrop" role="dialog" aria-modal="true">
       <div class="modal-card">
         <div class="modal-head">
-          <h2>SQUAD &amp; HERO ROLE</h2>
+          <h2>SQUAD &amp; PROMOTIONS</h2>
           <button id="btnCloseSquad" class="icon-btn" type="button">×</button>
         </div>
         <div id="squadGrid" class="squad-grid"></div>
+      </div>
+    </div>
+
+    <div id="techModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-card tech-modal-card">
+        <div class="modal-head">
+          <h2>ACADEMIA TECH TREE</h2>
+          <button id="btnCloseTech" class="icon-btn" type="button">×</button>
+        </div>
+        <div class="tech-era-row">
+          <span>ERA I • FOUNDATIONS</span>
+          <span>ERA II • APPLIED ENG</span>
+          <span>ERA III • FRONTIER</span>
+        </div>
+        <div class="tech-board-wrap">
+          <div id="techBoard" class="tech-board">
+            <svg id="techLinesSvg" class="tech-lines-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="buildModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>HIVE IMPROVEMENTS</h2>
+          <button id="btnCloseBuild" class="icon-btn" type="button">×</button>
+        </div>
+        <div id="buildSub" style="font-size:12px;color:var(--muted);margin-bottom:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;">BUILD ON HOME &amp; CONQUERED CELLS</div>
+        <div id="buildGrid" class="build-grid"></div>
       </div>
     </div>
 

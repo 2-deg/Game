@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <meta name="description" content="MindIsles — Visual character-driven knowledge strategy game across a fog-covered beehive kingdom." />
+  <meta name="description" content="MindIsles — Visual character-driven hex strategy game inspired by Unciv rulesets & CoC progression." />
   <title>MindIsles — Knowledge Beehive Kingdom</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,3 59,18 59,46 32,61 5,46 5,18' fill='%23ffb52e' stroke='%23fff0b3' stroke-width='4'/%3E%3Cpolygon points='32,16 46,24 46,40 32,48 18,40 18,24' fill='%230c1a2e'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1097,6 +1097,213 @@ html, body {
 @media (max-width: 430px) {
   .hud-squad-meta span { display: none; }
 }
+
+/* ====== UNCIV-INSPIRED SYSTEMS & MOBILE POLISH ====== */
+.modal-card { scrollbar-width: thin; scrollbar-color: rgba(255,190,65,0.45) rgba(8,18,34,0.6); }
+.modal-card::-webkit-scrollbar { width: 6px; height: 6px; }
+.modal-card::-webkit-scrollbar-track { background: rgba(8,18,34,0.6); border-radius: 99px; }
+.modal-card::-webkit-scrollbar-thumb { background: rgba(255,190,65,0.45); border-radius: 99px; }
+
+.res-yield {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+  color: #45e08b;
+  margin-left: 1px;
+}
+.tech-btn {
+  width: auto !important;
+  padding: 0 11px;
+  font-size: 10px !important;
+  letter-spacing: 0.1em;
+  border-color: rgba(56,225,255,0.55) !important;
+  color: var(--cyan) !important;
+}
+.btn-turn {
+  padding: 12px 18px;
+  border-radius: 13px;
+  border: 1.5px solid rgba(56,225,255,0.75);
+  background: linear-gradient(180deg, #1b4d6e, #0d2a42);
+  color: #e6fbff;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.45), 0 0 18px rgba(56,225,255,0.28);
+  white-space: nowrap;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.btn-turn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0,0,0,0.55), 0 0 24px rgba(56,225,255,0.45); }
+
+/* True Unciv 3-state fog: completely hide unexplored future paths/nodes */
+.map-node.unexplored { display: none !important; }
+.map-node.explored { opacity: 0.45; filter: saturate(0.4); }
+.map-node .terrain-dot {
+  position: absolute;
+  bottom: -6px; right: -4px;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid #07101c;
+}
+.imp-tag {
+  position: absolute;
+  bottom: -22px; left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(12, 26, 48, 0.92);
+  border: 1px solid var(--amber);
+  color: var(--amber-hi);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.map-float-yields { position: absolute; inset: 0; pointer-events: none; z-index: 26; }
+.float-yield {
+  position: absolute;
+  transform: translate(-50%, 0);
+  font-weight: 800;
+  font-size: 15px;
+  color: #ffe28c;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.85), 0 0 12px rgba(255,181,46,0.6);
+  animation: yieldRise 1.35s ease forwards;
+  white-space: nowrap;
+}
+@keyframes yieldRise {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.9); }
+  20% { opacity: 1; transform: translate(-50%, -8px) scale(1.06); }
+  100% { opacity: 0; transform: translate(-50%, -44px) scale(0.95); }
+}
+
+/* Pre-battle Unciv Combat Preview strip */
+.combat-preview {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  max-width: 390px;
+}
+.cp-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  background: rgba(15, 32, 56, 0.92);
+  border: 1px solid rgba(145, 190, 240, 0.35);
+  color: #dce9fa;
+  white-space: nowrap;
+}
+.cp-chip.good { border-color: rgba(69,224,139,0.65); color: #9effc7; }
+.cp-chip.info { border-color: rgba(56,225,255,0.65); color: #9defff; }
+.cp-chip.gold { border-color: rgba(255,196,77,0.65); color: #ffe299; }
+
+/* Academia Tech Tree Board */
+.tech-modal-card { width: min(820px, 96vw); }
+.tech-era-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--amber);
+}
+.tech-board-wrap { overflow-x: auto; padding-bottom: 6px; }
+.tech-board {
+  position: relative;
+  min-width: 580px;
+  height: 310px;
+}
+.tech-lines-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+.tech-node {
+  position: absolute;
+  z-index: 2;
+  width: 170px;
+  transform: translate(-50%, -50%);
+  padding: 10px 10px;
+  border-radius: 13px;
+  border: 1.5px solid rgba(120,165,215,0.35);
+  background: linear-gradient(180deg, #132540, #0c192c);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.tech-node:hover:not(:disabled) { transform: translate(-50%, -54%); border-color: var(--cyan); }
+.tech-node.done { border-color: var(--amber); background: linear-gradient(180deg, #3c2a10, #1f1608); }
+.tech-node.avail { border-color: var(--cyan); box-shadow: 0 0 18px rgba(56,225,255,0.28); }
+.tech-node:disabled:not(.done) { opacity: 0.5; cursor: default; }
+.tech-node strong { display: block; font-size: 12px; font-weight: 800; margin-bottom: 3px; }
+.tech-node small { display: block; font-size: 10px; color: var(--cyan); font-weight: 700; margin-bottom: 5px; }
+.tech-node.done small { color: var(--amber-hi); }
+.tech-cost {
+  font-size: 10px; font-weight: 800; color: #dbe9f8;
+  padding: 2px 7px; border-radius: 999px;
+  background: rgba(56,225,255,0.16);
+  display: inline-block;
+}
+.tech-node.done .tech-cost { background: rgba(255,181,46,0.22); color: var(--amber-hi); }
+
+/* Hive Improvements Build Grid */
+.build-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 12px;
+}
+.build-card {
+  padding: 14px;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #142744, #0c192d);
+  border: 1.5px solid rgba(130,175,225,0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.build-card.built { border-color: var(--amber); background: linear-gradient(180deg, #332611, #191408); }
+.build-card h3 { font-size: 13px; font-weight: 800; color: var(--ink); }
+.build-card p { font-size: 11px; color: var(--cyan); font-weight: 700; }
+
+/* Unit Promotions inside Squad Cards */
+.promo-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; min-height: 16px; }
+.promo-chip {
+  font-size: 8px; font-weight: 800; letter-spacing: 0.05em;
+  padding: 1px 5px; border-radius: 999px;
+  background: rgba(255,181,46,0.16); border: 1px solid rgba(255,196,77,0.5); color: var(--amber-hi);
+}
+.promo-chip.off { opacity: 0.35; border-color: var(--line); color: var(--muted); background: transparent; }
+
+/* Clean mobile Squad & Battle fixes */
+@media (max-width: 700px) {
+  .modal-head h2 { font-size: 15px; }
+  .turn-choice-box { top: 33%; padding: 14px 16px; gap: 10px; width: 92vw; }
+  .turn-choice-title { font-size: 15px; }
+  .char-slot.back { bottom: 23% !important; }
+  .char-slot.back img { height: 14.5vh; }
+  .char-bubble { font-size: 11px; padding: 4px 10px; top: -32px; z-index: 25; }
+  .map-bottom-bar { gap: 8px; width: 94vw; justify-content: center; bottom: 16px; }
+  .map-bottom-bar .btn-play { min-width: 128px; font-size: 13px; padding: 10px 16px; }
+  .map-bottom-bar .btn-ghost { padding: 10px 12px; font-size: 11px; }
+  .map-bottom-bar .btn-turn { padding: 10px 12px; font-size: 11px; }
+  .squad-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .squad-card { padding: 9px 7px; gap: 5px; }
+  .squad-card-img { width: 58px; height: 58px; }
+  .squad-card h3 { font-size: 11px; }
+  .res-yield { display: none; }
+}
 </style>
 </head>
 <body>
@@ -1108,33 +1315,43 @@ html, body {
         <canvas id="fogCanvas"></canvas>
         <svg id="mapPathsSvg" class="map-paths-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
         <div id="mapHomeSquad" class="map-home-squad"></div>
+        <div id="mapFloatYields" class="map-float-yields"></div>
         <div id="mapNodes" class="map-nodes"></div>
 
         <header class="hud-top">
           <button id="btnSquad" class="hud-squad-btn" type="button" aria-label="Open Squad">
             <span class="hud-squad-avatar"><img id="hudHeroImg" src="assets/portraits/math.png" alt="Hero" /></span>
             <span class="hud-squad-meta">
-              <small id="hudHeroLv">HERO LV.1</small>
+              <small id="hudHeroLv">HERO LV.2</small>
               <span id="hudHeroName">Mathematician</span>
             </span>
           </button>
 
-          <div class="hud-res" aria-label="Resources">
-            <div class="res-pill" title="Knowledge Stars"><i class="res-dot star"></i><span id="hudStars">60</span></div>
-            <div class="res-pill" title="Academia"><i class="res-dot acad"></i><span id="hudAcad">120</span></div>
+          <div class="hud-res" aria-label="Resources and Yields">
+            <div class="res-pill" title="Knowledge Stars"><i class="res-dot star"></i><span id="hudStars">60</span><em id="hudStarYield" class="res-yield">+6</em></div>
+            <div class="res-pill" title="Academia"><i class="res-dot acad"></i><span id="hudAcad">120</span><em id="hudAcadYield" class="res-yield">+8</em></div>
           </div>
 
           <div class="hud-actions">
+            <button id="btnTech" class="icon-btn tech-btn" type="button" title="Academia Tech Tree">TECH</button>
             <button id="btnPathBar" class="icon-btn" type="button" title="Path Bar">⬡</button>
             <button id="btnMute" class="icon-btn" type="button" title="Sound">🔊</button>
             <button id="btnReset" class="icon-btn" type="button" title="Reset">↺</button>
           </div>
         </header>
 
-        <div id="mapTitleChip" class="map-title-chip">PATH 1 • 0 / 10</div>
+        <div id="mapTitleChip" class="map-title-chip">
+          <span id="hudEra">ERA I</span>
+          <span>•</span>
+          <span id="hudTurn">TURN 1</span>
+          <span>•</span>
+          <span id="hudPathStatus">PATH 1 • 0 / 10</span>
+        </div>
 
         <div class="map-bottom-bar">
+          <button id="btnBuild" class="btn-ghost" type="button">BUILD</button>
           <button id="btnMapPlay" class="btn-play" type="button">PLAY</button>
+          <button id="btnNextTurn" class="btn-turn" type="button">NEXT TURN</button>
         </div>
       </div>
     </section>
@@ -1171,7 +1388,7 @@ html, body {
           <div id="bossHpWrap" class="boss-hp-wrap"><div id="bossHpFill" class="boss-hp-fill" style="width:100%"></div></div>
         </div>
 
-        <div style="display:flex;align-items:center;gap:8px;">
+        <div style="display:flex;align-items:center;gap:6px;">
           <div id="enemyShields" class="shields" aria-label="Enemy Shields"></div>
           <button id="btnExplain" class="icon-btn" type="button" title="Concept Tip">?</button>
           <button id="btnLeaveBattle" class="icon-btn" type="button" title="Back">←</button>
@@ -1186,12 +1403,13 @@ html, body {
         <div id="qReadonlyNote" class="q-readonly-note" style="display:none;"></div>
       </div>
 
-      <!-- Turn Order Choice Over Live Characters -->
+      <!-- Pre-Battle Unciv Combat Preview + Turn Order Choice -->
       <div id="turnChoiceBox" class="turn-choice-box hidden">
         <div id="turnChoiceTitle" class="turn-choice-title">WHO STARTS FIRST?</div>
+        <div id="combatPreview" class="combat-preview"></div>
         <div class="turn-choice-btns">
-          <button id="btnYouFirst" class="btn-play" type="button" style="min-width:155px;font-size:14px;">YOU FIRST</button>
-          <button id="btnEnemyFirst" class="btn-play boss" type="button" style="min-width:155px;font-size:14px;">ENEMY FIRST</button>
+          <button id="btnYouFirst" class="btn-play" type="button" style="min-width:140px;font-size:13px;padding:10px 18px;">YOU FIRST</button>
+          <button id="btnEnemyFirst" class="btn-play boss" type="button" style="min-width:140px;font-size:13px;padding:10px 18px;">ENEMY FIRST</button>
         </div>
       </div>
 
@@ -1202,14 +1420,44 @@ html, body {
       <div id="arenaSquadBar" class="arena-squad-bar"></div>
     </section>
 
-    <!-- ========== MODALS: SQUAD / RESULT / EXPLAIN ========== -->
+    <!-- ========== MODALS: SQUAD / TECH TREE / BUILD / RESULT / EXPLAIN ========== -->
     <div id="squadModal" class="modal-backdrop" role="dialog" aria-modal="true">
       <div class="modal-card">
         <div class="modal-head">
-          <h2>SQUAD &amp; HERO ROLE</h2>
+          <h2>SQUAD &amp; PROMOTIONS</h2>
           <button id="btnCloseSquad" class="icon-btn" type="button">×</button>
         </div>
         <div id="squadGrid" class="squad-grid"></div>
+      </div>
+    </div>
+
+    <div id="techModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-card tech-modal-card">
+        <div class="modal-head">
+          <h2>ACADEMIA TECH TREE</h2>
+          <button id="btnCloseTech" class="icon-btn" type="button">×</button>
+        </div>
+        <div class="tech-era-row">
+          <span>ERA I • FOUNDATIONS</span>
+          <span>ERA II • APPLIED ENG</span>
+          <span>ERA III • FRONTIER</span>
+        </div>
+        <div class="tech-board-wrap">
+          <div id="techBoard" class="tech-board">
+            <svg id="techLinesSvg" class="tech-lines-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="buildModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>HIVE IMPROVEMENTS</h2>
+          <button id="btnCloseBuild" class="icon-btn" type="button">×</button>
+        </div>
+        <div id="buildSub" style="font-size:12px;color:var(--muted);margin-bottom:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;">BUILD ON HOME &amp; CONQUERED CELLS</div>
+        <div id="buildGrid" class="build-grid"></div>
       </div>
     </div>
 
@@ -1577,6 +1825,196 @@ window.QB["AIMLExpert"] = [
 ];
 
 ;
+/* Unciv-inspired data-driven Ruleset for MindIsles:
+ * Separates Terrains, Tile Improvements, Tech Tree (Academia), Unit Promotions, and Eras cleanly from engine logic.
+ */
+(function () {
+  "use strict";
+
+  window.RULESET = {
+    eras: [
+      { id: "era1", name: "Era I • Foundations", reqTechs: 0, color: "#ffb52e" },
+      { id: "era2", name: "Era II • Applied Eng", reqTechs: 3, color: "#38e1ff" },
+      { id: "era3", name: "Era III • Frontier",   reqTechs: 6, color: "#b78cff" }
+    ],
+
+    // Equivalent to Unciv's Terrains.json — affects per-turn tile yields & battle modifiers
+    terrains: {
+      plateau: {
+        id: "plateau",
+        name: "Core Plateau",
+        yields: { stars: 6, acad: 8 },
+        npcAccBonus: 0,
+        tag: "Balanced",
+        color: "#ffb52e"
+      },
+      science_ridge: {
+        id: "science_ridge",
+        name: "Science Ridge",
+        yields: { stars: 3, acad: 12 },
+        npcAccBonus: 8,
+        tag: "+8% NPC Acc",
+        color: "#38e1ff"
+      },
+      forge_basin: {
+        id: "forge_basin",
+        name: "Forge Basin",
+        yields: { stars: 10, acad: 5 },
+        npcAccBonus: 0,
+        tag: "+Stars Yield",
+        color: "#ff9b4a"
+      },
+      conduit: {
+        id: "conduit",
+        name: "Conduit Crossing",
+        yields: { stars: 5, acad: 9 },
+        npcAccBonus: 4,
+        tag: "+4% NPC • +Flow",
+        color: "#7f9bff"
+      },
+      boss_spire: {
+        id: "boss_spire",
+        name: "Boss Fortress",
+        yields: { stars: 18, acad: 24 },
+        npcAccBonus: 5,
+        tag: "Fortress Aura",
+        color: "#ff5168"
+      }
+    },
+
+    // Equivalent to Unciv's TileImprovements.json — buildable on owned Home/Boss hexes!
+    improvements: [
+      {
+        id: "archive_spire",
+        name: "Archive Spire",
+        short: "ARCHIVE",
+        costStars: 35,
+        yields: { stars: 2, acad: 14 },
+        reqTech: null,
+        desc: "+14 ⚛ / turn"
+      },
+      {
+        id: "star_foundry",
+        name: "Star Foundry",
+        short: "FOUNDRY",
+        costStars: 40,
+        yields: { stars: 14, acad: 2 },
+        reqTech: null,
+        desc: "+14 ★ / turn"
+      },
+      {
+        id: "lab_relay",
+        name: "Lab Relay",
+        short: "RELAY",
+        costStars: 55,
+        yields: { stars: 6, acad: 16 },
+        npcAccBonus: 6,
+        reqTech: "systems_logic",
+        desc: "+16 ⚛ • +6% NPC"
+      },
+      {
+        id: "barrier_pylon",
+        name: "Barrier Pylon",
+        short: "PYLON",
+        costStars: 70,
+        yields: { stars: 8, acad: 10 },
+        shieldSaveBonus: 0.12,
+        reqTech: "applied_eng",
+        desc: "+12% Shield Save"
+      }
+    ],
+
+    // Equivalent to Unciv's Techs.json — connected 3-column Academia Tech Tree
+    techs: [
+      {
+        id: "math_foundations",
+        name: "Logic Proofs",
+        era: 0, col: 0, row: 0,
+        costAcad: 90,
+        prereqs: [],
+        bonus: { npcAcc: 5 },
+        tag: "+5% NPC Acc"
+      },
+      {
+        id: "yield_opt",
+        name: "Hive Logistics",
+        era: 0, col: 0, row: 1,
+        costAcad: 100,
+        prereqs: [],
+        bonus: { starMult: 0.20 },
+        tag: "+20% ★ Income"
+      },
+      {
+        id: "systems_logic",
+        name: "Systems Logic",
+        era: 1, col: 1, row: 0,
+        costAcad: 160,
+        prereqs: ["math_foundations"],
+        unlockRole: "Developer",
+        bonus: { npcAcc: 5 },
+        tag: "Unlock DEV & Relay"
+      },
+      {
+        id: "applied_eng",
+        name: "Applied Eng",
+        era: 1, col: 1, row: 1,
+        costAcad: 170,
+        prereqs: ["yield_opt"],
+        bonus: { shieldSave: 0.15, acadMult: 0.20 },
+        tag: "+20% ⚛ & Pylon"
+      },
+      {
+        id: "debug_craft",
+        name: "Trace Mastery",
+        era: 1, col: 1, row: 2,
+        costAcad: 185,
+        prereqs: ["math_foundations"],
+        unlockRole: "Debugger",
+        bonus: { npcAcc: 4 },
+        tag: "Unlock DEBUG"
+      },
+      {
+        id: "aerospace_core",
+        name: "Flight Dynamics",
+        era: 2, col: 2, row: 0,
+        costAcad: 260,
+        prereqs: ["systems_logic"],
+        unlockRole: "AerospaceRobotics",
+        bonus: { bossDmgBonus: 1 },
+        tag: "Unlock AERO • +Boss"
+      },
+      {
+        id: "low_level",
+        name: "Memory Arch",
+        era: 2, col: 2, row: 1,
+        costAcad: 280,
+        prereqs: ["applied_eng", "debug_craft"],
+        unlockRole: "CExpert",
+        bonus: { npcAcc: 7 },
+        tag: "Unlock C • +7% NPC"
+      },
+      {
+        id: "jvm_runtime",
+        name: "Runtime Scale",
+        era: 2, col: 2, row: 2,
+        costAcad: 310,
+        prereqs: ["systems_logic", "applied_eng"],
+        unlockRole: "JavaExpert",
+        bonus: { starMult: 0.25, acadMult: 0.25 },
+        tag: "Unlock JAVA • +25%"
+      }
+    ],
+
+    // Equivalent to Unciv's UnitPromotions.json — earned as units reach Lv. 2, 4, 6
+    promotions: [
+      { id: "precision",    name: "Precision I",   reqLv: 2, effect: "+8% NPC Acc",     npcAcc: 8 },
+      { id: "shieldbearer", name: "Shieldbearer",  reqLv: 4, effect: "20% Shield Save", shieldSave: 0.20 },
+      { id: "scholar",      name: "Scholar Aura",  reqLv: 6, effect: "+20% Win ★/⚛",    rewardBonus: 0.20 }
+    ]
+  };
+})();
+
+;
 /* MindIsles Visual Campaign v3: Fog of War, 10-Level Paths, LV 11 Cell Boss Wars, Character Roster */
 (function () {
   "use strict";
@@ -1732,17 +2170,18 @@ window.QB["AIMLExpert"] = [
       bossPos: { x: 82, y: 44 },
       // Percentage coordinates (x, y) over the 16:9 fog map canvas
       nodes: [
-        { lv: 1,  x: 31, y: 66, roles: ["Mathematician", "ChemicalEngineer"], enemies: ["phys"], reward: { stars: 20, acad: 25 } },
-        { lv: 2,  x: 36, y: 71, roles: ["Mathematician", "ChemicalEngineer"], enemies: ["tech"], reward: { stars: 22, acad: 30 } },
-        { lv: 3,  x: 41, y: 64, roles: ["Mathematician", "Developer"],        enemies: ["coder"], unlock: "Developer", badge: "+DEV", reward: { stars: 26, acad: 35 } },
-        { lv: 4,  x: 46, y: 69, roles: ["ChemicalEngineer", "Developer"],     enemies: ["tech", "coder"], reward: { stars: 28, acad: 40 } },
-        { lv: 5,  x: 51, y: 61, roles: ["Mathematician", "ChemicalEngineer", "Developer"], enemies: ["phys", "coder"], badge: "+ACAD", acadBonus: 80, reward: { stars: 35, acad: 50 } },
-        { lv: 6,  x: 55, y: 54, roles: ["Developer", "Debugger"],             enemies: ["coder", "tech"], reward: { stars: 38, acad: 55 } },
-        { lv: 7,  x: 59, y: 48, roles: ["Mathematician", "Debugger", "AerospaceRobotics"], enemies: ["tech", "coder", "phys"], unlock: "Debugger", badge: "+DBG", reward: { stars: 42, acad: 60 } },
-        { lv: 8,  x: 63, y: 54, roles: ["AerospaceRobotics", "ChemicalEngineer", "Developer"], enemies: ["tech", "coder", "phys"], unlock: "AerospaceRobotics", badge: "+AERO", reward: { stars: 46, acad: 70 } },
-        { lv: 9,  x: 67, y: 46, roles: ["Mathematician", "AerospaceRobotics", "Debugger"], enemies: ["phys", "tech", "coder"], reward: { stars: 52, acad: 80 } },
-        { lv: 10, x: 71, y: 52, roles: ["Mathematician", "ChemicalEngineer", "AerospaceRobotics", "Developer"], enemies: ["tech", "coder", "phys"], badge: "UNLOCK", reward: { stars: 65, acad: 100 } }
+        { lv: 1,  x: 31, y: 66, terrain: "plateau",       roles: ["Mathematician", "ChemicalEngineer"], enemies: ["phys"], reward: { stars: 20, acad: 25 } },
+        { lv: 2,  x: 36, y: 71, terrain: "forge_basin",   roles: ["Mathematician", "ChemicalEngineer"], enemies: ["tech"], reward: { stars: 22, acad: 30 } },
+        { lv: 3,  x: 41, y: 64, terrain: "conduit",       roles: ["Mathematician", "Developer"],        enemies: ["coder"], unlock: "Developer", badge: "+DEV", reward: { stars: 26, acad: 35 } },
+        { lv: 4,  x: 46, y: 69, terrain: "science_ridge", roles: ["ChemicalEngineer", "Developer"],     enemies: ["tech", "coder"], reward: { stars: 28, acad: 40 } },
+        { lv: 5,  x: 51, y: 61, terrain: "forge_basin",   roles: ["Mathematician", "ChemicalEngineer", "Developer"], enemies: ["phys", "coder"], badge: "+ACAD", acadBonus: 80, reward: { stars: 35, acad: 50 } },
+        { lv: 6,  x: 55, y: 54, terrain: "conduit",       roles: ["Developer", "Debugger"],             enemies: ["coder", "tech"], reward: { stars: 38, acad: 55 } },
+        { lv: 7,  x: 59, y: 48, terrain: "science_ridge", roles: ["Mathematician", "Debugger", "AerospaceRobotics"], enemies: ["tech", "coder", "phys"], unlock: "Debugger", badge: "+DBG", reward: { stars: 42, acad: 60 } },
+        { lv: 8,  x: 63, y: 54, terrain: "science_ridge", roles: ["AerospaceRobotics", "ChemicalEngineer", "Developer"], enemies: ["tech", "coder", "phys"], unlock: "AerospaceRobotics", badge: "+AERO", reward: { stars: 46, acad: 70 } },
+        { lv: 9,  x: 67, y: 46, terrain: "forge_basin",   roles: ["Mathematician", "AerospaceRobotics", "Debugger"], enemies: ["phys", "tech", "coder"], reward: { stars: 52, acad: 80 } },
+        { lv: 10, x: 71, y: 52, terrain: "conduit",       roles: ["Mathematician", "ChemicalEngineer", "AerospaceRobotics", "Developer"], enemies: ["tech", "coder", "phys"], badge: "UNLOCK", reward: { stars: 65, acad: 100 } }
       ],
+      bossTerrain: "boss_spire",
       bossRoles: ["Mathematician", "ChemicalEngineer", "AerospaceRobotics", "Developer", "Debugger"],
       bossReward: { stars: 140, acad: 220 }
     },
@@ -1753,88 +2192,92 @@ window.QB["AIMLExpert"] = [
       bossId: "boss_obsidian",
       bossLevel: 11,
       bossRounds: 5,
-      homePos: { x: 79, y: 45 },
+      homePos: { x: 82, y: 44 },
       bossPos: { x: 64, y: 20 },
       nodes: [
-        { lv: 1,  x: 78, y: 37, roles: ["Physicist", "Developer"],       enemies: ["phys"], reward: { stars: 45, acad: 70 } },
-        { lv: 2,  x: 73, y: 33, roles: ["Physicist", "Debugger"],        enemies: ["phys", "coder"], unlock: "Physicist", badge: "+PHYS", reward: { stars: 50, acad: 80 } },
-        { lv: 3,  x: 67, y: 34, roles: ["CExpert", "Developer"],         enemies: ["coder", "tech"], reward: { stars: 54, acad: 85 } },
-        { lv: 4,  x: 61, y: 32, roles: ["CExpert", "Debugger"],          enemies: ["coder", "phys"], unlock: "CExpert", badge: "+C", reward: { stars: 60, acad: 95 } },
-        { lv: 5,  x: 55, y: 29, roles: ["Mathematician", "Physicist", "CExpert"], enemies: ["phys", "coder", "tech"], badge: "+ACAD", acadBonus: 140, reward: { stars: 68, acad: 110 } },
-        { lv: 6,  x: 49, y: 25, roles: ["JavaExpert", "Developer"],      enemies: ["coder", "tech"], reward: { stars: 72, acad: 120 } },
-        { lv: 7,  x: 53, y: 19, roles: ["JavaExpert", "CExpert", "Debugger"], enemies: ["coder", "phys", "tech"], reward: { stars: 76, acad: 125 } },
-        { lv: 8,  x: 58, y: 17, roles: ["JavaExpert", "AerospaceRobotics"], enemies: ["tech", "coder", "phys"], unlock: "JavaExpert", badge: "+JAVA", reward: { stars: 82, acad: 140 } },
-        { lv: 9,  x: 61, y: 23, roles: ["CExpert", "JavaExpert", "Physicist"], enemies: ["phys", "coder", "tech"], reward: { stars: 90, acad: 160 } },
-        { lv: 10, x: 64, y: 27, roles: ["CExpert", "JavaExpert", "Physicist", "ChemicalEngineer"], enemies: ["tech", "coder", "phys"], badge: "UNLOCK", reward: { stars: 110, acad: 190 } }
+        { lv: 1,  x: 78, y: 37, terrain: "conduit",       roles: ["Physicist", "Developer"],       enemies: ["phys"], reward: { stars: 45, acad: 70 } },
+        { lv: 2,  x: 73, y: 33, terrain: "science_ridge", roles: ["Physicist", "Debugger"],        enemies: ["phys", "coder"], unlock: "Physicist", badge: "+PHYS", reward: { stars: 50, acad: 80 } },
+        { lv: 3,  x: 67, y: 34, terrain: "forge_basin",   roles: ["CExpert", "Developer"],         enemies: ["coder", "tech"], reward: { stars: 54, acad: 85 } },
+        { lv: 4,  x: 61, y: 32, terrain: "conduit",       roles: ["CExpert", "Debugger"],          enemies: ["coder", "phys"], unlock: "CExpert", badge: "+C", reward: { stars: 60, acad: 95 } },
+        { lv: 5,  x: 55, y: 29, terrain: "science_ridge", roles: ["Mathematician", "Physicist", "CExpert"], enemies: ["phys", "coder", "tech"], badge: "+ACAD", acadBonus: 140, reward: { stars: 68, acad: 110 } },
+        { lv: 6,  x: 49, y: 25, terrain: "forge_basin",   roles: ["JavaExpert", "Developer"],      enemies: ["coder", "tech"], reward: { stars: 72, acad: 120 } },
+        { lv: 7,  x: 53, y: 19, terrain: "conduit",       roles: ["JavaExpert", "CExpert", "Debugger"], enemies: ["coder", "phys", "tech"], reward: { stars: 76, acad: 125 } },
+        { lv: 8,  x: 58, y: 17, terrain: "science_ridge", roles: ["JavaExpert", "AerospaceRobotics"], enemies: ["tech", "coder", "phys"], unlock: "JavaExpert", badge: "+JAVA", reward: { stars: 82, acad: 140 } },
+        { lv: 9,  x: 61, y: 23, terrain: "forge_basin",   roles: ["CExpert", "JavaExpert", "Physicist"], enemies: ["phys", "coder", "tech"], reward: { stars: 90, acad: 160 } },
+        { lv: 10, x: 64, y: 27, terrain: "conduit",       roles: ["CExpert", "JavaExpert", "Physicist", "ChemicalEngineer"], enemies: ["tech", "coder", "phys"], badge: "UNLOCK", reward: { stars: 110, acad: 190 } }
       ],
+      bossTerrain: "boss_spire",
       bossRoles: ["CExpert", "JavaExpert", "Physicist", "AerospaceRobotics", "Mathematician"],
       bossReward: { stars: 260, acad: 420 }
     }
   ];
 
-  // Crisp short question bank overrides specifically crafted for ultra-clean battle pop-ups
-  // (No essays! Every item <= 1 short readable line, 4 crisp short options; plus we pull deeper levels from window.QB!)
+  // Crisp short questions STRICTLY ORDERED EASY (index 0) -> HARD (index 4) so difficulty climbs cleanly with level!
   window.SHORT_Q = {
     AerospaceRobotics: [
-      { q: "To lift heavier weight, wing needs?", a: "Higher lift", w: ["Higher drag", "Lower speed", "Zero angle"], npc: "Wing Angle ↑", tip: "Lift opposes weight." },
-      { q: "Thin air at high altitude lowers?", a: "Lift & thrust", w: ["Gravity to zero", "Wing span", "Fuel mass"], npc: "Air Density ↓", tip: "Less density = less aerodynamic force." },
-      { q: "Spacecraft orbit stays up due to?", a: "Sideways speed", w: ["No gravity", "Air push", "Wing lift"], npc: "Orbital Vel →", tip: "Free-fall around curvature." },
-      { q: "Best fix for pitch wobble in flight?", a: "Damping control", w: ["Bigger fuel tank", "Lock rudder", "Remove tail"], npc: "PID Damping!", tip: "Counter-phase stabilization." },
-      { q: "Delta-V budget mainly depends on?", a: "Exhaust speed & mass ratio", w: ["Hull color", "Cabin pressure", "Wing span"], npc: "Rocket Eq!", tip: "Tsiolkovsky relation." }
+      { q: "To lift heavier weight, wing needs?", a: "Higher lift", w: ["Higher drag", "Lower speed", "Zero angle"], npc: "Wing Angle ↑", miss: "Drag Spike…", tip: "Lift opposes weight." },
+      { q: "Thin air at high altitude lowers?", a: "Lift & thrust", w: ["Gravity to zero", "Wing span", "Fuel mass"], npc: "Air Density ↓", miss: "Stall Risk…", tip: "Less density = less aerodynamic force." },
+      { q: "Spacecraft orbit stays up due to?", a: "Sideways speed", w: ["No gravity", "Air push", "Wing lift"], npc: "Orbital Vel →", miss: "Orbit Decay…", tip: "Free-fall around curvature." },
+      { q: "Best fix for pitch wobble in flight?", a: "Damping control", w: ["Bigger fuel tank", "Lock rudder", "Remove tail"], npc: "PID Damping!", miss: "Oscillation…", tip: "Counter-phase stabilization." },
+      { q: "Delta-V budget mainly depends on?", a: "Exhaust speed & mass ratio", w: ["Hull color", "Cabin pressure", "Wing span"], npc: "Rocket Eq!", miss: "Short Burn…", tip: "Tsiolkovsky relation." }
     ],
     ChemicalEngineer: [
-      { q: "Doubling pressure shifts gas reaction to?", a: "Fewer gas moles", w: ["More gas moles", "Stops reaction", "Zero heat"], npc: "Le Chatelier!", tip: "System opposes pressure rise." },
-      { q: "Fastest way to cool an exothermic reactor?", a: "Cut feed / cool jacket", w: ["Seal vents", "Add catalyst", "Raise temp"], npc: "Cool Jacket!", tip: "Remove heat faster than generated." },
-      { q: "Miscible liquids are separated best by?", a: "Distillation", w: ["Filtration", "Magnet", "Sieving"], npc: "Boil Point Δ", tip: "Different boiling points." },
-      { q: "If reactant A runs out first, A is?", a: "Limiting reagent", w: ["Catalyst", "Solvent", "Inert gas"], npc: "A Limits Yield", tip: "Caps maximum product." },
-      { q: "Larger pipe diameter reduces?", a: "Pressure drop", w: ["Fluid mass", "Viscosity", "Boiling point"], npc: "Drop ↓ Flow ↑", tip: "Lower velocity = less friction loss." }
+      { q: "Miscible liquids are separated best by?", a: "Distillation", w: ["Filtration", "Magnet", "Sieving"], npc: "Boil Point Δ", miss: "Mix Clouded…", tip: "Different boiling points." },
+      { q: "If reactant A runs out first, A is?", a: "Limiting reagent", w: ["Catalyst", "Solvent", "Inert gas"], npc: "A Limits Yield", miss: "Wrong Ratio…", tip: "Caps maximum product." },
+      { q: "Larger pipe diameter reduces?", a: "Pressure drop", w: ["Fluid mass", "Viscosity", "Boiling point"], npc: "Drop ↓ Flow ↑", miss: "Drop Spike…", tip: "Lower velocity = less friction loss." },
+      { q: "Doubling pressure shifts gas reaction to?", a: "Fewer gas moles", w: ["More gas moles", "Stops reaction", "Zero heat"], npc: "Le Chatelier!", miss: "Shift Drift…", tip: "System opposes pressure rise." },
+      { q: "Fastest way to cool an exothermic reactor?", a: "Cut feed / cool jacket", w: ["Seal vents", "Add catalyst", "Raise temp"], npc: "Cool Jacket!", miss: "Heat Surge…", tip: "Remove heat faster than generated." }
     ],
     Mathematician: [
-      { q: "3x + 4 = 19  →  x = ?", a: "5", w: ["3", "7", "9"], npc: "x = 5!", tip: "Subtract 4, divide by 3." },
-      { q: "2 + 3 × 4 = ?", a: "14", w: ["20", "24", "9"], npc: "PEMDAS → 14", tip: "Multiply before add." },
-      { q: "Fixed perimeter 40 m — max area shape?", a: "10 × 10 square", w: ["15 × 5 rect", "12 × 8 rect", "18 × 2 rect"], npc: "Square = Max", tip: "Equal sides maximize area." },
-      { q: "Draw 2nd blue (started 3R, 5B, no replace)?", a: "4 / 7", w: ["5 / 8", "3 / 7", "1 / 2"], npc: "4 / 7 Left", tip: "Update both counts." },
-      { q: "Sum 10 + 15 + 20 + … (12 terms)?", a: "450", w: ["390", "420", "510"], npc: "Avg × 12 = 450", tip: "Last term is 65." }
+      { q: "2 + 3 × 4 = ?", a: "14", w: ["20", "24", "9"], npc: "PEMDAS → 14", miss: "Order Slip…", tip: "Multiply before add." },
+      { q: "3x + 4 = 19  →  x = ?", a: "5", w: ["3", "7", "9"], npc: "x = 5!", miss: "Sign Error…", tip: "Subtract 4, divide by 3." },
+      { q: "Fixed perimeter 40 m — max area shape?", a: "10 × 10 square", w: ["15 × 5 rect", "12 × 8 rect", "18 × 2 rect"], npc: "Square = Max", miss: "Bound Off…", tip: "Equal sides maximize area." },
+      { q: "Draw 2nd blue (started 3R, 5B, no replace)?", a: "4 / 7", w: ["5 / 8", "3 / 7", "1 / 2"], npc: "4 / 7 Left", miss: "Count Off…", tip: "Update both counts." },
+      { q: "Sum 10 + 15 + 20 + … (12 terms)?", a: "450", w: ["390", "420", "510"], npc: "Avg × 12 = 450", miss: "Term Drift…", tip: "Last term is 65." }
     ],
     Developer: [
-      { q: "Same payment sent twice — prevent double charge?", a: "Idempotency key", w: ["Longer timeout", "Retry loop", "New port"], npc: "Key Locked!", tip: "Deduplicate retries by key." },
-      { q: "100 users OK, 10k crashes — first check?", a: "Bottleneck metric", w: ["Rewrite UI", "Add colors", "Skip logs"], npc: "Trace p99!", tip: "Measure before guessing." },
-      { q: "Clean way to split big fragile function?", a: "Small pure helpers", w: ["More globals", "Deep nesting", "Copy-paste"], npc: "Pure Split!", tip: "Single responsibility." },
-      { q: "Traffic spikes briefly — protect DB with?", a: "Cache + backoff", w: ["Drop indexes", "No retries", "Loop queries"], npc: "Cache Shield!", tip: "Smooth sudden load." },
-      { q: "Safe rollback strategy after bad deploy?", a: "Feature flag / revert", w: ["Delete backups", "Edit prod live", "Wait 1 day"], npc: "Flag Revert!", tip: "Fast reversible action." }
+      { q: "Clean way to split big fragile function?", a: "Small pure helpers", w: ["More globals", "Deep nesting", "Copy-paste"], npc: "Pure Split!", miss: "Coupled…", tip: "Single responsibility." },
+      { q: "100 users OK, 10k crashes — first check?", a: "Bottleneck metric", w: ["Rewrite UI", "Add colors", "Skip logs"], npc: "Trace p99!", miss: "Guess Miss…", tip: "Measure before guessing." },
+      { q: "Traffic spikes briefly — protect DB with?", a: "Cache + backoff", w: ["Drop indexes", "No retries", "Loop queries"], npc: "Cache Shield!", miss: "Load Spike…", tip: "Smooth sudden load." },
+      { q: "Safe rollback strategy after bad deploy?", a: "Feature flag / revert", w: ["Delete backups", "Edit prod live", "Wait 1 day"], npc: "Flag Revert!", miss: "Roll Stall…", tip: "Fast reversible action." },
+      { q: "Same payment sent twice — prevent double charge?", a: "Idempotency key", w: ["Longer timeout", "Retry loop", "New port"], npc: "Key Locked!", miss: "Dup Charge…", tip: "Deduplicate retries by key." }
     ],
     Debugger: [
-      { q: "Bug hits 1 of 1024 records — fastest find?", a: "Binary search", w: ["Random checks", "Guess author", "Skip record"], npc: "Halve Scope!", tip: "O(log n) isolation." },
-      { q: "Works locally, fails in prod — check first?", a: "Config / env diff", w: ["Monitor size", "Font choice", "Git colors"], npc: "Env Diff!", tip: "Compare runtime states." },
-      { q: "Intermittent race bug — strongest proof?", a: "Timestamped trace", w: ["One lucky run", "Silence logs", "Rename file"], npc: "Trace Proof!", tip: "Observe ordering directly." },
-      { q: "Off-by-one loop crashes on last item — fix?", a: "i < len (not <=)", w: ["i = 1 always", "Try/catch mute", "Double len"], npc: "Bound i < len", tip: "0-indexed last = len - 1." },
-      { q: "Memory grows steadily over hours — likely?", a: "Unfreed leak", w: ["Fast CPU", "Short names", "Low color"], npc: "Heap Leak!", tip: "Retained references grow." }
+      { q: "Off-by-one loop crashes on last item — fix?", a: "i < len (not <=)", w: ["i = 1 always", "Try/catch mute", "Double len"], npc: "Bound i < len", miss: "Index Off…", tip: "0-indexed last = len - 1." },
+      { q: "Bug hits 1 of 1024 records — fastest find?", a: "Binary search", w: ["Random checks", "Guess author", "Skip record"], npc: "Halve Scope!", miss: "Linear Drag…", tip: "O(log n) isolation." },
+      { q: "Works locally, fails in prod — check first?", a: "Config / env diff", w: ["Monitor size", "Font choice", "Git colors"], npc: "Env Diff!", miss: "Blind Spot…", tip: "Compare runtime states." },
+      { q: "Memory grows steadily over hours — likely?", a: "Unfreed leak", w: ["Fast CPU", "Short names", "Low color"], npc: "Heap Leak!", miss: "Miss Trace…", tip: "Retained references grow." },
+      { q: "Intermittent race bug — strongest proof?", a: "Timestamped trace", w: ["One lucky run", "Silence logs", "Rename file"], npc: "Trace Proof!", miss: "Heisenbug…", tip: "Observe ordering directly." }
     ],
     Physicist: [
-      { q: "5 kg mass at 3 m/s² — net force?", a: "15 N", w: ["8 N", "2 N", "25 N"], npc: "F = m·a = 15N", tip: "Multiply mass × accel." },
-      { q: "Same force, double mass — accel becomes?", a: "Half", w: ["Double", "Same", "Zero"], npc: "a = F / 2m", tip: "Inverse relation." },
-      { q: "2 kg at 3 m/s hits still 1 kg & sticks — v?", a: "2 m/s", w: ["3 m/s", "1 m/s", "6 m/s"], npc: "p Saved → 2", tip: "Total momentum conserved." },
-      { q: "45 m drop (g=10, no friction) — bottom v?", a: "30 m/s", w: ["20 m/s", "45 m/s", "15 m/s"], npc: "√(2gh) = 30", tip: "PE converts to KE." },
-      { q: "Double resistance, same voltage — current?", a: "Half", w: ["Double", "Same", "Four×"], npc: "I = V / R", tip: "Ohm's law." }
+      { q: "5 kg mass at 3 m/s² — net force?", a: "15 N", w: ["8 N", "2 N", "25 N"], npc: "F = m·a = 15N", miss: "Force Off…", tip: "Multiply mass × accel." },
+      { q: "Same force, double mass — accel becomes?", a: "Half", w: ["Double", "Same", "Zero"], npc: "a = F / 2m", miss: "Ratio Slip…", tip: "Inverse relation." },
+      { q: "Double resistance, same voltage — current?", a: "Half", w: ["Double", "Same", "Four×"], npc: "I = V / R", miss: "Load Off…", tip: "Ohm's law." },
+      { q: "2 kg at 3 m/s hits still 1 kg & sticks — v?", a: "2 m/s", w: ["3 m/s", "1 m/s", "6 m/s"], npc: "p Saved → 2", miss: "Momentum Off…", tip: "Total momentum conserved." },
+      { q: "45 m drop (g=10, no friction) — bottom v?", a: "30 m/s", w: ["20 m/s", "45 m/s", "15 m/s"], npc: "√(2gh) = 30", miss: "Energy Off…", tip: "PE converts to KE." }
     ],
     CExpert: [
-      { q: "int x=42; int *p=&x;  *p = ?", a: "42", w: ["Address of x", "Address of p", "0"], npc: "*p → 42", tip: "* dereferences pointer." },
-      { q: "Reading freed pointer memory causes?", a: "Undefined behavior", w: ["Always 0", "Old value safe", "Compile fix"], npc: "Dangling Ptr!", tip: "Never dereference freed heap." },
-      { q: "malloc(n) with no free() causes?", a: "Memory leak", w: ["Faster stack", "Auto GC", "Null error"], npc: "Heap Leak!", tip: "Pair alloc with free." },
-      { q: "arr[5] in int arr[5] is?", a: "Out of bounds", w: ["Last item", "First item", "Zero pad"], npc: "Bounds 0..4!", tip: "0-indexed arrays." },
-      { q: "Safest copy into fixed char buf[16]?", a: "snprintf / bounds", w: ["strcpy", "gets", "strcat raw"], npc: "Bounds Safe!", tip: "Always limit written bytes." }
+      { q: "int x=42; int *p=&x;  *p = ?", a: "42", w: ["Address of x", "Address of p", "0"], npc: "*p → 42", miss: "Deref Slip…", tip: "* dereferences pointer." },
+      { q: "arr[5] in int arr[5] is?", a: "Out of bounds", w: ["Last item", "First item", "Zero pad"], npc: "Bounds 0..4!", miss: "Bounds Hit…", tip: "0-indexed arrays." },
+      { q: "malloc(n) with no free() causes?", a: "Memory leak", w: ["Faster stack", "Auto GC", "Null error"], npc: "Heap Leak!", miss: "Leak Miss…", tip: "Pair alloc with free." },
+      { q: "Safest copy into fixed char buf[16]?", a: "snprintf / bounds", w: ["strcpy", "gets", "strcat raw"], npc: "Bounds Safe!", miss: "Overflow…", tip: "Always limit written bytes." },
+      { q: "Reading freed pointer memory causes?", a: "Undefined behavior", w: ["Always 0", "Old value safe", "Compile fix"], npc: "Dangling Ptr!", miss: "UB Trap…", tip: "Never dereference freed heap." }
     ],
     JavaExpert: [
-      { q: "Java source (.java) compiles into?", a: "JVM bytecode", w: ["Raw x86 exe", "HTML page", "JSON map"], npc: "Bytecode!", tip: "Portable VM format." },
-      { q: "Compare two String contents in Java?", a: ".equals()", w: ["==", "hash()", "clone()"], npc: ".equals()!", tip: "== compares references." },
-      { q: "volatile guarantees across threads?", a: "Visibility", w: ["Atomic ++", "Deadlock fix", "GC pause 0"], npc: "Fresh Read!", tip: "Reads main memory, not atomic." },
-      { q: "Fastest key-value lookup average?", a: "HashMap", w: ["ArrayList scan", "LinkedList", "Stack"], npc: "O(1) Hash!", tip: "Hashed bucket lookup." },
-      { q: "Prevent two-thread deadlock order?", a: "Global lock order", w: ["More threads", "Sleep(1)", "Catch Error"], npc: "Order Locks!", tip: "Break circular wait." }
+      { q: "Java source (.java) compiles into?", a: "JVM bytecode", w: ["Raw x86 exe", "HTML page", "JSON map"], npc: "Bytecode!", miss: "Build Miss…", tip: "Portable VM format." },
+      { q: "Compare two String contents in Java?", a: ".equals()", w: ["==", "hash()", "clone()"], npc: ".equals()!", miss: "Ref Trap…", tip: "== compares references." },
+      { q: "Fastest key-value lookup average?", a: "HashMap", w: ["ArrayList scan", "LinkedList", "Stack"], npc: "O(1) Hash!", miss: "Scan Slow…", tip: "Hashed bucket lookup." },
+      { q: "volatile guarantees across threads?", a: "Visibility", w: ["Atomic ++", "Deadlock fix", "GC pause 0"], npc: "Fresh Read!", miss: "Cache Stale…", tip: "Reads main memory, not atomic." },
+      { q: "Prevent two-thread deadlock order?", a: "Global lock order", w: ["More threads", "Sleep(1)", "Catch Error"], npc: "Order Locks!", miss: "Deadlock…", tip: "Break circular wait." }
     ]
   };
 })();
 </script>
-  <script>/* MindIsles v3 — Visual Campaign Engine (Fog of War, 10-Level Paths, LV 11 Boss Wars, Hero + NPC Turn-Based Clashes) */
+  <script>/* MindIsles v4 — Unciv-Inspired Hex Strategy + Visual Campaign Engine
+ * Data-driven Rulesets (Terrains, Improvements, Tech Tree, Promotions, Eras),
+ * 3-State Fog of War, Turn Loop, Pre-Battle Combat Preview, 10-Level Paths,
+ * LV 11 Boss Wars, and Hero + NPC Turn-Based Role-Lock Clashes.
+ */
 (function () {
   "use strict";
 
@@ -1842,20 +2285,24 @@ window.QB["AIMLExpert"] = [
   const CAMPAIGN = window.CAMPAIGN || [];
   const CHAR_META = window.CHAR_META || {};
   const ENEMY_META = window.ENEMY_META || {};
+  const RULESET = window.RULESET || { eras: [], terrains: {}, improvements: [], techs: [], promotions: [] };
   const CORE_ROSTER = window.CORE_ROSTER || ["Mathematician", "ChemicalEngineer", "Developer", "Debugger", "AerospaceRobotics", "Physicist", "CExpert", "JavaExpert"];
   const ROLE_BY_ID = window.ROLE_BY_ID || {};
 
   function defaultState() {
     return {
+      turn: 1,
       stars: 60,
       acad: 120,
       muted: false,
       heroRole: "Mathematician",
       unlocked: { Mathematician: true, ChemicalEngineer: true },
       levels: { Mathematician: 2, ChemicalEngineer: 1, Developer: 1, Debugger: 1, AerospaceRobotics: 1, Physicist: 1, CExpert: 1, JavaExpert: 1 },
-      pathCleared: { path1: 0, path2: 0 }, // 0..10 cleared nodes per path
+      pathCleared: { path1: 0, path2: 0 },
       bossDefeated: { path1: false, path2: false },
       activePathId: "path1",
+      techs: {},        // { techId: true }
+      improvements: {}, // { impId: true }
       seenQ: {}
     };
   }
@@ -1874,6 +2321,8 @@ window.QB["AIMLExpert"] = [
         levels: { ...base.levels, ...(parsed.levels || {}) },
         pathCleared: { ...base.pathCleared, ...(parsed.pathCleared || {}) },
         bossDefeated: { ...base.bossDefeated, ...(parsed.bossDefeated || {}) },
+        techs: parsed.techs || {},
+        improvements: parsed.improvements || {},
         seenQ: parsed.seenQ || {}
       };
     } catch (_) {
@@ -1884,7 +2333,7 @@ window.QB["AIMLExpert"] = [
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (_) {}
   }
 
-  // Audio synthesizer (zero external files)
+  // ====== AUDIO SYNTH ======
   let audioCtx = null;
   function tone(freq, dur, type, vol, endFreq) {
     if (state.muted) return;
@@ -1904,37 +2353,94 @@ window.QB["AIMLExpert"] = [
   }
   const sfx = {
     tap: () => tone(520, 0.08, "sine", 0.06, 680),
+    turn: () => { tone(392, 0.1, "triangle", 0.06); setTimeout(() => tone(523, 0.14, "triangle", 0.06), 75); },
     beam: () => tone(320, 0.24, "sawtooth", 0.055, 780),
     hit: () => tone(190, 0.22, "triangle", 0.09, 70),
+    save: () => { tone(660, 0.12, "sine", 0.07, 880); },
     crack: () => tone(160, 0.3, "square", 0.055, 55),
     win: () => { tone(523, 0.14, "triangle", 0.08); setTimeout(() => tone(659, 0.14, "triangle", 0.08), 110); setTimeout(() => tone(784, 0.28, "triangle", 0.09), 220); },
     bossWin: () => { [392, 523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.26, "triangle", 0.09), i * 100)); },
     lose: () => { tone(260, 0.2, "sawtooth", 0.06, 180); setTimeout(() => tone(170, 0.35, "sawtooth", 0.06, 95), 180); }
   };
 
-  // Helpers
+  // ====== UNCIV RULESET CALCULATORS ======
   const $ = (id) => document.getElementById(id);
-  function metaOf(roleId) {
-    return CHAR_META[roleId] || CHAR_META.Mathematician;
+  function metaOf(roleId) { return CHAR_META[roleId] || CHAR_META.Mathematician; }
+  function roleFullName(roleId) {
+    return (ROLE_BY_ID[roleId] && ROLE_BY_ID[roleId].name) || metaOf(roleId).short || roleId;
   }
-  function roleName(roleId) {
-    return (ROLE_BY_ID[roleId] && ROLE_BY_ID[roleId].name) || roleId;
+  function shortLabel(roleId) {
+    return roleFullName(roleId).replace(" / Robotics Engineer", "").replace(" Engineer", "");
   }
-  function npcAccuracy(roleId) {
-    if (!state.unlocked[roleId]) return 0.44;
-    const lv = Math.max(1, Math.min(10, state.levels[roleId] || 1));
-    return Math.min(0.97, 0.60 + (lv - 1) * 0.042);
+  function currentEra() {
+    const count = Object.keys(state.techs).filter((k) => state.techs[k]).length;
+    let era = RULESET.eras[0];
+    RULESET.eras.forEach((e) => { if (count >= e.reqTechs) era = e; });
+    return era || { name: "Era I", color: "#ffb52e" };
   }
-  function upgradeCost(lv) {
-    return { stars: 15 + lv * 14, acad: 30 + lv * 28 };
+  function techBonuses() {
+    const b = { npcAcc: 0, starMult: 0, acadMult: 0, shieldSave: 0, bossDmgBonus: 0 };
+    RULESET.techs.forEach((t) => {
+      if (state.techs[t.id] && t.bonus) {
+        Object.keys(t.bonus).forEach((k) => { b[k] = (b[k] || 0) + t.bonus[k]; });
+      }
+    });
+    return b;
   }
-  function activePathObj() {
-    return CAMPAIGN.find((p) => p.id === state.activePathId) || CAMPAIGN[0];
+  function improvementBonuses() {
+    const b = { stars: 0, acad: 0, npcAcc: 0, shieldSave: 0 };
+    RULESET.improvements.forEach((imp) => {
+      if (state.improvements[imp.id]) {
+        b.stars += imp.yields.stars || 0;
+        b.acad += imp.yields.acad || 0;
+        b.npcAcc += imp.npcAccBonus || 0;
+        b.shieldSave += imp.shieldSaveBonus || 0;
+      }
+    });
+    return b;
   }
+  function unitPromotions(roleId) {
+    const lv = state.levels[roleId] || 1;
+    return RULESET.promotions.filter((p) => lv >= p.reqLv);
+  }
+  function computeYields() {
+    const tb = techBonuses();
+    const ib = improvementBonuses();
+    let stars = (RULESET.terrains.plateau ? RULESET.terrains.plateau.yields.stars : 6) + ib.stars;
+    let acad = (RULESET.terrains.plateau ? RULESET.terrains.plateau.yields.acad : 8) + ib.acad;
+    CAMPAIGN.forEach((p) => {
+      if (state.bossDefeated[p.id] && RULESET.terrains.boss_spire) {
+        stars += RULESET.terrains.boss_spire.yields.stars;
+        acad += RULESET.terrains.boss_spire.yields.acad;
+      }
+    });
+    stars = Math.round(stars * (1 + tb.starMult));
+    acad = Math.round(acad * (1 + tb.acadMult));
+    return { stars, acad };
+  }
+  function npcAccuracy(roleId, terrainId) {
+    const base = !state.unlocked[roleId] ? 44 : Math.min(92, 60 + ((state.levels[roleId] || 1) - 1) * 4);
+    const tb = techBonuses();
+    const ib = improvementBonuses();
+    const promo = unitPromotions(roleId).reduce((acc, p) => acc + (p.npcAcc || 0), 0);
+    const terr = (terrainId && RULESET.terrains[terrainId] ? RULESET.terrains[terrainId].npcAccBonus : 0);
+    return Math.min(0.98, (base + tb.npcAcc + ib.npcAcc + promo + terr) / 100);
+  }
+  function totalShieldSave(roleId) {
+    const tb = techBonuses();
+    const ib = improvementBonuses();
+    const promo = unitPromotions(roleId).reduce((acc, p) => acc + (p.shieldSave || 0), 0);
+    return Math.min(0.55, tb.shieldSave + ib.shieldSave + promo);
+  }
+  function rewardMultiplier(roleId) {
+    const promo = unitPromotions(roleId).reduce((acc, p) => acc + (p.rewardBonus || 0), 0);
+    return 1 + promo;
+  }
+  function upgradeCost(lv) { return { stars: 15 + lv * 14, acad: 30 + lv * 28 }; }
+  function activePathObj() { return CAMPAIGN.find((p) => p.id === state.activePathId) || CAMPAIGN[0]; }
   function currentPlayTarget(pathObj) {
     const c = state.pathCleared[pathObj.id] || 0;
-    if (c < 10) return { isBoss: false, lv: c + 1 };
-    return { isBoss: true, lv: 11 };
+    return c < 10 ? { isBoss: false, lv: c + 1 } : { isBoss: true, lv: 11 };
   }
   function isPathVisible(pathIdx) {
     if (pathIdx === 0) return true;
@@ -1942,63 +2448,69 @@ window.QB["AIMLExpert"] = [
     return !!(prev && state.bossDefeated[prev.id]);
   }
   function showScreen(id) {
-    ["mapScreen", "pathScreen", "battleScreen"].forEach((s) => {
-      $(s).classList.toggle("active", s === id);
-    });
-    if (id === "mapScreen") {
-      renderMap();
-      startFogLoop();
-    }
+    ["mapScreen", "pathScreen", "battleScreen"].forEach((s) => $(s).classList.toggle("active", s === id));
+    if (id === "mapScreen") { renderMap(); startFogLoop(); }
     if (id === "pathScreen") renderPathBar(activePathObj());
   }
 
-  // Question selector: short, crisp, escalating — avoids repeating recent seen items
+  // Strictly escalating question selector (EASY on LV 1 -> HARD on LV 10 & LV 11 Boss!)
   function pickQuestion(roleId, levelNum, isBoss) {
+    const m = metaOf(roleId);
     const shortPool = (window.SHORT_Q && window.SHORT_Q[roleId]) || [];
-    const qbPool = (window.QB && window.QB[roleId]) || [];
+    const tierIdx = isBoss ? Math.min(shortPool.length - 1, 4) : Math.min(shortPool.length - 1, Math.floor((Math.max(1, levelNum) - 1) / 2));
     const candidates = [];
 
-    shortPool.forEach((item, idx) => {
-      candidates.push({
-        key: `S_${roleId}_${idx}`,
-        prompt: item.q,
-        correct: item.a,
-        wrongs: item.w.slice(0, 3),
-        npcCallout: item.npc,
-        tip: item.tip,
-        explain: `${item.q} → ${item.a}. ${item.tip}`
-      });
-    });
-
-    // Also blend in concise real technical questions from repo QB for higher levels / boss depth!
-    const targetIdx = Math.max(0, Math.min(qbPool.length - 1, levelNum - 1));
-    const sliceIdxs = isBoss ? [qbPool.length - 1, qbPool.length - 2, qbPool.length - 3] : [targetIdx, Math.max(0, targetIdx - 1)];
-    sliceIdxs.forEach((i) => {
-      const raw = qbPool[i];
-      if (!raw) return;
-      const t = Array.isArray(raw[0]) ? raw[0] : raw;
-      if (t && typeof t[0] === "string" && t[0].length <= 105 && String(t[1]).length <= 42) {
+    if (shortPool.length) {
+      // Pick strictly from matching difficulty tier (or adjacent tier for freshness)
+      const idxs = isBoss ? [tierIdx, Math.max(0, tierIdx - 1)] : [tierIdx];
+      if (!isBoss && levelNum >= 5 && tierIdx + 1 < shortPool.length) idxs.push(tierIdx + 1);
+      idxs.forEach((idx) => {
+        const item = shortPool[idx];
+        if (!item) return;
         candidates.push({
-          key: `Q_${roleId}_${i}`,
+          key: `S_${roleId}_${idx}`,
+          prompt: item.q,
+          correct: item.a,
+          wrongs: item.w.slice(0, 3),
+          npcCallout: item.npc || m.callout,
+          missCallout: item.miss || m.missCallout || "Missed!",
+          tip: item.tip || "",
+          explain: `${item.q} → ${item.a}. ${item.tip || ""}`
+        });
+      });
+    }
+
+    // Add concise matching-level repo QB question for variety & deep mastery
+    const qbPool = (window.QB && window.QB[roleId]) || [];
+    const qIdx = isBoss ? qbPool.length - 1 : Math.max(0, Math.min(qbPool.length - 1, levelNum - 1));
+    const raw = qbPool[qIdx];
+    if (raw) {
+      const t = Array.isArray(raw[0]) ? raw[0] : raw;
+      if (t && typeof t[0] === "string" && t[0].length <= 98 && String(t[1]).length <= 36) {
+        candidates.push({
+          key: `Q_${roleId}_${qIdx}`,
           prompt: t[0],
           correct: String(t[1]),
           wrongs: [String(t[2]), String(t[3]), String(t[4])],
-          npcCallout: metaOf(roleId).callout,
-          tip: String(t[5] || metaOf(roleId).callout),
+          npcCallout: m.callout,
+          missCallout: m.missCallout || "Missed!",
+          tip: String(t[5] || ""),
           explain: String(t[8] || t[5] || t[1])
         });
       }
-    });
+    }
 
     if (!candidates.length) {
       return {
-        key: "FALLBACK",
+        key: "FB",
         prompt: "2 + 3 × 4 = ?",
         correct: "14",
         wrongs: ["20", "24", "9"],
+        opts: ["14", "20", "24", "9"],
         npcCallout: "14!",
-        tip: "Multiply before adding.",
-        explain: "Order of operations: 3 × 4 = 12, then 2 + 12 = 14."
+        missCallout: "Order Slip…",
+        tip: "Multiply before add.",
+        explain: "3 × 4 = 12, then 2 + 12 = 14."
       };
     }
 
@@ -2009,10 +2521,9 @@ window.QB["AIMLExpert"] = [
       fresh = candidates;
     }
     const chosen = fresh[Math.floor(Math.random() * fresh.length)];
-    state.seenQ[roleId] = [...(state.seenQ[roleId] || []).slice(-6), chosen.key];
+    state.seenQ[roleId] = [...(state.seenQ[roleId] || []).slice(-4), chosen.key];
     saveState();
 
-    // Shuffle options deterministically per spawn
     const opts = [chosen.correct, ...chosen.wrongs];
     for (let i = opts.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -2024,15 +2535,50 @@ window.QB["AIMLExpert"] = [
   // ====== HUD REFRESH ======
   function refreshHud() {
     const hm = metaOf(state.heroRole);
+    const y = computeYields();
+    const era = currentEra();
     $("hudHeroImg").src = hm.portrait;
     $("hudHeroLv").textContent = `HERO LV.${state.levels[state.heroRole] || 1}`;
-    $("hudHeroName").textContent = roleName(state.heroRole).replace(" / Robotics Engineer", "").replace(" Engineer", "");
+    $("hudHeroName").textContent = shortLabel(state.heroRole);
     $("hudStars").textContent = String(state.stars);
     $("hudAcad").textContent = String(state.acad);
+    $("hudStarYield").textContent = `+${y.stars}`;
+    $("hudAcadYield").textContent = `+${y.acad}`;
+    $("hudEra").textContent = era.name.split("•")[0].trim().toUpperCase();
+    $("hudEra").style.color = era.color;
+    $("hudTurn").textContent = `TURN ${state.turn}`;
     $("btnMute").textContent = state.muted ? "🔇" : "🔊";
   }
 
-  // ====== SCREEN 1: FOG OF WAR BEEHIVE MAP ======
+  function spawnFloatYield(xPct, yPct, text) {
+    const layer = $("mapFloatYields");
+    if (!layer) return;
+    const el = document.createElement("div");
+    el.className = "float-yield";
+    el.style.left = xPct + "%";
+    el.style.top = yPct + "%";
+    el.textContent = text;
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 1400);
+  }
+
+  function advanceTurn() {
+    sfx.turn();
+    const y = computeYields();
+    state.turn += 1;
+    state.stars += y.stars;
+    state.acad += y.acad;
+    saveState();
+    refreshHud();
+    spawnFloatYield(CAMPAIGN[0].homePos.x, CAMPAIGN[0].homePos.y - 8, `+${y.stars} ★  +${y.acad} ⚛`);
+    CAMPAIGN.forEach((p) => {
+      if (state.bossDefeated[p.id]) {
+        spawnFloatYield(p.bossPos.x, p.bossPos.y - 8, `+${RULESET.terrains.boss_spire.yields.stars} ★  +${RULESET.terrains.boss_spire.yields.acad} ⚛`);
+      }
+    });
+  }
+
+  // ====== SCREEN 1: 3-STATE FOG OF WAR BEEHIVE MAP ======
   function renderMap() {
     refreshHud();
     const nodesEl = $("mapNodes");
@@ -2041,12 +2587,11 @@ window.QB["AIMLExpert"] = [
     nodesEl.innerHTML = "";
     svgEl.innerHTML = "";
 
-    // Choose current active path to display prominently
     if (state.bossDefeated.path1 && !state.bossDefeated.path2) state.activePathId = "path2";
     const ap = activePathObj();
     const cleared = state.pathCleared[ap.id] || 0;
     const bossDone = !!state.bossDefeated[ap.id];
-    $("mapTitleChip").textContent = bossDone ? `${ap.cellName} CONQUERED` : (cleared >= 10 ? `${ap.title} • LV 11 BOSS READY` : `${ap.title} • ${cleared} / 10`);
+    $("hudPathStatus").textContent = bossDone ? `${ap.cellName} WON` : (cleared >= 10 ? `${ap.title} • BOSS READY` : `${ap.title} • ${cleared} / 10`);
 
     const btnPlay = $("btnMapPlay");
     if (cleared >= 10 && !bossDone) {
@@ -2060,33 +2605,37 @@ window.QB["AIMLExpert"] = [
       btnPlay.classList.remove("boss");
     }
 
-    // Place standing PNG hero + squad on Home Cell (or latest conquered cell)
     const homeBase = CAMPAIGN[0].homePos;
     const hm = metaOf(state.heroRole);
     const unlockedOthers = CORE_ROSTER.filter((r) => r !== state.heroRole && state.unlocked[r]);
+    const builtCount = Object.keys(state.improvements).filter((k) => state.improvements[k]).length;
     homeEl.style.left = homeBase.x + "%";
     homeEl.style.top = homeBase.y + "%";
     homeEl.innerHTML = `
       <img src="${hm.sprite}" alt="${hm.short}" />
       ${unlockedOthers[0] ? `<img class="mini" src="${metaOf(unlockedOthers[0]).sprite}" alt="" />` : ""}
       ${unlockedOthers[1] ? `<img class="mini2" src="${metaOf(unlockedOthers[1]).sprite}" alt="" />` : ""}
+      ${builtCount > 0 ? `<span class="imp-tag">${builtCount} BUILT</span>` : ""}
     `;
 
-    // Render SVG connectors & nodes for all campaign paths (outer ones remain hidden in fog until unlocked!)
+    // Render ONLY visible paths (Unciv 3-state fog: unexplored paths are completely hidden!)
     const svgNS = "http://www.w3.org/2000/svg";
     CAMPAIGN.forEach((p, pIdx) => {
       const visible = isPathVisible(pIdx);
+      if (!visible) return; // Zero ghost duplicate labels peeking through fog!
+
       const pClear = state.pathCleared[p.id] || 0;
       const pBossWon = !!state.bossDefeated[p.id];
       const pts = [p.homePos, ...p.nodes.map((n) => ({ x: n.x, y: n.y })), p.bossPos];
 
       for (let i = 0; i < pts.length - 1; i++) {
+        if (i > pClear + 2) continue;
         const line = document.createElementNS(svgNS, "line");
         line.setAttribute("x1", pts[i].x); line.setAttribute("y1", pts[i].y);
         line.setAttribute("x2", pts[i + 1].x); line.setAttribute("y2", pts[i + 1].y);
-        const lit = visible && i < pClear;
-        const nextSeg = visible && i === pClear;
-        line.setAttribute("stroke", !visible ? "rgba(60,90,120,0.16)" : (lit ? "#ffc649" : (nextSeg ? "#38e1ff" : "rgba(130,175,220,0.34)")));
+        const lit = i < pClear;
+        const nextSeg = i === pClear;
+        line.setAttribute("stroke", lit ? "#ffc649" : (nextSeg ? "#38e1ff" : "rgba(130,175,220,0.38)"));
         line.setAttribute("stroke-width", lit ? "0.72" : (nextSeg ? "0.52" : "0.34"));
         if (!lit) line.setAttribute("stroke-dasharray", nextSeg ? "1.2 0.8" : "0.9 1.1");
         line.setAttribute("stroke-linecap", "round");
@@ -2094,16 +2643,18 @@ window.QB["AIMLExpert"] = [
       }
 
       p.nodes.forEach((n) => {
+        const isDone = n.lv <= pClear;
+        const isActive = n.lv === pClear + 1;
+        const isExplored = n.lv === pClear + 2 || n.lv === pClear + 3;
+        const isUnexplored = n.lv > pClear + 3;
+        const terr = RULESET.terrains[n.terrain];
         const btn = document.createElement("button");
         btn.type = "button";
-        const isDone = n.lv <= pClear;
-        const isActive = visible && n.lv === pClear + 1;
-        const isFogged = !visible || n.lv > pClear + 2;
-        btn.className = `map-node ${isDone ? "done" : (isActive ? "active" : "locked")} ${isFogged ? "fogged" : ""}`;
+        btn.className = `map-node ${isDone ? "done" : (isActive ? "active" : "locked")} ${isUnexplored ? "unexplored" : (isExplored ? "explored" : "")}`;
         btn.style.left = n.x + "%";
         btn.style.top = n.y + "%";
-        btn.innerHTML = `<div class="hex">${n.lv}</div>${n.badge && !isFogged ? `<span class="node-badge">${n.badge}</span>` : ""}`;
-        if (!isFogged && (isDone || isActive)) {
+        btn.innerHTML = `<div class="hex">${n.lv}</div>${terr ? `<span class="terrain-dot" style="background:${terr.color}" title="${terr.name}"></span>` : ""}${n.badge && !isUnexplored ? `<span class="node-badge">${n.badge}</span>` : ""}`;
+        if (isDone || isActive) {
           btn.addEventListener("click", () => {
             sfx.tap();
             state.activePathId = p.id;
@@ -2114,21 +2665,19 @@ window.QB["AIMLExpert"] = [
         nodesEl.appendChild(btn);
       });
 
-      // LV 11 Boss Node
       const bMeta = ENEMY_META[p.bossId];
       const bBtn = document.createElement("button");
       bBtn.type = "button";
-      const bossReady = visible && pClear >= 10 && !pBossWon;
-      const bossFogged = !visible;
-      bBtn.className = `map-node boss-node ${pBossWon ? "owned" : (bossReady ? "ready" : "locked")} ${bossFogged ? "fogged" : ""}`;
+      const bossReady = pClear >= 10 && !pBossWon;
+      bBtn.className = `map-node boss-node ${pBossWon ? "owned" : (bossReady ? "ready" : "locked")}`;
       bBtn.style.left = p.bossPos.x + "%";
       bBtn.style.top = p.bossPos.y + "%";
       bBtn.innerHTML = `
         <div class="hex"></div>
-        ${!bossFogged && !pBossWon ? `<img class="boss-sprite" src="${bMeta.sprite}" alt="${bMeta.name}" />` : ""}
+        ${!pBossWon ? `<img class="boss-sprite" src="${bMeta.sprite}" alt="${bMeta.name}" />` : ""}
         <span class="boss-tag">${pBossWon ? "OWNED" : "LV 11"}</span>
       `;
-      if (visible && (bossReady || pBossWon)) {
+      if (bossReady || pBossWon) {
         bBtn.addEventListener("click", () => {
           sfx.tap();
           state.activePathId = p.id;
@@ -2140,22 +2689,14 @@ window.QB["AIMLExpert"] = [
     });
   }
 
-  // Animated Fog of War Canvas
   let fogRaf = null;
   let fogClouds = [];
   function startFogLoop() {
     const canvas = $("fogCanvas");
     if (!canvas) return;
     if (!fogClouds.length) {
-      for (let i = 0; i < 28; i++) {
-        fogClouds.push({
-          x: Math.random(),
-          y: Math.random(),
-          r: 0.11 + Math.random() * 0.12,
-          vx: (Math.random() - 0.5) * 0.008,
-          vy: (Math.random() - 0.5) * 0.004,
-          a: 0.25 + Math.random() * 0.25
-        });
+      for (let i = 0; i < 26; i++) {
+        fogClouds.push({ x: Math.random(), y: Math.random(), r: 0.11 + Math.random() * 0.12, vx: (Math.random() - 0.5) * 0.008, vy: (Math.random() - 0.5) * 0.004, a: 0.25 + Math.random() * 0.22 });
       }
     }
     if (fogRaf) return;
@@ -2164,53 +2705,39 @@ window.QB["AIMLExpert"] = [
       if (!$("mapScreen").classList.contains("active")) { fogRaf = null; return; }
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const w = canvas.clientWidth, h = canvas.clientHeight;
-      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-        canvas.width = w * dpr; canvas.height = h * dpr;
-      }
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      // Fog veil mask with dynamic vision holes punched for conquered cells & active path
       ctx.fillStyle = "rgba(6, 15, 29, 0.72)";
       ctx.fillRect(0, 0, w, h);
-
       ctx.globalCompositeOperation = "destination-out";
       const punch = (px, py, rad) => {
-        const g = ctx.createRadialGradient(px * w, py * h, rad * 0.22, px * w, py * h, rad);
+        const g = ctx.createRadialGradient(px * w, py * h, rad * 0.24, px * w, py * h, rad);
         g.addColorStop(0, "rgba(0,0,0,1)");
         g.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(px * w, py * h, rad, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(px * w, py * h, rad, 0, Math.PI * 2); ctx.fill();
       };
       const baseR = Math.min(w, h) * 0.28;
-      // Home plateau always clear
       punch(0.24, 0.57, baseR * 1.15);
-      // Clear vision along every visible path & conquered node
       CAMPAIGN.forEach((p, idx) => {
         if (!isPathVisible(idx)) return;
         const c = state.pathCleared[p.id] || 0;
-        p.nodes.slice(0, Math.min(10, c + 2)).forEach((n) => punch(n.x / 100, n.y / 100, baseR * 0.58));
-        if (c >= 8 || state.bossDefeated[p.id]) punch(p.bossPos.x / 100, p.bossPos.y / 100, baseR * 0.9);
+        p.nodes.slice(0, Math.min(10, c + 3)).forEach((n) => punch(n.x / 100, n.y / 100, baseR * 0.6));
+        if (c >= 7 || state.bossDefeated[p.id]) punch(p.bossPos.x / 100, p.bossPos.y / 100, baseR * 0.9);
       });
       ctx.globalCompositeOperation = "source-over";
-
-      // Soft drifting mist wisps around the fog rim
       fogClouds.forEach((cl) => {
         cl.x = (cl.x + cl.vx + 1) % 1;
         cl.y = (cl.y + cl.vy + 1) % 1;
-        // Thin out drifting wisps directly over Home plateau
         const dx = cl.x - 0.24, dy = cl.y - 0.57;
         if (dx * dx + dy * dy < 0.035) return;
         const rad = cl.r * Math.max(w, h);
         const g = ctx.createRadialGradient(cl.x * w, cl.y * h, 0, cl.x * w, cl.y * h, rad);
         g.addColorStop(0, `rgba(20, 44, 68, ${cl.a * 0.42})`);
         g.addColorStop(1, "rgba(10, 24, 42, 0)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(cl.x * w, cl.y * h, rad, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cl.x * w, cl.y * h, rad, 0, Math.PI * 2); ctx.fill();
       });
       fogRaf = requestAnimationFrame(tick);
     }
@@ -2229,71 +2756,144 @@ window.QB["AIMLExpert"] = [
     $("pathTrackFill").style.width = `${Math.min(100, (cleared / 10) * 100)}%`;
 
     const playBtn = $("btnPathPlay");
-    if (target.isBoss && !bossWon) {
-      playBtn.textContent = "BOSS WAR • LV 11";
-      playBtn.classList.add("boss");
-    } else if (bossWon) {
-      playBtn.textContent = "REPLAY BOSS";
-      playBtn.classList.add("boss");
-    } else {
-      playBtn.textContent = `PLAY LV ${target.lv}`;
-      playBtn.classList.remove("boss");
-    }
+    if (target.isBoss && !bossWon) { playBtn.textContent = "BOSS WAR • LV 11"; playBtn.classList.add("boss"); }
+    else if (bossWon) { playBtn.textContent = "REPLAY BOSS"; playBtn.classList.add("boss"); }
+    else { playBtn.textContent = `PLAY LV ${target.lv}`; playBtn.classList.remove("boss"); }
 
     const track = $("pathTrack");
     track.querySelectorAll(".pnode").forEach((el) => el.remove());
 
-    // HOME Node
     const home = document.createElement("button");
-    home.type = "button";
-    home.className = "pnode home";
+    home.type = "button"; home.className = "pnode home";
     home.innerHTML = `<div class="pnode-hex">HOME</div><span class="pnode-lbl">BASE</span>`;
     home.addEventListener("click", () => { sfx.tap(); showScreen("mapScreen"); });
     track.appendChild(home);
 
-    // 10 Path Level Hexes
     pathObj.nodes.forEach((n) => {
       const done = n.lv <= cleared;
       const active = n.lv === cleared + 1 && !bossWon;
       const b = document.createElement("button");
       b.type = "button";
       b.className = `pnode ${done ? "done" : (active ? "active" : "locked")}`;
-
       let topHtml = "";
-      if (active) {
-        topHtml = `<div class="pnode-hero-pin"><img src="${metaOf(state.heroRole).portrait}" alt="Hero" /></div>`;
-      } else if (n.badge) {
+      if (active) topHtml = `<div class="pnode-hero-pin"><img src="${metaOf(state.heroRole).portrait}" alt="Hero" /></div>`;
+      else if (n.badge) {
         const isGold = n.badge === "UNLOCK" || n.badge === "+ACAD";
         const iconHtml = n.unlock ? `<img src="${metaOf(n.unlock).portrait}" alt="" />` : (n.badge === "+ACAD" ? "⚛" : "🔑");
         topHtml = `<div class="pnode-milestone ${isGold ? "gold" : ""}"><div class="m-icon">${iconHtml}</div><span>${n.badge}</span></div>`;
       }
       b.innerHTML = `${topHtml}<div class="pnode-hex">${n.lv}</div>${active ? `<span class="pnode-lbl">ACTIVE</span>` : ""}`;
-      if (done || active) {
-        b.addEventListener("click", () => { sfx.tap(); startBattle(pathObj.id, n.lv, false); });
-      }
+      if (done || active) b.addEventListener("click", () => { sfx.tap(); startBattle(pathObj.id, n.lv, false); });
       track.appendChild(b);
     });
 
-    // LV 11 Boss Node
     const bMeta = ENEMY_META[pathObj.bossId];
     const boss = document.createElement("button");
     boss.type = "button";
     const bossReady = cleared >= 10 && !bossWon;
     boss.className = `pnode boss ${bossWon ? "owned" : (bossReady ? "active" : "")}`;
     boss.innerHTML = `<div class="pnode-hex"><img src="${bMeta.portrait}" alt="${bMeta.name}" /></div><span class="pnode-lbl">${bossWon ? "OWNED" : "LV 11"}</span>`;
-    if (bossReady || bossWon) {
-      boss.addEventListener("click", () => { sfx.tap(); startBattle(pathObj.id, 11, true); });
-    }
+    if (bossReady || bossWon) boss.addEventListener("click", () => { sfx.tap(); startBattle(pathObj.id, 11, true); });
     track.appendChild(boss);
   }
 
-  // ====== SCREEN 3: TURN-BASED CHARACTER CLASH ARENA ======
-  let battle = null;
-  let vfxParticles = [];
-  let vfxBeams = [];
-  let vfxRings = [];
-  let vfxRaf = null;
+  // ====== ACADEMIA TECH TREE MODAL (Unciv-inspired!) ======
+  function openTechModal() {
+    sfx.tap();
+    const board = $("techBoard");
+    const svg = $("techLinesSvg");
+    board.querySelectorAll(".tech-node").forEach((el) => el.remove());
+    svg.innerHTML = "";
 
+    const coords = (t) => ({ x: 17 + t.col * 33, y: 20 + t.row * 30 });
+    const byId = {};
+    RULESET.techs.forEach((t) => { byId[t.id] = t; });
+
+    const svgNS = "http://www.w3.org/2000/svg";
+    RULESET.techs.forEach((t) => {
+      const to = coords(t);
+      t.prereqs.forEach((pid) => {
+        const pt = byId[pid];
+        if (!pt) return;
+        const from = coords(pt);
+        const line = document.createElementNS(svgNS, "line");
+        line.setAttribute("x1", from.x); line.setAttribute("y1", from.y);
+        line.setAttribute("x2", to.x); line.setAttribute("y2", to.y);
+        const done = state.techs[pid] && state.techs[t.id];
+        const avail = state.techs[pid];
+        line.setAttribute("stroke", done ? "#ffb52e" : (avail ? "#38e1ff" : "rgba(120,165,215,0.28)"));
+        line.setAttribute("stroke-width", done ? "0.9" : "0.6");
+        svg.appendChild(line);
+      });
+    });
+
+    RULESET.techs.forEach((t) => {
+      const p = coords(t);
+      const done = !!state.techs[t.id];
+      const prereqsOk = t.prereqs.every((pid) => !!state.techs[pid]);
+      const canBuy = !done && prereqsOk && state.acad >= t.costAcad;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `tech-node ${done ? "done" : (canBuy ? "avail" : "")}`;
+      btn.style.left = p.x + "%";
+      btn.style.top = p.y + "%";
+      btn.disabled = done || !canBuy;
+      btn.innerHTML = `<strong>${t.name}</strong><small>${t.tag}</small><span class="tech-cost">${done ? "RESEARCHED" : `⚛ ${t.costAcad}`}</span>`;
+      if (canBuy) {
+        btn.onclick = () => {
+          state.acad -= t.costAcad;
+          state.techs[t.id] = true;
+          if (t.unlockRole) state.unlocked[t.unlockRole] = true;
+          sfx.bossWin();
+          saveState();
+          refreshHud();
+          openTechModal();
+          if ($("mapScreen").classList.contains("active")) renderMap();
+        };
+      }
+      board.appendChild(btn);
+    });
+    $("techModal").classList.add("open");
+  }
+
+  // ====== HIVE IMPROVEMENTS MODAL (Unciv TileImprovements) ======
+  function openBuildModal() {
+    sfx.tap();
+    const grid = $("buildGrid");
+    grid.innerHTML = "";
+    RULESET.improvements.forEach((imp) => {
+      const built = !!state.improvements[imp.id];
+      const techOk = !imp.reqTech || !!state.techs[imp.reqTech];
+      const canBuy = !built && techOk && state.stars >= imp.costStars;
+      const card = document.createElement("div");
+      card.className = `build-card ${built ? "built" : ""}`;
+      const reqName = imp.reqTech ? (RULESET.techs.find((t) => t.id === imp.reqTech) || {}).name : "";
+      card.innerHTML = `
+        <h3>${imp.name}</h3>
+        <p>${imp.desc}</p>
+        <button type="button" class="sq-btn ${built ? "gold" : ""}" ${!canBuy ? "disabled" : ""}>
+          ${built ? "BUILT" : (!techOk ? `NEED ${reqName.toUpperCase()}` : `BUILD ★ ${imp.costStars}`)}
+        </button>
+      `;
+      const btn = card.querySelector("button");
+      if (canBuy) {
+        btn.onclick = () => {
+          state.stars -= imp.costStars;
+          state.improvements[imp.id] = true;
+          sfx.win();
+          saveState();
+          refreshHud();
+          openBuildModal();
+          if ($("mapScreen").classList.contains("active")) renderMap();
+        };
+      }
+      grid.appendChild(card);
+    });
+    $("buildModal").classList.add("open");
+  }
+
+  // ====== SCREEN 3: BATTLE ARENA + VFX ======
+  let battle = null, vfxParticles = [], vfxBeams = [], vfxRings = [], vfxRaf = null;
   function startVfxLoop() {
     if (vfxRaf) return;
     const canvas = $("vfxCanvas");
@@ -2302,142 +2902,75 @@ window.QB["AIMLExpert"] = [
       if (!$("battleScreen").classList.contains("active")) { vfxRaf = null; return; }
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const w = canvas.clientWidth, h = canvas.clientHeight;
-      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-        canvas.width = w * dpr; canvas.height = h * dpr;
-      }
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      // Energy Beams
       vfxBeams = vfxBeams.filter((b) => b.life > 0);
       vfxBeams.forEach((b) => {
         b.life -= 0.04;
         const a = Math.max(0, b.life);
         const grad = ctx.createLinearGradient(b.x1 * w, b.y1 * h, b.x2 * w, b.y2 * h);
-        grad.addColorStop(0, b.color);
-        grad.addColorStop(0.5, "#ffffff");
-        grad.addColorStop(1, b.color);
-        ctx.save();
-        ctx.globalAlpha = a;
-        ctx.strokeStyle = b.color;
-        ctx.lineWidth = 22 * a + 6;
-        ctx.lineCap = "round";
-        ctx.shadowColor = b.color;
-        ctx.shadowBlur = 26;
-        ctx.beginPath();
-        ctx.moveTo(b.x1 * w, b.y1 * h);
-        ctx.lineTo(b.x2 * w, b.y2 * h);
-        ctx.stroke();
-
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = 7 * a + 2;
-        ctx.beginPath();
-        ctx.moveTo(b.x1 * w, b.y1 * h);
-        ctx.lineTo(b.x2 * w, b.y2 * h);
-        ctx.stroke();
+        grad.addColorStop(0, b.color); grad.addColorStop(0.5, "#fff"); grad.addColorStop(1, b.color);
+        ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = b.color; ctx.lineWidth = 22 * a + 6; ctx.lineCap = "round"; ctx.shadowColor = b.color; ctx.shadowBlur = 26;
+        ctx.beginPath(); ctx.moveTo(b.x1 * w, b.y1 * h); ctx.lineTo(b.x2 * w, b.y2 * h); ctx.stroke();
+        ctx.strokeStyle = grad; ctx.lineWidth = 7 * a + 2;
+        ctx.beginPath(); ctx.moveTo(b.x1 * w, b.y1 * h); ctx.lineTo(b.x2 * w, b.y2 * h); ctx.stroke();
         ctx.restore();
       });
 
-      // Shockwave / Hex Impact Rings
       vfxRings = vfxRings.filter((r) => r.life > 0);
       vfxRings.forEach((r) => {
-        r.life -= 0.035;
-        r.radius += r.speed;
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, r.life);
-        ctx.strokeStyle = r.color;
-        ctx.lineWidth = 4 * r.life + 1;
-        ctx.shadowColor = r.color;
-        ctx.shadowBlur = 16;
+        r.life -= 0.035; r.radius += r.speed;
+        ctx.save(); ctx.globalAlpha = Math.max(0, r.life); ctx.strokeStyle = r.color; ctx.lineWidth = 4 * r.life + 1; ctx.shadowColor = r.color; ctx.shadowBlur = 16;
         ctx.beginPath();
         for (let i = 0; i < 6; i++) {
           const ang = (Math.PI / 3) * i - Math.PI / 6;
-          const px = r.x * w + Math.cos(ang) * r.radius;
-          const py = r.y * h + Math.sin(ang) * r.radius;
+          const px = r.x * w + Math.cos(ang) * r.radius, py = r.y * h + Math.sin(ang) * r.radius;
           if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
         }
-        ctx.closePath();
-        ctx.stroke();
-        ctx.restore();
+        ctx.closePath(); ctx.stroke(); ctx.restore();
       });
 
-      // Spark Particles
       vfxParticles = vfxParticles.filter((p) => p.life > 0);
       vfxParticles.forEach((p) => {
-        p.life -= 0.028;
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.00025;
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, p.life);
-        ctx.fillStyle = p.color;
-        ctx.shadowColor = p.color;
-        ctx.shadowBlur = 10;
-        ctx.beginPath();
-        ctx.arc(p.x * w, p.y * h, p.size * p.life + 1, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        p.life -= 0.028; p.x += p.vx; p.y += p.vy; p.vy += 0.00025;
+        ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = 10;
+        ctx.beginPath(); ctx.arc(p.x * w, p.y * h, p.size * p.life + 1, 0, Math.PI * 2); ctx.fill(); ctx.restore();
       });
-
       vfxRaf = requestAnimationFrame(tick);
     }
     vfxRaf = requestAnimationFrame(tick);
   }
-
   function fireVfx(fromLeft, color, bigBurst) {
-    const x1 = fromLeft ? 0.34 : 0.68;
-    const x2 = fromLeft ? 0.67 : 0.33;
-    const y = 0.62;
+    const x1 = fromLeft ? 0.34 : 0.68, x2 = fromLeft ? 0.67 : 0.33, y = 0.62;
     vfxBeams.push({ x1, y1: y, x2, y2: y, color, life: 1 });
     vfxRings.push({ x: x2, y, radius: 14, speed: bigBurst ? 9 : 5.5, color, life: 1 });
     const count = bigBurst ? 36 : 18;
     for (let i = 0; i < count; i++) {
-      const ang = Math.random() * Math.PI * 2;
-      const spd = (bigBurst ? 0.008 : 0.005) + Math.random() * 0.008;
-      vfxParticles.push({
-        x: x2, y,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 0.002,
-        size: bigBurst ? 7 : 5,
-        color: i % 3 === 0 ? "#ffffff" : color,
-        life: 0.9 + Math.random() * 0.3
-      });
+      const ang = Math.random() * Math.PI * 2, spd = (bigBurst ? 0.008 : 0.005) + Math.random() * 0.008;
+      vfxParticles.push({ x: x2, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 0.002, size: bigBurst ? 7 : 5, color: i % 3 === 0 ? "#fff" : color, life: 0.9 + Math.random() * 0.3 });
     }
   }
-
   function triggerShake() {
     const scr = $("battleScreen");
-    scr.classList.remove("arena-shake");
-    void scr.offsetWidth;
-    scr.classList.add("arena-shake");
+    scr.classList.remove("arena-shake"); void scr.offsetWidth; scr.classList.add("arena-shake");
   }
 
   function startBattle(pathId, lv, isBoss) {
     const pathObj = CAMPAIGN.find((p) => p.id === pathId) || CAMPAIGN[0];
     const nodeData = !isBoss ? pathObj.nodes[lv - 1] : null;
+    const terrainId = isBoss ? (pathObj.bossTerrain || "boss_spire") : (nodeData.terrain || "plateau");
     const rolesPool = isBoss ? pathObj.bossRoles.slice() : nodeData.roles.slice();
-    // Always ensure player's Hero role appears at least once so player actively plays too!
     if (!rolesPool.includes(state.heroRole)) rolesPool.unshift(state.heroRole);
 
     const enemyIds = isBoss ? [pathObj.bossId] : nodeData.enemies.slice();
-    const totalEnemyHits = isBoss ? pathObj.bossRounds : Math.min(4, Math.max(2, 1 + Math.ceil(lv / 4)));
+    const totalEnemyHits = isBoss ? Math.max(3, pathObj.bossRounds - techBonuses().bossDmgBonus) : Math.min(4, Math.max(2, 1 + Math.ceil(lv / 4)));
 
     battle = {
-      pathObj,
-      lv,
-      isBoss,
-      rolesPool,
-      enemyIds,
-      playerShields: 3,
-      enemyShields: 3,
-      hitsNeeded: totalEnemyHits,
-      hitsDone: 0,
-      turnIndex: 0,
-      enemyStarts: false,
-      busy: false,
-      currentQ: null,
-      currentRole: null,
-      timerId: null
+      pathObj, lv, isBoss, terrainId, rolesPool, enemyIds,
+      playerShields: 3, enemyShields: 3, hitsNeeded: totalEnemyHits, hitsDone: 0,
+      turnIndex: 0, enemyStarts: false, busy: false, currentQ: null, currentRole: null, timerId: null
     };
 
     $("arenaBg").src = isBoss ? "assets/bg-boss-arena.jpg" : "assets/bg-path-arena.jpg";
@@ -2446,6 +2979,21 @@ window.QB["AIMLExpert"] = [
     pill.classList.toggle("boss", isBoss);
     $("bossHpWrap").classList.toggle("show", isBoss);
     $("bossHpFill").style.width = "100%";
+
+    // Populate Unciv-style Pre-Battle Combat Preview!
+    const terr = RULESET.terrains[terrainId] || RULESET.terrains.plateau;
+    const otherRole = rolesPool.find((r) => r !== state.heroRole) || rolesPool[0];
+    const npcAccPct = Math.round(npcAccuracy(otherRole, terrainId) * 100);
+    const savePct = Math.round(totalShieldSave(state.heroRole) * 100);
+    const rewMult = rewardMultiplier(state.heroRole);
+    const estStars = Math.round((isBoss ? pathObj.bossReward.stars : nodeData.reward.stars) * rewMult);
+    const estAcad = Math.round((isBoss ? pathObj.bossReward.acad : nodeData.reward.acad) * rewMult);
+    $("combatPreview").innerHTML = `
+      <span class="cp-chip info">${terr.name} • ${terr.tag}</span>
+      <span class="cp-chip good">${metaOf(otherRole).short} NPC ${npcAccPct}%</span>
+      ${savePct > 0 ? `<span class="cp-chip info">Save ${savePct}%</span>` : ""}
+      <span class="cp-chip gold">Win ★+${estStars} ⚛+${estAcad}</span>
+    `;
 
     $("qPopup").classList.add("hidden");
     $("turnChoiceTitle").textContent = isBoss ? "LV 11 BOSS WAR • WHO STARTS?" : "WHO STARTS FIRST?";
@@ -2460,16 +3008,9 @@ window.QB["AIMLExpert"] = [
 
   function renderShields() {
     if (!battle) return;
-    $("playerShields").innerHTML = [0, 1, 2].map((i) =>
-      `<div class="shield-orb player ${i >= battle.playerShields ? "cracked" : ""}"></div>`
-    ).join("");
-    $("enemyShields").innerHTML = [0, 1, 2].map((i) =>
-      `<div class="shield-orb enemy ${i >= battle.enemyShields ? "cracked" : ""}"></div>`
-    ).join("");
-    if (battle.isBoss) {
-      const pct = Math.max(0, Math.round(((battle.hitsNeeded - battle.hitsDone) / battle.hitsNeeded) * 100));
-      $("bossHpFill").style.width = `${pct}%`;
-    }
+    $("playerShields").innerHTML = [0, 1, 2].map((i) => `<div class="shield-orb player ${i >= battle.playerShields ? "cracked" : ""}"></div>`).join("");
+    $("enemyShields").innerHTML = [0, 1, 2].map((i) => `<div class="shield-orb enemy ${i >= battle.enemyShields ? "cracked" : ""}"></div>`).join("");
+    if (battle.isBoss) $("bossHpFill").style.width = `${Math.max(0, Math.round(((battle.hitsNeeded - battle.hitsDone) / battle.hitsNeeded) * 100))}%`;
   }
 
   function renderArenaCharacters() {
@@ -2477,15 +3018,12 @@ window.QB["AIMLExpert"] = [
     floor.innerHTML = "";
     if (!battle) return;
 
-    // Left Side: Player Hero + up to 2 Allied NPCs covering the battle's other roles
     const allies = [state.heroRole];
-    battle.rolesPool.forEach((r) => {
-      if (!allies.includes(r) && allies.length < 3) allies.push(r);
-    });
+    battle.rolesPool.forEach((r) => { if (!allies.includes(r) && allies.length < 3) allies.push(r); });
     const leftPositions = [
       { left: "11%", bottom: "14.5%", cls: "is-hero" },
-      { left: "21%", bottom: "21%", cls: "back" },
-      { left: "3%",  bottom: "20%", cls: "back" }
+      { left: "21%", bottom: "22.5%", cls: "back" },
+      { left: "3%",  bottom: "21.5%", cls: "back" }
     ];
     allies.forEach((roleId, i) => {
       const m = metaOf(roleId);
@@ -2503,7 +3041,6 @@ window.QB["AIMLExpert"] = [
       floor.appendChild(slot);
     });
 
-    // Right Side: Boss (LV 11) OR human-scale Rival Path NPC Squad
     if (battle.isBoss) {
       const bm = ENEMY_META[battle.enemyIds[0]];
       const slot = document.createElement("div");
@@ -2511,17 +3048,13 @@ window.QB["AIMLExpert"] = [
       slot.id = "enemy-0";
       slot.style.right = "8%";
       slot.style.bottom = "12.5%";
-      slot.innerHTML = `
-        <div class="char-bubble enemy" id="bubble-enemy-0"></div>
-        <img src="${bm.sprite}" alt="${bm.name}" />
-        <span class="char-plate" style="border-color:#ff5268;color:#ffb8c2;">LV 11 BOSS</span>
-      `;
+      slot.innerHTML = `<div class="char-bubble enemy" id="bubble-enemy-0"></div><img src="${bm.sprite}" alt="${bm.name}" /><span class="char-plate" style="border-color:#ff5268;color:#ffb8c2;">LV 11 BOSS</span>`;
       floor.appendChild(slot);
     } else {
       const rightPositions = [
         { right: "14%", bottom: "14.5%", cls: "" },
-        { right: "23%", bottom: "21.5%", cls: "back" },
-        { right: "4%",  bottom: "20.5%", cls: "back" }
+        { right: "23%", bottom: "22.5%", cls: "back" },
+        { right: "4%",  bottom: "21.5%", cls: "back" }
       ];
       battle.enemyIds.slice(0, 3).forEach((eid, i) => {
         const em = ENEMY_META[eid] || ENEMY_META.tech;
@@ -2531,11 +3064,7 @@ window.QB["AIMLExpert"] = [
         slot.id = `enemy-${i}`;
         slot.style.right = pos.right;
         slot.style.bottom = pos.bottom;
-        slot.innerHTML = `
-          <div class="char-bubble enemy" id="bubble-enemy-${i}"></div>
-          <img src="${em.sprite}" alt="${em.name}" style="animation-delay:${-i * 0.9}s;" />
-          <span class="char-plate" style="border-color:${em.color};color:#ffd9de;">${em.name}</span>
-        `;
+        slot.innerHTML = `<div class="char-bubble enemy" id="bubble-enemy-${i}"></div><img src="${em.sprite}" alt="${em.name}" style="animation-delay:${-i * 0.9}s;" /><span class="char-plate" style="border-color:${em.color};color:#ffd9de;">${em.name}</span>`;
         floor.appendChild(slot);
       });
     }
@@ -2547,10 +3076,8 @@ window.QB["AIMLExpert"] = [
     const show = [state.heroRole, "ChemicalEngineer", "AerospaceRobotics", "Developer", "Debugger"].filter((v, i, a) => a.indexOf(v) === i).slice(0, 4);
     show.forEach((roleId) => {
       const m = metaOf(roleId);
-      const isHero = roleId === state.heroRole;
-      const unlocked = !!state.unlocked[roleId];
       const div = document.createElement("div");
-      div.className = `mini-chip ${isHero ? "hero" : ""} ${unlocked ? "" : "locked"}`;
+      div.className = `mini-chip ${roleId === state.heroRole ? "hero" : ""} ${state.unlocked[roleId] ? "" : "locked"}`;
       div.innerHTML = `<div class="mini-chip-img"><img src="${m.portrait}" alt="${m.short}" /></div><span>${m.short} LV.${state.levels[roleId] || 1}</span>`;
       bar.appendChild(div);
     });
@@ -2559,18 +3086,13 @@ window.QB["AIMLExpert"] = [
   function ensureAllyOnStage(roleId) {
     let slot = $(`ally-${roleId}`);
     if (slot) return slot;
-    // Dynamically summon the matching NPC onto stage if this discipline fires!
     const m = metaOf(roleId);
     slot = document.createElement("div");
     slot.className = "char-slot";
     slot.id = `ally-${roleId}`;
     slot.style.left = "20%";
-    slot.style.bottom = "11%";
-    slot.innerHTML = `
-      <div class="char-bubble" id="bubble-${roleId}"></div>
-      <img src="${m.sprite}" alt="${m.short}" />
-      <span class="char-plate">${state.unlocked[roleId] ? "" : "ROOKIE • "}${m.short} LV.${state.levels[roleId] || 1}</span>
-    `;
+    slot.style.bottom = "17%";
+    slot.innerHTML = `<div class="char-bubble" id="bubble-${roleId}"></div><img src="${m.sprite}" alt="${m.short}" /><span class="char-plate">${state.unlocked[roleId] ? "" : "ROOKIE • "}${m.short} LV.${state.levels[roleId] || 1}</span>`;
     $("arenaFloor").appendChild(slot);
     return slot;
   }
@@ -2584,30 +3106,24 @@ window.QB["AIMLExpert"] = [
   }
 
   function pickTurnRole() {
-    // Turn 1 obeys player's choice:
-    // "YOU FIRST" -> guaranteed player's Hero role first!
-    // "ENEMY FIRST" -> guaranteed non-Hero role first (shows NPC stepping forward & answering live!)
     if (battle.turnIndex === 0) {
       if (!battle.enemyStarts) return state.heroRole;
       const others = battle.rolesPool.filter((r) => r !== state.heroRole);
-      return others[0] || "AerospaceRobotics";
+      return others[0] || "ChemicalEngineer";
     }
-    // Alternate rhythm so player stays actively engaged AND watches NPCs shine!
-    if (battle.turnIndex % 2 === (battle.enemyStarts ? 1 : 0)) {
-      return state.heroRole;
-    }
+    if (battle.turnIndex % 2 === (battle.enemyStarts ? 1 : 0)) return state.heroRole;
     const others = battle.rolesPool.filter((r) => r !== state.heroRole);
     return others.length ? others[Math.floor(Math.random() * others.length)] : state.heroRole;
   }
 
+  function clearBubbles() {
+    document.querySelectorAll(".char-bubble").forEach((b) => b.classList.remove("show"));
+  }
+
   function nextTurn() {
     if (!battle) return;
-    if (battle.hitsDone >= battle.hitsNeeded || battle.enemyShields <= 0) {
-      return endBattle(true);
-    }
-    if (battle.playerShields <= 0) {
-      return endBattle(false);
-    }
+    if (battle.hitsDone >= battle.hitsNeeded || battle.enemyShields <= 0) return endBattle(true);
+    if (battle.playerShields <= 0) return endBattle(false);
 
     const roleId = pickTurnRole();
     const isPlayerTurn = roleId === state.heroRole;
@@ -2617,62 +3133,47 @@ window.QB["AIMLExpert"] = [
     battle.busy = false;
 
     const m = metaOf(roleId);
-    const pop = $("qPopup");
-    const badge = $("qBadge");
-    const optsEl = $("qOpts");
-    const roNote = $("qReadonlyNote");
-
+    const pop = $("qPopup"), badge = $("qBadge"), optsEl = $("qOpts"), roNote = $("qReadonlyNote");
     $("qText").textContent = q.prompt;
     pop.classList.remove("hidden");
     pop.classList.toggle("npc-mode", !isPlayerTurn);
-
-    // Clear glows
+    clearBubbles();
     document.querySelectorAll(".char-slot").forEach((el) => el.classList.remove("active-glow", "lunge-right", "lunge-left", "hit"));
 
     if (isPlayerTurn) {
-      // CASE A: MATCHES YOUR HERO ROLE -> ONLY YOU CAN ANSWER!
       badge.textContent = `${m.short} • YOUR TURN`;
       optsEl.style.display = "grid";
       roNote.style.display = "none";
       optsEl.innerHTML = "";
       q.opts.forEach((optText, idx) => {
         const b = document.createElement("button");
-        b.type = "button";
-        b.className = "q-opt";
-        b.textContent = optText;
-        b.dataset.idx = String(idx);
+        b.type = "button"; b.className = "q-opt"; b.textContent = optText; b.dataset.idx = String(idx);
         b.addEventListener("click", () => handlePlayerAnswer(optText, b));
         optsEl.appendChild(b);
       });
       const heroSlot = $(`ally-${roleId}`);
       if (heroSlot) heroSlot.classList.add("active-glow");
     } else {
-      // CASE B: OTHER ROLE -> READ-ONLY POP-UP, ZERO OPTIONS, NPC ANSWERS LIVE!
       badge.textContent = `🔒 LOCKED • NPC TURN • ${m.short}`;
       optsEl.style.display = "none";
       optsEl.innerHTML = "";
       roNote.style.display = "block";
       const recruited = !!state.unlocked[roleId];
-      roNote.textContent = recruited
-        ? `${roleName(roleId).toUpperCase()} NPC IS ANSWERING…`
-        : `ROOKIE ${m.short} NPC ATTEMPTING…`;
+      roNote.textContent = recruited ? `${roleFullName(roleId).toUpperCase()} NPC ANSWERING…` : `ROOKIE ${m.short} NPC ATTEMPTING…`;
 
       const npcSlot = ensureAllyOnStage(roleId);
       npcSlot.classList.add("active-glow", "lunge-right");
       const bubble = $(`bubble-${roleId}`);
-      if (bubble) {
-        bubble.className = "char-bubble show";
-        bubble.textContent = "Analyzing…";
-      }
+      if (bubble) { bubble.className = "char-bubble show"; bubble.textContent = "Analyzing…"; }
 
       battle.busy = true;
       battle.timerId = setTimeout(() => {
         if (!battle) return;
-        const acc = npcAccuracy(roleId);
+        const acc = npcAccuracy(roleId, battle.terrainId);
         const success = Math.random() < acc;
         roNote.textContent = success ? `${m.short} NPC ANSWERED: ${q.correct}` : `${m.short} NPC MISSED • ENEMY COUNTERS`;
         resolveClash(success, roleId, success ? `NPC: ${q.npcCallout}` : `NPC: ${q.missCallout}`);
-      }, 1150);
+      }, 1100);
     }
   }
 
@@ -2698,13 +3199,13 @@ window.QB["AIMLExpert"] = [
 
     if (success) {
       sfx.beam();
+      clearBubbles();
       actorSlot.classList.add("lunge-right");
-      if (bubble) { bubble.className = "char-bubble show"; bubble.textContent = bubbleText; }
+      if (bubble) { bubble.className = "char-bubble show"; bubble.textContent = bubbleText || m.callout; }
       fireVfx(true, m.color, battle.isBoss && battle.hitsDone + 1 >= battle.hitsNeeded);
       setTimeout(() => {
         if (!battle) return;
-        sfx.hit();
-        triggerShake();
+        sfx.hit(); triggerShake();
         if (enemySlot) enemySlot.classList.add("hit");
         battle.hitsDone += 1;
         if (!battle.isBoss || battle.hitsDone >= Math.ceil(battle.hitsNeeded * (3 - battle.enemyShields + 1) / 3)) {
@@ -2713,27 +3214,35 @@ window.QB["AIMLExpert"] = [
         renderShields();
       }, 180);
     } else {
-      sfx.crack();
-      if (bubble) { bubble.className = "char-bubble miss show"; bubble.textContent = bubbleText; }
+      // Check Unciv-inspired Shieldbearer / Barrier Pylon save chance!
+      const saveChance = totalShieldSave(actorRole);
+      const saved = Math.random() < saveChance;
+      clearBubbles();
+      if (bubble) { bubble.className = "char-bubble miss show"; bubble.textContent = bubbleText || m.missCallout || "Missed!"; }
       if (enemySlot) enemySlot.classList.add("lunge-left");
-      if (eBubble) { eBubble.className = "char-bubble enemy show"; eBubble.textContent = "Counter!"; }
-      fireVfx(false, "#ff445d", false);
+      fireVfx(false, saved ? "#38e1ff" : "#ff445d", false);
       setTimeout(() => {
         if (!battle) return;
-        triggerShake();
-        actorSlot.classList.add("hit");
-        battle.playerShields = Math.max(0, battle.playerShields - 1);
+        clearBubbles();
+        if (saved) {
+          sfx.save();
+          if (bubble) { bubble.className = "char-bubble show"; bubble.textContent = "Shield Saved!"; }
+        } else {
+          sfx.crack(); triggerShake();
+          actorSlot.classList.add("hit");
+          if (eBubble) { eBubble.className = "char-bubble enemy show"; eBubble.textContent = "Counter!"; }
+          battle.playerShields = Math.max(0, battle.playerShields - 1);
+        }
         renderShields();
-      }, 180);
+      }, 420);
     }
 
     battle.turnIndex += 1;
     battle.timerId = setTimeout(() => {
       if (!battle) return;
-      if (bubble) bubble.classList.remove("show");
-      if (eBubble) eBubble.classList.remove("show");
+      clearBubbles();
       nextTurn();
-    }, 1350);
+    }, 1450);
   }
 
   function endBattle(won) {
@@ -2742,25 +3251,18 @@ window.QB["AIMLExpert"] = [
     $("qPopup").classList.add("hidden");
 
     const { pathObj, lv, isBoss } = battle;
-    const titleEl = $("resultTitle");
-    const subEl = $("resultSub");
-    const rewEl = $("resultRewards");
-    const btnsEl = $("resultBtns");
-    btnsEl.innerHTML = "";
-    rewEl.innerHTML = "";
+    const titleEl = $("resultTitle"), subEl = $("resultSub"), rewEl = $("resultRewards"), btnsEl = $("resultBtns");
+    btnsEl.innerHTML = ""; rewEl.innerHTML = "";
 
     if (won) {
-      let stars = 0, acad = 0;
-      let unlockText = "";
+      const mult = rewardMultiplier(state.heroRole);
+      let stars = 0, acad = 0, unlockText = "";
       if (isBoss) {
-        sfx.bossWin();
-        fireVfx(true, "#ffd452", true);
+        sfx.bossWin(); fireVfx(true, "#ffd452", true);
         const firstClear = !state.bossDefeated[pathObj.id];
         state.bossDefeated[pathObj.id] = true;
-        stars = firstClear ? pathObj.bossReward.stars : 50;
-        acad = firstClear ? pathObj.bossReward.acad : 75;
-        state.stars += stars;
-        state.acad += acad;
+        stars = Math.round((firstClear ? pathObj.bossReward.stars : 50) * mult);
+        acad = Math.round((firstClear ? pathObj.bossReward.acad : 75) * mult);
         titleEl.textContent = "CELL CONQUERED!";
         titleEl.className = "result-title";
         subEl.textContent = firstClear ? `${pathObj.cellName} IS YOURS • FOG CLEARED` : `${pathObj.cellName} BOSS CLEARED`;
@@ -2769,70 +3271,59 @@ window.QB["AIMLExpert"] = [
         const node = pathObj.nodes[lv - 1];
         const firstClear = lv > (state.pathCleared[pathObj.id] || 0);
         if (firstClear) state.pathCleared[pathObj.id] = lv;
-        stars = firstClear ? node.reward.stars : 10;
-        acad = firstClear ? node.reward.acad + (node.acadBonus || 0) : 15;
-        state.stars += stars;
-        state.acad += acad;
+        stars = Math.round((firstClear ? node.reward.stars : 10) * mult);
+        acad = Math.round((firstClear ? node.reward.acad + (node.acadBonus || 0) : 15) * mult);
         if (node.unlock && !state.unlocked[node.unlock]) {
           state.unlocked[node.unlock] = true;
-          unlockText = `+${roleName(node.unlock).toUpperCase()} UNLOCKED`;
+          unlockText = `+${roleFullName(node.unlock).toUpperCase()} UNLOCKED`;
         }
         titleEl.textContent = `LV ${lv} CLEARED`;
         titleEl.className = "result-title";
         subEl.textContent = unlockText || (lv === 10 ? "LV 11 BOSS UNLOCKED!" : `${pathObj.title} • ${state.pathCleared[pathObj.id]} / 10`);
       }
+      state.stars += stars;
+      state.acad += acad;
+      state.turn += 1;
       saveState();
       refreshHud();
       rewEl.innerHTML = `<div class="reward-chip">★ +${stars}</div><div class="reward-chip">⚛ +${acad}</div>`;
 
       const nextBtn = document.createElement("button");
-      nextBtn.type = "button";
-      nextBtn.className = "btn-play";
+      nextBtn.type = "button"; nextBtn.className = "btn-play";
       if (!isBoss && lv < 10) {
         nextBtn.textContent = `PLAY LV ${lv + 1}`;
         nextBtn.onclick = () => { closeModals(); startBattle(pathObj.id, lv + 1, false); };
       } else if (!isBoss && lv === 10) {
-        nextBtn.textContent = "BOSS WAR • LV 11";
-        nextBtn.classList.add("boss");
+        nextBtn.textContent = "BOSS WAR • LV 11"; nextBtn.classList.add("boss");
         nextBtn.onclick = () => { closeModals(); startBattle(pathObj.id, 11, true); };
       } else {
         nextBtn.textContent = "WORLD MAP";
         nextBtn.onclick = () => { closeModals(); showScreen("mapScreen"); };
       }
       const mapBtn = document.createElement("button");
-      mapBtn.type = "button";
-      mapBtn.className = "btn-ghost";
-      mapBtn.textContent = "PATH BAR";
+      mapBtn.type = "button"; mapBtn.className = "btn-ghost"; mapBtn.textContent = "PATH BAR";
       mapBtn.onclick = () => { closeModals(); showScreen("pathScreen"); };
       btnsEl.append(mapBtn, nextBtn);
     } else {
       sfx.lose();
       titleEl.textContent = isBoss ? "BOSS REPELLED" : "SHIELDS BROKEN";
       titleEl.className = "result-title lose";
-      subEl.textContent = isBoss
-        ? "RESTART FROM LV 11 BOSS WAR — PATH 1–10 SAFE"
-        : `RESTART LV ${lv} • UPGRADE NPCs OR CHANGE HERO`;
+      subEl.textContent = isBoss ? "RESTART FROM LV 11 BOSS WAR — PATH 1–10 SAFE" : `RESTART LV ${lv} • UPGRADE NPCs OR RESEARCH TECH`;
       rewEl.innerHTML = `<div class="reward-chip">0 / 3 SHIELDS</div>`;
 
       const retryBtn = document.createElement("button");
-      retryBtn.type = "button";
-      retryBtn.className = `btn-play ${isBoss ? "boss" : ""}`;
+      retryBtn.type = "button"; retryBtn.className = `btn-play ${isBoss ? "boss" : ""}`;
       retryBtn.textContent = isBoss ? "RETRY LV 11" : `RETRY LV ${lv}`;
       retryBtn.onclick = () => { closeModals(); startBattle(pathObj.id, lv, isBoss); };
-
       const sqBtn = document.createElement("button");
-      sqBtn.type = "button";
-      sqBtn.className = "btn-ghost";
-      sqBtn.textContent = "SQUAD";
+      sqBtn.type = "button"; sqBtn.className = "btn-ghost"; sqBtn.textContent = "SQUAD";
       sqBtn.onclick = () => { closeModals(); openSquadModal(); };
-
       btnsEl.append(sqBtn, retryBtn);
     }
-
     $("resultModal").classList.add("open");
   }
 
-  // ====== SQUAD & ROLE SWITCHER MODAL ======
+  // ====== SQUAD & PROMOTIONS MODAL ======
   function openSquadModal() {
     sfx.tap();
     const grid = $("squadGrid");
@@ -2846,13 +3337,18 @@ window.QB["AIMLExpert"] = [
       const cost = upgradeCost(lv);
       const canAfford = unlocked && lv < 10 && state.stars >= cost.stars && state.acad >= cost.acad;
 
+      const promosHtml = RULESET.promotions.map((p) =>
+        `<span class="promo-chip ${lv >= p.reqLv ? "" : "off"}" title="${p.effect}">${p.name}</span>`
+      ).join("");
+
       const card = document.createElement("div");
       card.className = `squad-card ${isHero ? "is-hero" : ""} ${unlocked ? "" : "locked"}`;
       card.innerHTML = `
-        <div class="squad-card-img"><img src="${m.portrait}" alt="${m.short}" /></div>
-        <h3>${m.short}</h3>
-        <div class="squad-lv">${unlocked ? `LV.${lv} • ${accPct}% NPC` : "LOCKED • PATH"}</div>
+        <div class="squad-card-img"><img src="${m.portrait}" alt="${roleFullName(roleId)}" /></div>
+        <h3>${shortLabel(roleId)}</h3>
+        <div class="squad-lv">${unlocked ? `LV.${lv} • ${accPct}% NPC` : "PATH / TECH"}</div>
         <div class="squad-acc"><div style="width:${accPct}%"></div></div>
+        <div class="promo-chips">${promosHtml}</div>
         <div class="squad-card-btns">
           <button type="button" class="sq-btn ${isHero ? "gold" : ""}" data-hero="${roleId}" ${!unlocked ? "disabled" : ""}>${isHero ? "ACTIVE HERO" : (unlocked ? "SET HERO" : "LOCKED")}</button>
           ${unlocked && lv < 10 ? `<button type="button" class="sq-btn" data-up="${roleId}" ${!canAfford ? "disabled" : ""}>UP ★${cost.stars} ⚛${cost.acad}</button>` : ""}
@@ -2861,34 +3357,19 @@ window.QB["AIMLExpert"] = [
       const heroBtn = card.querySelector("[data-hero]");
       if (heroBtn && unlocked && !isHero) {
         heroBtn.onclick = () => {
-          sfx.tap();
-          state.heroRole = roleId;
-          saveState();
-          refreshHud();
-          openSquadModal();
+          sfx.tap(); state.heroRole = roleId; saveState(); refreshHud(); openSquadModal();
           if ($("mapScreen").classList.contains("active")) renderMap();
           if ($("pathScreen").classList.contains("active")) renderPathBar(activePathObj());
-          if (battle && $("battleScreen").classList.contains("active")) {
-            renderArenaCharacters();
-            renderArenaSquadBar();
-          }
+          if (battle && $("battleScreen").classList.contains("active")) { renderArenaCharacters(); renderArenaSquadBar(); }
         };
       }
       const upBtn = card.querySelector("[data-up]");
       if (upBtn) {
         upBtn.onclick = () => {
           if (state.stars < cost.stars || state.acad < cost.acad) return;
-          sfx.win();
-          state.stars -= cost.stars;
-          state.acad -= cost.acad;
-          state.levels[roleId] = lv + 1;
-          saveState();
-          refreshHud();
-          openSquadModal();
-          if (battle && $("battleScreen").classList.contains("active")) {
-            renderArenaCharacters();
-            renderArenaSquadBar();
-          }
+          sfx.win(); state.stars -= cost.stars; state.acad -= cost.acad; state.levels[roleId] = lv + 1;
+          saveState(); refreshHud(); openSquadModal();
+          if (battle && $("battleScreen").classList.contains("active")) { renderArenaCharacters(); renderArenaSquadBar(); }
         };
       }
       grid.appendChild(card);
@@ -2897,13 +3378,17 @@ window.QB["AIMLExpert"] = [
   }
 
   function closeModals() {
-    ["squadModal", "resultModal", "explainModal"].forEach((id) => $(id).classList.remove("open"));
+    ["squadModal", "techModal", "buildModal", "resultModal", "explainModal"].forEach((id) => $(id).classList.remove("open"));
   }
 
-  // ====== WIRE EVENTS ======
   function init() {
     $("btnSquad").onclick = openSquadModal;
+    $("btnTech").onclick = openTechModal;
+    $("btnBuild").onclick = openBuildModal;
+    $("btnNextTurn").onclick = advanceTurn;
     $("btnCloseSquad").onclick = closeModals;
+    $("btnCloseTech").onclick = closeModals;
+    $("btnCloseBuild").onclick = closeModals;
     $("btnCloseExplain").onclick = closeModals;
     $("btnPathBar").onclick = () => { sfx.tap(); showScreen("pathScreen"); };
     $("btnPathBack").onclick = () => { sfx.tap(); showScreen("mapScreen"); };
@@ -2923,35 +3408,24 @@ window.QB["AIMLExpert"] = [
     $("btnEnemyFirst").onclick = () => beginTurns(true);
     $("btnLeaveBattle").onclick = () => {
       if (battle && battle.timerId) clearTimeout(battle.timerId);
-      battle = null;
-      sfx.tap();
-      showScreen("pathScreen");
+      battle = null; sfx.tap(); showScreen("pathScreen");
     };
     $("btnExplain").onclick = () => {
       sfx.tap();
       if (battle && battle.currentQ) {
-        $("explainTitle").textContent = metaOf(battle.currentRole).short + " INSIGHT";
+        $("explainTitle").textContent = `${metaOf(battle.currentRole).short} INSIGHT`;
         $("explainBody").textContent = battle.currentQ.explain;
       } else {
         $("explainTitle").textContent = "HOW TO PLAY";
-        $("explainBody").textContent = "Clear Path Levels 1–10 to unlock the LV 11 Boss War. On your role's turn, only you can answer. On other roles, your NPC steps forward and answers live — upgrade your squad to win!";
+        $("explainBody").textContent = "Build Improvements & press NEXT TURN to earn Stars and Academia. Research the Tech Tree to unlock stronger NPCs & Promotions. Clear Path 1–10 to challenge the LV 11 Boss War!";
       }
       $("explainModal").classList.add("open");
     };
-    $("btnMute").onclick = () => {
-      state.muted = !state.muted;
-      saveState();
-      refreshHud();
-    };
+    $("btnMute").onclick = () => { state.muted = !state.muted; saveState(); refreshHud(); };
     $("btnReset").onclick = () => {
       if (!confirm("Reset MindIsles campaign progress?")) return;
-      localStorage.removeItem(SAVE_KEY);
-      state = defaultState();
-      closeModals();
-      showScreen("mapScreen");
+      localStorage.removeItem(SAVE_KEY); state = defaultState(); closeModals(); showScreen("mapScreen");
     };
-
-    // Keyboard shortcuts 1-4 for fast desktop play
     window.addEventListener("keydown", (e) => {
       if (!$("battleScreen").classList.contains("active") || !battle || battle.busy) return;
       if (["1", "2", "3", "4"].includes(e.key) && battle.currentRole === state.heroRole) {
@@ -2959,7 +3433,6 @@ window.QB["AIMLExpert"] = [
         if (btn && !btn.disabled) btn.click();
       }
     });
-
     showScreen("mapScreen");
   }
 
