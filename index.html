@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MindIsles — Knowledge Beehive Kingdom</title>
+<meta name="description" content="An original educational strategy game on a living hexagonal beehive map. No weapons — every clash is a battle of knowledge.">
+<style>
+:root{
+  --bg:#060d1a; --bg2:#0a1730; --panel:rgba(16,30,58,.86); --panel2:rgba(11,22,44,.94);
+  --line:rgba(148,197,255,.18); --text:#eef6ff; --muted:#a9bed8; --amber:#ffb52e; --gold:#ffd35c;
+  --cyan:#38e1ff; --green:#45e08b; --red:#ff6b6b; --violet:#b78cff; --radius:18px;
+  --shadow:0 18px 50px rgba(0,0,0,.38);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--text);background:
+ radial-gradient(900px 500px at 15% -5%,rgba(255,181,46,.18),transparent 60%),
+ radial-gradient(900px 600px at 95% 0%,rgba(56,225,255,.14),transparent 55%),
+ linear-gradient(180deg,var(--bg2),var(--bg) 55%);min-height:100vh}
+body.modal-open{overflow:hidden}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(255,213,92,.75);outline-offset:2px}
+.app{max-width:1460px;margin:0 auto;padding:14px}
+.topbar{position:sticky;top:10px;z-index:30;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid var(--line);border-radius:20px;background:rgba(7,17,34,.82);backdrop-filter:blur(14px);box-shadow:var(--shadow)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:46px;height:46px;display:grid;place-items:center;font-size:25px;border-radius:14px;background:linear-gradient(145deg,#ffb52e,#ff7a3d);box-shadow:0 8px 24px rgba(255,159,46,.35);color:#211100;flex:0 0 auto}
+.brand h1{font-size:clamp(19px,3vw,28px);margin:0;line-height:1.05;letter-spacing:.2px;background:linear-gradient(90deg,#fff,#ffd35c 55%,#8be9ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand p{margin:3px 0 0;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-weight:800;font-size:13px;white-space:nowrap}
+.pill small{color:var(--muted);font-weight:700}
+.icon-btn{width:40px;height:40px;border-radius:13px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);font-size:18px}
+.icon-btn:hover,.btn:hover{filter:brightness(1.12)}
+.layout{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(320px,.9fr);gap:16px;margin-top:16px;align-items:start}
+.card{border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(180deg,rgba(22,42,78,.88),rgba(9,20,42,.92));box-shadow:var(--shadow)}
+.map-card{overflow:hidden}
+.map-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:16px 16px 10px}
+.map-head h2,.side-card h2{margin:0;font-size:20px}
+.map-head p,.side-card p{color:var(--muted);line-height:1.45}
+.map-head p{margin:5px 0 0;font-size:13px}
+.map-wrap{position:relative;height:min(74vh,780px);min-height:430px;background:
+ radial-gradient(600px 380px at 50% 40%,rgba(255,181,46,.10),transparent 65%),
+ radial-gradient(500px 350px at 80% 90%,rgba(56,225,255,.08),transparent 60%),
+ #081326;border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden}
+#mapSvg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#mapSvg:active{cursor:grabbing}
+.map-controls{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;z-index:5}
+.map-controls button{width:42px;height:42px;border-radius:13px;border:1px solid var(--line);background:rgba(8,20,40,.88);color:#fff;font-weight:900;font-size:18px;box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.legend{display:flex;gap:7px;flex-wrap:wrap;padding:11px 14px}
+.legend span{font-size:12px;color:var(--muted);border:1px solid var(--line);padding:6px 8px;border-radius:999px;background:rgba(255,255,255,.04)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.side-card{padding:16px}
+.side-card+.side-card{margin-top:16px}
+.kicker{font-size:11px;text-transform:uppercase;letter-spacing:.13em;color:var(--amber);font-weight:900;margin-bottom:6px}
+.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}
+.meta{padding:10px;border-radius:13px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.meta b{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.meta span{font-weight:800;font-size:14px;line-height:1.3}
+.neighbor-list{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 13px}
+.neighbor-chip{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);border-radius:999px;padding:7px 9px;font-size:12px;font-weight:800}
+.neighbor-chip.golden{border-color:rgba(255,211,92,.7);color:#ffe49a}
+.neighbor-chip.locked{opacity:.55}
+.note{border-radius:12px;padding:10px 11px;background:rgba(56,225,255,.08);border:1px solid rgba(56,225,255,.18);color:#c9f3ff;font-size:13px;line-height:1.45}
+.note.warn{background:rgba(255,181,46,.10);border-color:rgba(255,181,46,.28);color:#ffe1a1}
+.btn{border:0;border-radius:14px;padding:12px 15px;font-weight:900;color:#1d1200;background:linear-gradient(180deg,var(--gold),var(--amber));box-shadow:0 10px 24px rgba(255,181,46,.22)}
+.btn.secondary{background:rgba(255,255,255,.08);color:var(--text);border:1px solid var(--line);box-shadow:none}
+.btn.danger{background:rgba(255,107,107,.14);color:#ffb3b3;border:1px solid rgba(255,107,107,.4);box-shadow:none}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.3)}
+.btn.block{width:100%;margin-top:13px}
+.small{font-size:12px;color:var(--muted);line-height:1.45}
+.stat-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px}
+.stat-row:last-child{border-bottom:0}
+.stat-row b{text-align:right}
+.modal-overlay{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(2,7,17,.72);backdrop-filter:blur(8px)}
+.modal-overlay.open{display:flex}
+.modal{width:min(1040px,100%);max-height:94vh;overflow:auto;border-radius:22px;border:1px solid rgba(255,213,92,.25);background:linear-gradient(180deg,#122544,#081527);box-shadow:0 30px 90px rgba(0,0,0,.55);padding:18px;animation:pop .22s ease}
+.modal.wide{width:min(1180px,100%)}
+.modal-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px}
+.modal-head h2{margin:0;font-size:clamp(20px,4vw,30px)}
+.modal-head p{margin:6px 0 0;color:var(--muted);line-height:1.45;max-width:760px}
+.close-btn{flex:0 0 auto;width:42px;height:42px;border-radius:13px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:#fff;font-size:20px}
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.filter-btn{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);padding:9px 12px;border-radius:999px;font-weight:900;font-size:13px}
+.filter-btn.active{background:linear-gradient(180deg,var(--gold),var(--amber));color:#211100;border-color:transparent}
+.role-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(218px,1fr));gap:11px}
+.role-card{border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.055);padding:12px;text-align:left;color:var(--text);transition:.16s}
+.role-card:hover{transform:translateY(-1px);border-color:rgba(255,211,92,.5)}
+.role-card.selected{border-color:var(--gold);background:rgba(255,181,46,.14);box-shadow:0 0 0 2px rgba(255,211,92,.15)}
+.role-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.role-icon{font-size:30px;width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:rgba(255,255,255,.08)}
+.role-name{font-weight:950;font-size:16px;line-height:1.15;margin-top:2px}
+.role-badge{font-size:10px;font-weight:950;letter-spacing:.04em;text-transform:uppercase;padding:5px 7px;border-radius:999px;background:rgba(69,224,139,.16);color:#8affc0;border:1px solid rgba(69,224,139,.3);white-space:nowrap}
+.role-badge.cross{background:rgba(183,140,255,.16);color:#d6bdff;border-color:rgba(183,140,255,.35)}
+.role-spec{color:var(--muted);font-size:12.5px;line-height:1.4;margin:8px 0;min-height:34px}
+.role-power{font-size:12px;line-height:1.4;color:#c9f3ff;background:rgba(56,225,255,.07);border:1px solid rgba(56,225,255,.14);border-radius:10px;padding:8px}
+.role-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
+.tier{font-weight:900;font-size:12px;color:#ffe49a}
+.upgrade-btn{border:1px solid rgba(255,211,92,.45);background:rgba(255,181,46,.12);color:#ffe49a;border-radius:999px;padding:7px 9px;font-weight:900;font-size:12px}
+.upgrade-btn:disabled{opacity:.4}
+.modal-foot{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:15px;padding-top:13px;border-top:1px solid rgba(255,255,255,.09)}
+.selected-info{color:var(--muted);font-size:13px;line-height:1.45;max-width:620px}
+.selected-info b{color:#fff}
+.foot-actions{display:flex;gap:9px;flex-wrap:wrap}
+.arena-shell{max-width:900px;margin:0 auto}
+.arena-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin:11px 0}
+.chip{font-size:12px;font-weight:900;padding:7px 9px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06)}
+.chip.role{background:rgba(255,181,46,.15);border-color:rgba(255,181,46,.35);color:#ffe49a}
+.chip.type{background:rgba(56,225,255,.11);color:#aeefff}
+.tries{font-size:22px;letter-spacing:3px;color:var(--gold);text-shadow:0 0 16px rgba(255,181,46,.45)}
+.tries .lost{color:rgba(255,255,255,.24);text-shadow:none}
+.question-card{border:1px solid rgba(255,213,92,.22);background:linear-gradient(180deg,rgba(255,181,46,.09),rgba(255,255,255,.04));border-radius:18px;padding:17px;margin:13px 0}
+.question-card h3{margin:0;font-size:clamp(18px,3.4vw,25px);line-height:1.35}
+.concept-card{margin-top:12px;display:none;border-radius:13px;padding:11px;background:rgba(69,224,139,.09);border:1px solid rgba(69,224,139,.24);line-height:1.5;font-size:14px}
+.concept-card.open{display:block}
+.power-row{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:11px 0}
+.power-btn{background:linear-gradient(180deg,#54e6ff,#19a9d6);color:#03202c}
+.effect-banner{display:none;margin:10px 0;border-radius:13px;padding:11px;line-height:1.5;font-size:14px;background:rgba(56,225,255,.10);border:1px solid rgba(56,225,255,.25)}
+.effect-banner.open{display:block}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.option-btn{position:relative;text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.065);color:var(--text);border-radius:16px;padding:15px 14px 15px 48px;font-weight:800;line-height:1.35;min-height:68px;transition:.15s}
+.option-btn:hover:not(:disabled){border-color:rgba(255,211,92,.55);transform:translateY(-1px)}
+.option-btn .opt-key{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:26px;height:26px;display:grid;place-items:center;border-radius:9px;background:rgba(255,211,92,.16);color:#ffe49a;font-size:13px}
+.option-btn.correct{background:rgba(69,224,139,.20);border-color:#45e08b}
+.option-btn.wrong{background:rgba(255,107,107,.18);border-color:#ff6b6b;text-decoration:line-through}
+.option-btn.eliminated{opacity:.32}
+.option-btn:disabled{cursor:default}
+.feedback{display:none;margin-top:13px;border-radius:14px;padding:12px;line-height:1.55;font-size:14px}
+.feedback.open{display:block}
+.feedback.hint1{background:rgba(255,181,46,.11);border:1px solid rgba(255,181,46,.3)}
+.feedback.hint2{background:rgba(183,140,255,.13);border:1px solid rgba(183,140,255,.35)}
+.feedback.good{background:rgba(69,224,139,.12);border:1px solid rgba(69,224,139,.3)}
+.explain-box{display:none;margin-top:14px;border-radius:16px;padding:15px;background:rgba(255,107,107,.10);border:1px solid rgba(255,107,107,.35);line-height:1.6}
+.explain-box.open{display:block}
+.success-box{display:none;text-align:center;padding:22px 14px;border-radius:18px;background:radial-gradient(circle at 50% 0%,rgba(255,211,92,.25),rgba(69,224,139,.10));border:1px solid rgba(255,211,92,.4)}
+.success-box.open{display:block;animation:pop .3s ease}
+.success-box .big{font-size:52px}
+.reward-lines{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:13px 0}
+.vault-list{display:grid;gap:10px}
+.vault-item{border:1px solid var(--line);background:rgba(255,255,255,.055);border-radius:14px;padding:12px}
+.vault-item b{color:#ffe49a}
+.vault-item p{margin:6px 0 0;color:var(--muted);line-height:1.5;font-size:13.5px}
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin:10px 0 18px}
+.ach{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(255,255,255,.045);opacity:.55}
+.ach.unlocked{opacity:1;border-color:rgba(255,211,92,.5);background:rgba(255,181,46,.10)}
+.ach b{display:block;margin:6px 0 4px}
+.ach span{color:var(--muted);font-size:12.5px;line-height:1.4}
+#toastBox{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(92vw,560px)}
+.toast{max-width:100%;padding:12px 15px;border-radius:999px;background:rgba(8,24,48,.96);border:1px solid rgba(255,211,92,.45);box-shadow:var(--shadow);font-weight:850;font-size:13.5px;text-align:center;animation:toastIn .25s ease}
+.footer{color:var(--muted);text-align:center;font-size:12.5px;padding:18px}
+.hex-label{font-family:inherit;font-weight:900;pointer-events:none}
+.hex-icon{font-size:24px;pointer-events:none}
+.hex-small{font-size:10px;fill:#cfe4ff;font-weight:800;pointer-events:none}
+.level-badge{font-size:11px;font-weight:950;fill:#081426;pointer-events:none}
+@keyframes pop{from{transform:scale(.96);opacity:.4}to{transform:scale(1);opacity:1}}
+@keyframes toastIn{from{transform:translateY(12px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes pulseLine{0%,100%{opacity:.55}50%{opacity:1}}
+.frontier-pulse{animation:pulseLine 1.8s ease-in-out infinite}
+.golden-glow{filter:drop-shadow(0 0 12px rgba(255,211,92,.75))}
+@media (max-width:930px){
+  .layout{grid-template-columns:1fr}
+  .map-wrap{height:62vh;min-height:390px}
+  .brand p{white-space:normal}
+}
+@media (max-width:640px){
+  .app{padding:9px}.topbar{top:6px;padding:10px;flex-direction:column;align-items:stretch}.brand{gap:9px}.brand p{display:none}.logo{width:40px;height:40px;font-size:21px}
+  .top-actions{justify-content:flex-start}
+  .pill{padding:7px 9px;font-size:12px}.map-wrap{height:58vh;min-height:360px}.options{grid-template-columns:1fr}
+  .role-grid{grid-template-columns:1fr 1fr}.role-spec{min-height:48px}
+  .modal{padding:14px}.foot-actions{width:100%}.foot-actions .btn{flex:1}
+}
+@media (max-width:430px){.role-grid{grid-template-columns:1fr}.top-actions{justify-content:flex-start}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">⬡</div>
+      <div>
+        <h1>MindIsles</h1>
+        <p>Knowledge Beehive Kingdom • No weapons. Only brilliant battles of the mind.</p>
+      </div>
+    </div>
+    <div class="top-actions" aria-label="Game status and actions">
+      <span class="pill" title="Knowledge Stars">⭐ <span id="starsVal">0</span></span>
+      <span class="pill" title="Focus regenerates from your owned cells and synergies">⚡ <span id="focusVal">0</span><small>/100</small></span>
+      <span class="pill" title="Owned cells">⬡ <span id="ownedVal">1</span></span>
+      <button class="icon-btn" id="soundBtn" title="Toggle sound" aria-label="Toggle sound">🔊</button>
+      <button class="icon-btn" id="vaultBtn" title="Knowledge Vault and achievements" aria-label="Open Knowledge Vault">🎒</button>
+      <button class="icon-btn" id="helpBtn" title="How to play" aria-label="How to play">?</button>
+      <button class="icon-btn" id="resetBtn" title="Reset progress" aria-label="Reset progress">↺</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card map-card" aria-label="Beehive map">
+      <div class="map-head">
+        <div>
+          <h2>Living Beehive Map</h2>
+          <p>Tap a hex to scout it. Drag to pan, use + / − to zoom. Golden cells are mastered at Lv.10 and strengthen all 6 neighbors.</p>
+        </div>
+        <span class="pill" id="synergyPill">Synergy +0</span>
+      </div>
+      <div class="map-wrap" id="mapWrap">
+        <svg id="mapSvg" role="application" aria-label="Hexagonal beehive strategy map"></svg>
+        <div class="map-controls">
+          <button id="zoomInBtn" aria-label="Zoom in">+</button>
+          <button id="zoomOutBtn" aria-label="Zoom out">−</button>
+          <button id="zoomResetBtn" aria-label="Reset view">⌂</button>
+        </div>
+      </div>
+      <div class="legend" aria-label="Map legend">
+        <span><i class="dot" style="background:#ffb52e"></i>Owned</span>
+        <span><i class="dot" style="background:#38e1ff"></i>Pure Science</span>
+        <span><i class="dot" style="background:#b78cff"></i>Core Engineering</span>
+        <span><i class="dot" style="background:#45e08b"></i>Software & Tech</span>
+        <span><i class="dot" style="background:#ffd35c"></i>Golden Lv.10</span>
+        <span><i class="dot" style="background:#64748b"></i>Locked frontier</span>
+      </div>
+    </section>
+
+    <aside>
+      <section class="card side-card" aria-label="Scout panel">
+        <div class="kicker">Scout Panel</div>
+        <h2 id="cellTitle">Core Cell</h2>
+        <p id="cellSub" class="small">Foundation • Ring 0</p>
+        <div class="meta-grid">
+          <div class="meta"><b>Status</b><span id="cellStatus">Owned</span></div>
+          <div class="meta"><b>Cell Level</b><span id="cellLevel">Lv.1</span></div>
+          <div class="meta"><b>Native Role</b><span id="cellRole">Student Explorer</span></div>
+          <div class="meta"><b>Next Challenge</b><span id="cellTarget">Lv.2</span></div>
+        </div>
+        <div class="kicker">Rival Challenge Style</div>
+        <p id="cellStyle" style="margin:4px 0 10px">Balanced reasoning</p>
+        <div class="kicker">Touching Neighbors & Synergy</div>
+        <div class="neighbor-list" id="neighborList"></div>
+        <div class="note" id="synergyText">Neighbors create synergy bonuses.</div>
+        <p class="note warn" id="prereqText" style="margin-top:9px">Your Core Cell is connected.</p>
+        <p class="small" id="costText" style="margin-top:10px"></p>
+        <button class="btn block" id="enterBtn">Enter Challenge</button>
+        <button class="btn secondary block" id="vaultCellBtn">🎒 Knowledge Vault for this Cell</button>
+      </section>
+
+      <section class="card side-card" aria-label="Hive stats">
+        <div class="kicker">Hive Intelligence</div>
+        <h2>Growth Strategy</h2>
+        <div style="margin-top:8px">
+          <div class="stat-row"><span>Owned cells</span><b id="statOwned">1 / 37</b></div>
+          <div class="stat-row"><span>Golden Lv.10 cells</span><b id="statGolden">0</b></div>
+          <div class="stat-row"><span>Focus regeneration</span><b id="statRegen">+1 / 5s</b></div>
+          <div class="stat-row"><span>Concepts in Vault</span><b id="statConcepts">0</b></div>
+          <div class="stat-row"><span>Wins</span><b id="statWins">0</b></div>
+        </div>
+        <p class="small">Strategic choice: deepen a golden cell, expand into a new sector, or strengthen neighbors for synergy. Every role can enter every cell — but you must prove that role at that level.</p>
+      </section>
+    </aside>
+  </main>
+  <footer class="footer">MindIsles is an original learning game. Every “battle” is a puzzle, deduction, experiment, or judgment challenge — knowledge expands your hive.</footer>
+</div>
+
+<!-- ROLE SWITCHER -->
+<div class="modal-overlay" id="roleModal" role="dialog" aria-modal="true" aria-labelledby="roleModalTitle">
+  <div class="modal wide">
+    <div class="modal-head">
+      <div>
+        <h2 id="roleModalTitle">Choose Your Role</h2>
+        <p id="roleTargetInfo">Pick any role for this challenge.</p>
+        <p id="roleWarn" style="color:#ffe49a"></p>
+      </div>
+      <button class="close-btn" id="cancelRoleBtn" aria-label="Close role switcher">×</button>
+    </div>
+    <div class="filter-row" id="roleFilters">
+      <button class="filter-btn active" data-sector="All">All Roles</button>
+      <button class="filter-btn" data-sector="Foundation">Foundation</button>
+      <button class="filter-btn" data-sector="Pure Science">Pure Science</button>
+      <button class="filter-btn" data-sector="Core Engineering">Core Engineering</button>
+      <button class="filter-btn" data-sector="Software, Coding & Tech">Software & Tech</button>
+    </div>
+    <div class="role-grid" id="roleGrid"></div>
+    <div class="modal-foot">
+      <div class="selected-info" id="selectedRoleInfo">Select a role.</div>
+      <div class="foot-actions">
+        <button class="btn secondary" id="cancelRoleBtn2">Cancel</button>
+        <button class="btn" id="confirmRoleBtn">Confirm & Enter</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHALLENGE ARENA -->
+<div class="modal-overlay" id="arenaModal" role="dialog" aria-modal="true" aria-labelledby="arenaTitle">
+  <div class="modal">
+    <div class="arena-shell">
+      <div class="arena-top">
+        <div>
+          <div class="kicker">Challenge Arena • Battle of Knowledge</div>
+          <h2 id="arenaTitle" style="margin:0;font-size:clamp(21px,4vw,30px)">Cell Challenge</h2>
+          <div id="arenaSub" class="small" style="margin-top:4px"></div>
+        </div>
+        <div style="text-align:right">
+          <div aria-label="Tries remaining"><span class="tries" id="tryDots">● ● ●</span></div>
+          <div class="small" id="arenaFocus">⚡ Focus 0</div>
+          <button class="icon-btn" id="exitArenaBtn" title="Leave challenge" aria-label="Leave challenge" style="margin-top:7px">×</button>
+        </div>
+      </div>
+      <div class="chips">
+        <span class="chip" id="cellChip">⬡ Cell</span>
+        <span class="chip role" id="roleChip">🎒 Student Explorer</span>
+        <span class="chip" id="levelChip">Lv.1</span>
+        <span class="chip type" id="typeChip">Foundations</span>
+        <span class="chip" id="matchChip">Home-field synergy</span>
+      </div>
+
+      <div id="challengeArea">
+        <div class="question-card">
+          <h3 id="questionText">Question</h3>
+          <div class="concept-card" id="conceptCard"></div>
+        </div>
+        <div class="power-row">
+          <button class="btn power-btn" id="powerBtn">Activate Role Power</button>
+          <button class="btn secondary" id="conceptBtn" aria-pressed="false">💡 Concept Card</button>
+          <span class="small" id="stepLabel"></span>
+        </div>
+        <div class="effect-banner" id="powerEffect"></div>
+        <div class="options" id="optionsBox"></div>
+        <div class="feedback" id="feedbackBox"></div>
+        <div class="explain-box" id="explainBox">
+          <b>Insight unlocked — full explanation</b>
+          <p id="explainText" style="margin:8px 0 0"></p>
+          <button class="btn block" id="restartLevelBtn">Learn & Restart Level ● ● ●</button>
+        </div>
+        <p class="small" style="margin-top:11px">Keyboard: press 1–4 to answer. Miss 1 gives a hint, miss 2 gives a stronger clue, miss 3 restarts the level after teaching you.</p>
+      </div>
+
+      <div class="success-box" id="successBox">
+        <div class="big">🏆</div>
+        <h2 id="successTitle" style="margin:8px 0">Cell Upgraded!</h2>
+        <p id="successText" style="color:var(--muted);line-height:1.55;margin:6px auto;max-width:620px"></p>
+        <div class="reward-lines" id="rewardLines"></div>
+        <div class="foot-actions" style="justify-content:center">
+          <button class="btn secondary" id="backHiveBtn">Back to Hive</button>
+          <button class="btn" id="nextUpgradeBtn">Next Level →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- KNOWLEDGE VAULT -->
+<div class="modal-overlay" id="vaultModal" role="dialog" aria-modal="true" aria-labelledby="vaultTitle">
+  <div class="modal wide">
+    <div class="modal-head">
+      <div><h2 id="vaultTitle">🎒 Knowledge Vault</h2><p>Every concept you unlock or learn from a full explanation is saved here by cell and role.</p></div>
+      <button class="close-btn" id="closeVaultBtn" aria-label="Close Knowledge Vault">×</button>
+    </div>
+    <div class="kicker">Achievements</div>
+    <div class="ach-grid" id="achList"></div>
+    <div class="kicker">Mastered Concepts</div>
+    <div class="vault-list" id="vaultList"></div>
+  </div>
+</div>
+
+<!-- HELP -->
+<div class="modal-overlay" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div><h2 id="helpTitle">How to Play</h2><p>Expand a luminous beehive by proving knowledge — never by weapons.</p></div>
+      <button class="close-btn" id="closeHelpBtn" aria-label="Close help">×</button>
+    </div>
+    <div style="line-height:1.65;color:var(--muted)">
+      <p><b style="color:#fff">1. Scout first.</b> Tap any hex to see its level, neighbors, rival style, synergy and prerequisite path, and its Knowledge Vault.</p>
+      <p><b style="color:#fff">2. Choose any role.</b> A matching role gives home-field synergy. A crossover role also works and earns a Crossover Strategy Bonus — but the questions will be in that chosen role at the cell's level.</p>
+      <p><b style="color:#fff">3. Use 3 tries wisely.</b> ●●● Miss once for a hint, twice for a stronger clue. Miss three times and you restart the level after a full step-by-step explanation.</p>
+      <p><b style="color:#fff">4. Grow smart.</b> Spend ⭐ Knowledge Stars to expand or upgrade role powers. Focus ⚡ regenerates from owned cells and neighbor synergy, and powers cost Focus.</p>
+      <p><b style="color:#fff">5. Master cells.</b> Every cell grows Lv.1 → Lv.10 with deeper knowledge. At Lv.10 it becomes golden and boosts all six neighbors.</p>
+    </div>
+    <button class="btn block" id="closeHelpBtn2">Start Exploring</button>
+  </div>
+</div>
+
+<div id="toastBox" aria-live="polite"></div>
+
+<script>
+/* MindIsles plug-in data: roles. Add a role here + a QB entry in a questions file. */
+window.QB = window.QB || {};
+window.ROLES = [
+ {id:"Student",name:"Student Explorer",icon:"🎒",sector:"Foundation",spec:"General logic, patterns, evidence and reasoning for every new explorer.",powerName:"Explorer Insight",powerKind:"steps",powerText:"Reveal a guiding step-by-step breakdown for the current question."},
+ {id:"Mathematician",name:"Mathematician",icon:"🧮",sector:"Pure Science",spec:"Numbers, algebra, geometry, probability, functions and proof.",powerName:"Step Breaker",powerKind:"steps",powerText:"Breaks the problem into smaller steps and reveals the key principle."},
+ {id:"Physicist",name:"Physicist",icon:"⚛️",sector:"Pure Science",spec:"Motion, forces, energy, waves, electricity and physical models.",powerName:"Slow-Time Shield",powerKind:"shield",powerText:"Creates a calm time-field: the next miss does not consume a try."},
+ {id:"Chemist",name:"Chemist",icon:"🧪",sector:"Pure Science",spec:"Matter, mixtures, reactions, acids, bases and the periodic table.",powerName:"Careful Test",powerKind:"eliminate",powerText:"Tests one option and eliminates a wrong choice."},
+ {id:"Biologist",name:"Biologist",icon:"🌿",sector:"Pure Science",spec:"Cells, ecosystems, plants, animals, genetics and evolution.",powerName:"Living Support",powerKind:"restore",powerText:"Restores one try, or creates a protective shield if tries are full."},
+ {id:"ChemicalEngineer",name:"Chemical Engineer",icon:"⚗️",sector:"Core Engineering",spec:"Reactions, separation, fluid flow, heat transfer and safe process design.",powerName:"Reaction Test",powerKind:"eliminate",powerText:"Runs a small test and eliminates a wrong option."},
+ {id:"MechanicalEngineer",name:"Mechanical Engineer",icon:"⚙️",sector:"Core Engineering",spec:"Forces, machines, materials, mechanisms, fluids and control.",powerName:"Stabilizer",powerKind:"restore",powerText:"Stabilizes the system: restores one try, or shields the next miss."},
+ {id:"ElectricalEngineer",name:"Electrical Engineer",icon:"🔌",sector:"Core Engineering",spec:"Circuits, current, voltage, signals, motors and power systems.",powerName:"Grounding Shield",powerKind:"shield",powerText:"Grounds the surge: the next miss does not consume a try."},
+ {id:"CivilEngineer",name:"Civil Engineer",icon:"🏗️",sector:"Core Engineering",spec:"Structures, loads, foundations, water, transport and safe infrastructure.",powerName:"Foundation Shield",powerKind:"shield",powerText:"Builds a foundation that absorbs the next miss."},
+ {id:"AerospaceRobotics",name:"Aerospace / Robotics Engineer",icon:"🚀",sector:"Core Engineering",spec:"Flight, orbits, sensors, guidance, robots and reliable space systems.",powerName:"Trajectory Check",powerKind:"eliminate",powerText:"Simulates the path and eliminates a wrong option."},
+ {id:"Developer",name:"Developer",icon:"💻",sector:"Software, Coding & Tech",spec:"General software construction: logic, functions, APIs, testing and design.",powerName:"Scaffold Hint",powerKind:"steps",powerText:"Builds a scaffold: reveals the guiding principle and first step."},
+ {id:"Debugger",name:"Debugger",icon:"🐞",sector:"Software, Coding & Tech",spec:"Reproduce, isolate, trace and prove bugs with evidence.",powerName:"Contradiction Isolator",powerKind:"eliminate",powerText:"Isolates the contradiction and eliminates wrong traps."},
+ {id:"DSA",name:"DSA / Algorithms Expert",icon:"🧭",sector:"Software, Coding & Tech",spec:"Complexity, recursion, sorting, hash maps, trees, graphs and DP.",powerName:"Pattern Decomposer",powerKind:"steps",powerText:"Decomposes the pattern into subproblems and reveals the strategy."},
+ {id:"Architect",name:"System Architect",icon:"🏛️",sector:"Software, Coding & Tech",spec:"Scalable, reliable, secure systems and long-term trade-offs.",powerName:"Systems View",powerKind:"eliminate",powerText:"Views the whole system and eliminates a wrong option."},
+ {id:"CExpert",name:"C Expert",icon:"🔤",sector:"Software, Coding & Tech",spec:"Pointers, memory, structs, undefined behavior and low-level C.",powerName:"Memory Trace",powerKind:"eliminate",powerText:"Traces memory/syntax behavior and eliminates a wrong option."},
+ {id:"JavaExpert",name:"Java Expert",icon:"☕",sector:"Software, Coding & Tech",spec:"JVM, OOP, collections, exceptions, concurrency and modern Java.",powerName:"Behaviour Trace",powerKind:"steps",powerText:"Traces Java behaviour step by step and reveals the governing rule."},
+ {id:"PythonExpert",name:"Python Expert",icon:"🐍",sector:"Software, Coding & Tech",spec:"Idiomatic Python, data structures, generators, typing and testing.",powerName:"Idiomatic Lens",powerKind:"steps",powerText:"Applies the Pythonic mental model and reveals the first step."},
+ {id:"CppExpert",name:"C++ Expert",icon:"➕",sector:"Software, Coding & Tech",spec:"RAII, STL, templates, object lifetimes, move semantics and performance.",powerName:"Lifetime Trace",powerKind:"eliminate",powerText:"Traces lifetime/ownership and eliminates a wrong option."},
+ {id:"JSExpert",name:"JavaScript / Web Expert",icon:"⚡",sector:"Software, Coding & Tech",spec:"DOM, events, async JavaScript, APIs, accessibility and web performance.",powerName:"Event Trace",powerKind:"steps",powerText:"Traces the event/async flow and reveals the governing rule."},
+ {id:"SQLExpert",name:"SQL / Database Expert",icon:"🗄️",sector:"Software, Coding & Tech",spec:"Queries, joins, indexes, normalization, transactions and data integrity.",powerName:"Query Lens",powerKind:"steps",powerText:"Reframes the data question and reveals the relational principle."},
+ {id:"OSNetworkExpert",name:"OS & Networking Expert",icon:"🖧",sector:"Software, Coding & Tech",spec:"Processes, memory, filesystems, TCP/IP, DNS, routing and troubleshooting.",powerName:"Route Trace",powerKind:"eliminate",powerText:"Traces the route through layers and eliminates a wrong option."},
+ {id:"CybersecurityExpert",name:"Cybersecurity Expert",icon:"🛡️",sector:"Software, Coding & Tech",spec:"Authentication, encryption, least privilege, vulnerabilities and incident response.",powerName:"Trap Detector",powerKind:"eliminate",powerText:"Detects the trap option and eliminates a wrong choice."},
+ {id:"CloudDevOps",name:"Cloud / DevOps Engineer",icon:"☁️",sector:"Software, Coding & Tech",spec:"Cloud, containers, CI/CD, IaC, observability, reliability and cost control.",powerName:"Rollback Shield",powerKind:"shield",powerText:"Rolls back the surge: the next miss does not consume a try."},
+ {id:"AIMLExpert",name:"AI / ML Engineer",icon:"🤖",sector:"Software, Coding & Tech",spec:"Data, supervised learning, evaluation, leakage, fairness and production ML.",powerName:"Pattern Predictor",powerKind:"eliminate",powerText:"Uses pattern evidence to eliminate a wrong option."}
+];
+window.ROLE_BY_ID = {};
+window.ROLES.forEach(function(r){ window.ROLE_BY_ID[r.id]=r; });
+window.SECTOR_COLORS = {
+ "Foundation":"#ffb52e",
+ "Pure Science":"#38e1ff",
+ "Core Engineering":"#b78cff",
+ "Software, Coding & Tech":"#45e08b"
+};
+
+;
+/* Question bank tuples: [prompt, correct, wrong1, wrong2, wrong3, concept, hint1, hint2, explanation, type] */
+window.QB["Student"] = [
+["Look at the pattern: 2, 5, 11, 23, ? What comes next?","47","35","29","41","Find the pattern in the gaps: 3, 6, 12. Each gap doubles, so the next gap is 24.","Look at gaps, not just the numbers.","3 doubles to 6, then to 12; double again.","Step 1: gaps are 3, 6, 12. Step 2: each gap doubles. Step 3: next gap is 24, so 23 + 24 = 47.","Foundations"],
+["A class chart shows Maths 12 votes, Science 10, English 14 and Art 8. Which statement is supported by the evidence?","English has the most votes.","Science has more votes than Maths.","The total number of votes is 40.","Art has more votes than English.","Read the bars exactly; the biggest bar is English with 14.","Compare each bar height.","Total is 12+10+14+8=44, not 40.","Step 1: Read each value. Step 2: 14 is largest. Step 3: Therefore English has the most votes.","Evidence"],
+["All Bloops are Razzies. Mina is a Bloop. What must be true?","Mina is a Razzie.","Mina is not a Razzie.","Every Razzie is a Bloop.","Nothing can be known.","If every Bloop belongs inside the Razzie group, a Bloop must be a Razzie.","Place Mina inside the Bloop circle.","The Bloop circle is completely inside the Razzie circle.","Step 1: Mina is in Bloops. Step 2: All Bloops are Razzies. Step 3: So Mina is a Razzie.","Judgment"],
+["You test whether fertilizer helps plants grow taller. Which plan is fairest?","Keep light and water the same; change only fertilizer","Give one plant more light and fertilizer","Water the fertilizer plant only when you remember","Measure only the healthiest plant","A fair test changes one variable and keeps the others the same.","Only one thing should differ between groups.","Light, water and plant type are confounding variables.","Step 1: Identify the variable to test: fertilizer. Step 2: Keep light and water equal. Step 3: Any height difference can then be attributed to fertilizer.","Judgment"],
+[["A mystery number is doubled and then 4 is added. The result is 22. What is the mystery number?","9","13","7","18","Work backwards: subtract 4 first, then halve.","Undo the last operation first.","22-4=18, and 18 divided by 2 is 9.","Step 1: Undo +4: 22-4=18. Step 2: Undo doubling: 18/2=9. Step 3: Check: 2*9+4=22.","Chained"],
+ ["Using that mystery number, 3 shelves hold the same number of books. How many books are on each shelf?","3 books","9 books","6 books","4 books","Chained questions use the previous insight as the starting value.","Divide the number by 3 shelves.","There are 9 books across 3 equal shelves.","Step 1: Previous answer was 9. Step 2: 9 divided by 3 shelves is 3. Step 3: Each shelf holds 3 books.","Chained"]],
+["A gate log says: Gate opened at 5:00. Sensor output: OFF (closed). One key was used. Battery is full. What is the contradiction?","The sensor says closed while the log says opened","The battery is full","Only one key was used","The time is 5:00","Evidence must agree. An opened gate should make the sensor output ON/open.","Compare the log claim with the sensor evidence.","Opened gate + OFF sensor cannot both describe the same state.","Step 1: Log claims opened. Step 2: Sensor says closed. Step 3: These two pieces of evidence contradict, so at least one record is wrong.","Evidence"],
+["You must arrive within 30 minutes. Bus takes 40 minutes, walking takes 50, cycling takes 20 on a safe road with a helmet. What is the best decision under this constraint?","Cycle safely","Take the bus","Walk","Wait and hope","Choose the option that satisfies the time constraint and safety condition.","Cross out options over 30 minutes.","Only cycling is both under 30 minutes and safe here.","Step 1: Remove bus (40) and walk (50). Step 2: Cycling is 20 and the road is stated safe with helmet. Step 3: Cycle.","Judgment"],
+["A field has chickens and rabbits: 35 heads and 94 legs. Using a shortcut, how many rabbits are there?","12 rabbits","23 rabbits","18 rabbits","10 rabbits","Assume all 35 are chickens: 70 legs. Each replacement by a rabbit adds 2 legs. Extra legs =24, so rabbits=12.","Start with an assumption, then correct the extra legs.","94-70=24 extra legs; 24/2=12 rabbits.","Step 1: If all chickens, legs=70. Step 2: Real legs exceed by 24. Step 3: Each rabbit adds 2 extra legs, so 24/2=12 rabbits.","Lateral"],
+["A school lunch survey asks only Grade 5 students, then claims to describe all 1,200 students. What is the main flaw?","The sample only represents Grade 5","The questions were written down","The survey was done at lunch","Some students like pizza","A conclusion about a whole group needs evidence from that whole group.","Who was actually asked?","Older students may have different preferences.","Step 1: Target group is all students. Step 2: Sample is only Grade 5. Step 3: Therefore the evidence is biased and cannot support the whole-school claim.","Evidence"],
+[["A stall has 100 coins. Notebooks cost 12 each and you need 4. Paint costs 30. What is the total cost?","78","82","48","88","Multiply quantity by price, then add the other cost.","First find the notebook total.","4*12=48; 48+30=78.","Step 1: Notebooks: 4*12=48. Step 2: Add paint: 48+30=78. Step 3: Total cost is 78.","Chained"],
+ ["How much money remains from 100 after spending 78?","22","12","32","18","Remainder = starting amount minus spent amount.","Subtract 78 from 100.","100-78=22.","Step 1: Starting budget is 100. Step 2: Spend 78. Step 3: 100-78=22 remains.","Chained"],
+ ["A poster board costs 25 and glue costs 20. You have 22 left. Which purchase fits and is useful?","Glue for 20","Poster board for 25","Both items","Neither item","A lateral step: fit the constraint first, then choose the useful item that fits.","The board is above the budget; glue is not.","25 is greater than 22, but 20 is less than 22.","Step 1: Remaining budget is 22. Step 2: Poster board 25 does not fit. Step 3: Glue 20 fits and leaves 2, so buy glue.","Chained"]]
+];
+
+window.QB["Mathematician"] = [
+["In 347, what is the value of the digit 4?","40","4","400","7","Place value: in 347 the 4 is in the tens place, so its value is 4 tens = 40.","Where is the digit standing?","Hundreds=3, tens=4, ones=7.","Step 1: Identify place: tens. Step 2: 4 tens equals 40. Step 3: Answer is 40.","Foundations"],
+["Which fraction is equivalent to 3/4?","6/8","3/8","4/6","9/16","Multiply numerator and denominator by the same number to get an equivalent fraction.","Scale top and bottom equally.","3*2=6 and 4*2=8.","Step 1: Multiply by 2. Step 2: 3*2=6, 4*2=8. Step 3: Equivalent fraction is 6/8.","Foundations"],
+["Calculate: 2 + 3 x 4","14","20","24","9","Order of operations: multiplication before addition.","Do the multiplication before adding.","3*4=12, then 2+12=14.","Step 1: Multiplication first: 3*4=12. Step 2: Add: 2+12=14.","Application"],
+["A recipe uses 2 cups of flour for 6 cookies. How many cups are needed for 15 cookies?","5 cups","4 cups","6 cups","30 cups","Use the unit ratio: 2 cups per 6 cookies = 1 cup per 3 cookies.","Find cups for one cookie first.","15 cookies /3 =5 groups, each needs 1 cup.","Step 1: 6 cookies need 2 cups, so 3 cookies need 1 cup. Step 2: 15/3=5 groups. Step 3: Need 5 cups.","Application"],
+[["Solve for x: 3x + 5 = 20","x = 5","x = 15","x = 25","x = 8","Isolate x: subtract 5, then divide by 3.","Undo the +5 first.","3x=15, so x=5.","Step 1: 20-5=15. Step 2: 15/3=5. Step 3: x=5.","Chained"],
+ ["A rectangle has width x cm and length (x+4) cm, where x=5. What is its perimeter?","28 cm","18 cm","20 cm","24 cm","Perimeter =2(length+width). Use x=5 from the previous step.","Length is 5+4=9; width is 5.","2*(9+5)=28.","Step 1: Width=5. Step 2: Length=9. Step 3: Perimeter=2*(9+5)=28 cm.","Chained"]],
+["A student claims: 3+5=8 and 7+9=16, so every sum of two odd numbers is even. What is the flaw in the evidence?","Examples do not prove all cases; a general reason is needed","Odd numbers cannot be added","8 and 16 are not even","The examples are too small to calculate","Two examples suggest a pattern but do not prove it for every odd pair.","Does checking examples prove every case?","A proof needs a general argument, e.g. (2a+1)+(2b+1)=2(a+b+1).","Step 1: The claim is about all odd pairs. Step 2: Only two cases were checked. Step 3: Therefore the reasoning is incomplete evidence.","Evidence"],
+["A bag has 3 red and 5 blue counters. You draw one without looking. Which prediction is best?","Blue is more likely than red","Red is more likely than blue","Red and blue are equally likely","Neither colour can appear","Probability compares counts: blue has the larger count.","Compare 5 blue with 3 red.","5/8 is greater than 3/8.","Step 1: Total counters=8. Step 2: Blue probability=5/8, red=3/8. Step 3: Blue is more likely.","Judgment"],
+["For f(x)=2x-3, what is f(5)?","7","13","10","3","Substitute x=5 into the function rule.","Replace x with 5.","2*5-3=10-3=7.","Step 1: f(5)=2(5)-3. Step 2: 2*5=10. Step 3: 10-3=7.","Application"],
+["What is 1+2+...+100 without adding one by one?","5050","5000","10000","4950","Pair first and last: 1+100=101, 2+99=101, with 50 pairs.","Look for pairs that make the same total.","50 pairs *101 =5050.","Step 1: Pair 1 with 100 to make 101. Step 2: There are 50 such pairs. Step 3: 50*101=5050.","Lateral"],
+[["A rectangular garden has a fixed perimeter of 40 m. To maximize area, what side lengths should the rectangle have?","10 m by 10 m","20 m by 0 m","12 m by 8 m","15 m by 5 m","For a fixed perimeter, area is maximized by a square.","Try sides that sum to 20 for length+width, but keep them close.","10 by 10 gives area 100, larger than nearby choices.","Step 1: Length+width=20. Step 2: Area=length*width grows as sides become equal. Step 3: Maximum is 10 by 10.","Chained"],
+ ["That square garden has side 10 m. What is the square of its diagonal length?","200","100","400","20","Use Pythagoras: diagonal squared = side squared + side squared.","10 squared is 100; add it twice.","100+100=200.","Step 1: Diagonal squared =10^2+10^2. Step 2: =100+100. Step 3: Square of diagonal is 200.","Chained"],
+ ["Fencing the square garden costs 2 coins per metre of perimeter. What is the total fencing cost?","80 coins","40 coins","20 coins","200 coins","Perimeter of a 10 m square is 40 m; multiply by cost per metre.","Find perimeter first.","40*2=80.","Step 1: Perimeter=4*10=40 m. Step 2: Cost rate is 2 per metre. Step 3: 40*2=80 coins.","Chained"]]
+];
+
+window.QB["Physicist"] = [
+["What is the SI unit of speed?","metres per second","newtons","joules","kilograms","Speed is distance per time, measured in metres per second (m/s).","Speed links distance and time.","Force is newton; energy is joule; mass is kilogram.","Step 1: Speed = distance/time. Step 2: Distance unit is metre, time unit is second. Step 3: Unit is m/s.","Foundations"],
+["A bus travels 120 km in 2 hours. What is its average speed?","60 km/h","120 km/h","240 km/h","30 km/h","Average speed = total distance / total time.","Divide distance by time.","120/2=60.","Step 1: Distance=120 km. Step 2: Time=2 h. Step 3: 120/2=60 km/h.","Application"],
+["A 5 kg object accelerates at 3 m/s^2. What net force acts on it?","15 N","8 N","53 N","2 N","Newton's second law: F = m x a.","Multiply mass by acceleration.","5*3=15 newtons.","Step 1: F=m*a. Step 2: F=5*3. Step 3: Force is 15 N.","Application"],
+["A ball falls from a height. As it speeds up, what energy transfer mainly occurs?","Gravitational potential to kinetic","Kinetic to chemical","Thermal to electrical","Nuclear to kinetic","Falling objects convert gravitational potential energy into kinetic energy.","Height energy becomes movement energy.","As height decreases, speed and kinetic energy increase.","Step 1: Falling means height decreases. Step 2: Gravitational potential decreases. Step 3: Kinetic energy increases.","Judgment"],
+[["A runner travels 180 m at 20 m/s. How long does the journey take?","9 s","3600 s","160 s","90 s","Time = distance / speed.","Use distance divided by speed.","180/20=9 seconds.","Step 1: Time=distance/speed. Step 2: 180/20=9. Step 3: Journey takes 9 s.","Chained"],
+ ["If the same runner could travel for 9 s at 30 m/s, how far would she go?","270 m","180 m","300 m","27 m","Distance = speed x time, using the time from step 1.","Multiply new speed by 9.","30*9=270 metres.","Step 1: Previous time was 9 s. Step 2: Distance=30*9. Step 3: Distance is 270 m.","Chained"]],
+["A lab log applies the same force. First mass 2 kg accelerates at 6 m/s^2. Then mass is doubled to 4 kg and acceleration stays 6 m/s^2. What is contradictory?","With same force, doubling mass should halve acceleration","Acceleration must always double","Force can be measured in seconds","Mass has no effect on acceleration","From F=ma, if F is fixed and m doubles, a must halve.","Hold force constant and inspect a=F/m.","2 kg gives a=6 so F=12 N; 4 kg would give a=3, not 6.","Step 1: F=2*6=12 N. Step 2: For 4 kg, a=12/4=3. Step 3: Recorded 6 contradicts the model or the measurements.","Evidence"],
+["For stopping a sliding crate quickly, which surface choice is best under the constraint?","High-friction rough surface","Perfectly icy low-friction surface","A surface with no contact","A vibrating surface","Greater friction opposes sliding and helps stopping, though it also makes starting harder — a trade-off.","Think about what friction does during sliding.","High friction creates a larger opposing force.","Step 1: Goal is to stop motion. Step 2: Friction opposes sliding. Step 3: Choose high friction for stopping.","Judgment"],
+["A 2 kg cart moving at 3 m/s sticks to a stationary 1 kg cart. What is their combined speed?","2 m/s","3 m/s","6 m/s","1 m/s","Momentum is conserved: total momentum before = (2*3)+(1*0)=6; after mass=3 kg.","Conserve momentum, then divide by total mass.","6/3=2 m/s.","Step 1: Initial momentum=6 kg m/s. Step 2: Combined mass=3 kg. Step 3: Speed=6/3=2 m/s.","Application"],
+["Two trains move toward each other at 70 km/h and 50 km/h. Starting 240 km apart, how fast is the gap closing?","120 km/h","20 km/h","240 km/h","70 km/h","Reframe: relative closing speed is the sum when moving toward each other.","From your point of view, the other train approaches at both speeds added.","70+50=120 km/h.","Step 1: Gap shrinks because both move toward each other. Step 2: Closing rate=70+50. Step 3: Gap closes at 120 km/h.","Lateral"],
+[["A 2 kg object moves at 10 m/s. What is its kinetic energy?","100 J","20 J","200 J","10 J","Kinetic energy = 1/2 x m x v^2.","Square the speed first.","0.5*2*100=100 J.","Step 1: KE=0.5*m*v^2. Step 2: 0.5*2*10^2=1*100. Step 3: KE=100 J.","Chained"],
+ ["If that 100 J is used to lift a load with weight 100 N (use g as already included), how high can it lift?","1 m","10 m","100 m","0.1 m","Potential energy gained = weight x height. Set 100 =100 x h.","Divide energy by weight.","100/100=1 metre.","Step 1: Energy available=100 J. Step 2: h=energy/weight=100/100. Step 3: Height=1 m.","Chained"],
+ ["If the lift takes 5 seconds, what is the average power?","20 W","100 W","5 W","500 W","Power = energy transferred / time.","Divide 100 J by 5 s.","100/5=20 watts.","Step 1: Energy=100 J. Step 2: Time=5 s. Step 3: Power=100/5=20 W.","Chained"]]
+];
+
+window.QB["Chemist"] = [
+["Ice melting into water is an example of what kind of change?","A physical change","A chemical change","A nuclear change","Burning","Melting changes state but not the substance itself, so it is physical.","Is a new substance formed?","Ice and water are both H2O.","Step 1: Melting changes solid to liquid. Step 2: No new substance forms. Step 3: It is a physical change.","Foundations"],
+["How can sand be separated from water in a mixture?","Filtration","Melting","Magnetism","Evaporating the sand","Filtration traps insoluble sand while water passes through.","Sand does not dissolve in water.","Filter paper holds back the sand grains.","Step 1: Sand is insoluble. Step 2: Pour through filter paper. Step 3: Sand stays; water passes.","Application"],
+["A neutral carbon atom has 6 protons. How many electrons does it have?","6","12","0","18","A neutral atom has equal protons and electrons.","Neutral means no net charge.","Protons=+6, so electrons must be 6 to cancel.","Step 1: Neutral charge is zero. Step 2: Protons contribute +6. Step 3: Electrons=6.","Application"],
+["Lemon juice turns blue litmus red. What does this show?","It is acidic","It is alkaline","It is neutral","It is pure water","Acids turn blue litmus red.","Litmus colour is evidence of acidity.","Red litmus result indicates an acid.","Step 1: Blue litmus turns red in acids. Step 2: Lemon juice caused that. Step 3: Lemon juice is acidic.","Evidence"],
+[["Which coefficients balance H2 + O2 -> H2O?","2H2 + O2 -> 2H2O","H2 + O2 -> H2O","2H2 + 2O2 -> 2H2O","H2 + O2 -> 2H2O","Atoms must balance: products need 2 H and 2 O atoms in total.","Count H atoms and O atoms on both sides.","Left has 4 H and 2 O with coefficients 2 and1; right has 4 H and2 O.","Step 1: Product 2H2O has 4H and2O. Step 2: Reactants need 2H2 and1O2. Step 3: Balanced equation is 2H2+O2->2H2O.","Chained"],
+ ["In that balanced reaction, how many oxygen atoms are in the products?","2","1","4","6","2H2O means two water molecules, each with one oxygen atom.","Read the coefficient and formula.","2 molecules x1 O atom =2.","Step 1: Formula H2O has one O. Step 2: Coefficient is2. Step 3: Oxygen atoms in products=2.","Chained"]],
+["A log claims bubbles always prove a chemical reaction. It then shows boiling water bubbling. What is the flaw?","Boiling is physical; bubbles can form without a new substance","Water never boils","Bubbles are always oxygen gas","Chemical changes never make bubbles","Bubbles alone are not sufficient evidence of a chemical change.","Ask whether a new substance formed.","Boiling changes liquid to gas state only.","Step 1: Claim says bubbles prove chemical change. Step 2: Boiling water bubbles but remains water. Step 3: Therefore the claim is false.","Evidence"],
+["You need an electrical wire. Copper is a metal on the left side of the periodic table and conducts well. What is the best material choice?","Copper","Rubber","Dry wood","Plastic","Metals conduct electricity; rubber, wood and plastic are insulators.","Match the property to the job.","A wire must conduct current safely through the core.","Step 1: Requirement is electrical conduction. Step 2: Metals conduct; insulators do not. Step 3: Choose copper.","Judgment"],
+["In a reversible reaction at equilibrium, product is removed. What happens next?","The forward reaction increases to replace product","The reaction stops permanently","Only reactants form","Temperature must fall to zero","Le Chatelier: removing product shifts equilibrium toward making more product.","The system counters the change.","Removing product pulls the reaction forward.","Step 1: Product removal disturbs equilibrium. Step 2: System responds by making more product. Step 3: Forward reaction increases.","Application"],
+["Iron rusts when exposed to water and oxygen. What is the lateral solution to protect a gate?","Block water and oxygen with a coating","Add more water","Add more oxygen","Leave it wet longer","Rust needs both water and oxygen; prevent the contact rather than fight rust after it forms.","Remove one ingredient rust needs.","A coating separates iron from air and moisture.","Step 1: Rust requires water+oxygen. Step 2: A barrier removes contact. Step 3: Coating prevents rusting.","Lateral"],
+[["A solution contains 2 moles of solute in 4 litres. What is its concentration?","0.5 mol/L","2 mol/L","8 mol/L","0.25 mol/L","Concentration = moles / volume in litres.","Divide moles by litres.","2/4=0.5 mol/L.","Step 1: Concentration=moles/volume. Step 2: 2/4=0.5. Step 3: Concentration is 0.5 mol/L.","Chained"],
+ ["The same 2 moles are diluted to a total volume of 5 litres. What is the new concentration?","0.4 mol/L","0.5 mol/L","10 mol/L","2.5 mol/L","Dilution keeps moles the same but increases volume, lowering concentration.","Moles stay 2; volume becomes5.","2/5=0.4 mol/L.","Step 1: Moles remain2. Step 2: New volume=5 L. Step 3: 2/5=0.4 mol/L.","Chained"],
+ ["How many litres are needed to dilute 2 moles to 0.25 mol/L?","8 L","4 L","2 L","0.5 L","Rearrange concentration: volume=moles/concentration.","2 divided by 0.25.","2/0.25=8 litres.","Step 1: Volume=moles/concentration. Step 2: 2/0.25=8. Step 3: Need 8 litres total.","Chained"]]
+];
+
+window.QB["Biologist"] = [
+["What is the basic unit of life?","The cell","The organ","The tissue only","The organism","All living organisms are made of cells, the smallest unit of life.","Think of the smallest living building block.","Tissues and organs are made of cells.","Step 1: Living things are organized by cells. Step 2: Cells can carry out life processes. Step 3: The cell is the basic unit.","Foundations"],
+["During photosynthesis, plants use carbon dioxide and water to produce what?","Glucose and oxygen","Only oxygen","Only carbon dioxide","Salt and water","Photosynthesis stores light energy in glucose and releases oxygen.","Remember inputs and outputs together.","CO2 + water + light -> glucose + oxygen.","Step 1: Inputs are CO2 and water. Step 2: Light energy drives the reaction. Step 3: Products are glucose and oxygen.","Foundations"],
+["What is the main job of the human heart?","Pump blood around the body","Make hormones only","Digest food","Filter air","The heart pumps blood through circulatory vessels.","Which organ moves blood?","Blood carries oxygen and nutrients.","Step 1: Heart contracts rhythmically. Step 2: It pushes blood into arteries. Step 3: Its main job is pumping blood.","Application"],
+["In a grassland, grass is eaten by rabbits. In ecology, grass is a...","Producer","Consumer","Decomposer","Predator","Producers make their own food by photosynthesis.","Who makes food rather than eating?","Self-feeding organisms are producers.","Step 1: Grass uses photosynthesis. Step 2: It makes its own glucose. Step 3: Grass is a producer.","Application"],
+[["A food chain is grass -> deer -> lion. What is grass in this chain?","Producer","Primary consumer","Secondary consumer","Decomposer","The first organism in a grazing chain makes its own food.","Find the organism that does not eat another in the chain.","Grass photosynthesizes.","Step 1: Grass is eaten by deer. Step 2: Grass does not eat deer. Step 3: Grass is the producer.","Chained"],
+ ["Where does the deer get energy for growth?","Chemical energy stored in grass food","Direct sunlight only","Energy from lions","Energy from rocks","Consumers release stored chemical energy from food by respiration.","Trace energy: sun to grass to deer.","Food contains glucose made by photosynthesis.","Step 1: Grass stores energy in glucose. Step 2: Deer eats grass. Step 3: Deer gains chemical energy from food.","Chained"]],
+["A plant grown in complete darkness for a long time becomes pale and weak. A claim says it photosynthesized normally without light. What is wrong?","Photosynthesis needs light energy","Plants never need energy","Darkness makes glucose faster","Chlorophyll works better in darkness","Photosynthesis requires light; darkness removes its energy source.","Check the required input that is missing.","Without light, carbon fixation cannot proceed normally.","Step 1: Photosynthesis needs light. Step 2: The plant had no light. Step 3: The claim contradicts the process requirement.","Evidence"],
+["Two parents are both heterozygous Aa for a trait. What is the probability a child shows the recessive trait aa?","25%","50%","75%","100%","Use a Punnett square: AA, Aa, Aa, aa — one of four is aa.","Draw the 2x2 grid.","aa appears once in four equally likely outcomes.","Step 1: Parent gametes are A or a. Step 2: Combinations: AA, Aa, Aa, aa. Step 3: Probability aa=1/4=25%.","Application"],
+["Bacteria exposed to an antibiotic: a few survive because of resistant variants, then reproduce. What process is this?","Natural selection","Photosynthesis","Fermentation","Pollination","Survival and reproduction of better-suited variants changes the population over generations.","Which variants leave more offspring?","Resistant bacteria reproduce and dominate.","Step 1: Variation exists. Step 2: Antibiotic selects resistant bacteria. Step 3: Resistance spreads by reproduction.","Judgment"],
+["Bat wings and bird wings both help flying, but their bone structures evolved differently. What does this show?","Convergent evolution","Identical ancestry for wings","Wings are not adaptations","Flying animals share one wing gene","Similar function evolved independently in different lineages.","Same job does not always mean same origin.","This is convergent evolution.","Step 1: Function is similar: flight. Step 2: Structures differ in origin. Step 3: Independent evolution produced similar solutions.","Lateral"],
+[["In a food chain, producers capture 10,000 units of energy from sunlight. What is the role of producers in energy flow?","They convert light into chemical energy","They destroy energy","They eat consumers","They create decomposers","Producers store energy in glucose that flows through the ecosystem.","Start at the first energy transfer.","Photosynthesis converts light energy to chemical energy.","Step 1: Sunlight reaches producers. Step 2: Photosynthesis traps it in glucose. Step 3: Producers convert light to chemical energy.","Chained"],
+ ["If predators are removed, prey may rise at first, then plants may fall. What is the best balanced decision?","Monitor populations and restore predator balance","Remove all predators permanently","Remove all plants","Add unlimited prey","Ecosystems need feedback; removing a regulator can cause overgrazing and collapse.","Think beyond the first effect.","Predators help regulate herbivores.","Step 1: No predators: prey increase. Step 2: More prey eat more plants. Step 3: Plants fall, so balance/monitoring is best.","Judgment"],
+ ["Why is only part of the energy transferred to the next level available?","Organisms use much energy for life processes and lose some as heat","Energy is copied perfectly at each level","Plants make energy from animals","Predators create new energy","Energy transfers are inefficient due to respiration, movement, waste and heat loss.","Energy is not passed perfectly.","Most energy does not become new biomass.","Step 1: Deer use energy for movement and heat. Step 2: Only some becomes body tissue. Step 3: Lions receive much less than plants captured.","Chained"]]
+];
+
+;
+window.QB["ChemicalEngineer"] = [
+["A chemical tank has feed entering, product leaving and no accumulation. Which statement is the mass balance?","Input mass = output mass","Input mass = product only","Mass disappears in reactions","Volume is always twice mass","Mass is conserved: in = out + accumulation. With no accumulation, in=out.","Track mass in and out.","Atoms are rearranged, not created or destroyed, in ordinary chemical processes.","Step 1: Mass cannot vanish. Step 2: Accumulation is zero. Step 3: Therefore input=output.","Foundations"],
+["A stream flows at 10 kg/s for 3 seconds into an empty tank. How much mass enters?","30 kg","13 kg","3 kg","10 kg","Mass entered = flow rate x time.","Multiply rate by duration.","10*3=30 kg.","Step 1: Rate=10 kg/s. Step 2: Time=3 s. Step 3: Mass=30 kg.","Application"],
+["Two liquids have boiling points 40 C and 90 C and are miscible. Which separation method fits best?","Fractional distillation","Filtration","Magnetism","Sieving","A large boiling-point difference allows distillation to separate by vaporization/condensation.","Use difference in boiling points.","The lower-boiling liquid vaporizes first.","Step 1: Both are liquids. Step 2: Boiling points differ greatly. Step 3: Distillation separates them.","Judgment"],
+["A reactor reaction releases much heat and temperature is rising rapidly. What is the safest engineering decision?","Cool it and stop feed until controlled","Add more reactant immediately","Seal it tighter","Ignore the instruments","Exothermic runaway must be controlled by cooling and stopping feed.","Remove heat and reduce reaction input.","More reactant can worsen thermal runaway.","Step 1: Heat generation exceeds removal. Step 2: Temperature accelerates reaction. Step 3: Cool and stop feed to regain control.","Judgment"],
+[["A process receives 100 kg feed. It makes 70 kg product and 20 kg waste, with accumulation in the unit. How much accumulated?","10 kg","0 kg","30 kg","90 kg","Mass balance: in = product + waste + accumulation.","Solve for the missing term.","100=70+20+accumulation, so accumulation=10.","Step 1: Known outputs=70+20=90. Step 2: Input=100. Step 3: Accumulation=100-90=10 kg.","Chained"],
+ ["What is the product yield on feed?","70%","20%","10%","90%","Yield = product/feed x100%.","70 divided by100.","70/100=70%.","Step 1: Product=70 kg. Step 2: Feed=100 kg. Step 3: Yield=70%.","Chained"]],
+["Logs for a steady tank (no accumulation) show input 50 kg/h but total outputs 60 kg/h. What is the contradiction?","Mass balance is violated; outputs exceed inputs with no accumulation","Outputs can exceed inputs forever","Feed flow must be negative","Mass is created by pipes","At steady state in must equal out. 60 out from 50 in is impossible without accumulation.","Compare total in and total out.","In-out=-10, contradicting no accumulation.","Step 1: Steady state means accumulation 0. Step 2: In-out=50-60=-10. Step 3: One measurement or assumption is wrong.","Evidence"],
+["A pipe must carry flow with limited pump pressure. Larger diameter reduces pressure drop but costs more and takes space. What is the best engineering judgment?","Choose a diameter balancing pressure drop, cost and space","Always choose the smallest pipe","Always choose the largest possible pipe","Ignore pressure drop","Design optimizes constraints, not one variable alone.","List the trade-offs.","Too small fails pressure; too large wastes cost/space.","Step 1: Small pipe: high pressure drop. Step 2: Huge pipe: high cost/space. Step 3: Balanced diameter meets all constraints.","Judgment"],
+["Why does a counter-current heat exchanger usually transfer more heat than a parallel-flow one of same size?","It maintains a more even temperature difference along the length","It creates mass","It removes the need for insulation","It reverses gravity","Counter-current flow keeps a useful temperature difference throughout, increasing transfer.","Compare temperature profiles along the exchanger.","The cold outlet meets hot inlet, maximizing gradient.","Step 1: Parallel flow: temperatures converge. Step 2: Counter-current: difference stays larger. Step 3: More heat transfers.","Application"],
+["A line waits because one slow inspection unit is always busy while others are idle. What is the lateral systems solution?","Rebalance or add capacity/buffer at the bottleneck","Speed every machine equally","Buy a larger warehouse first","Slow the fastest machines","Improve the constraint/bottleneck, not everything equally.","Find the limiting step.","System throughput is limited by the bottleneck.","Step 1: Idle units show non-bottlenecks are fine. Step 2: Busy unit limits flow. Step 3: Add capacity/buffer there.","Lateral"],
+[["A solvent loop must supply 200 kg/h. Recovery returns 95% of solvent. How much recovered solvent returns per hour?","190 kg/h","10 kg/h","200 kg/h","105 kg/h","Recovered =0.95 x200.","Multiply required flow by recovery fraction.","0.95*200=190 kg/h.","Step 1: Required solvent=200. Step 2: Recovery fraction=0.95. Step 3: Returned=190 kg/h.","Chained"],
+ ["How much fresh solvent makeup is needed per hour to maintain 200 kg/h?","10 kg/h","190 kg/h","95 kg/h","0 kg/h","Makeup = required - recovered.","Subtract recovered solvent from the required supply.","200-190=10.","Step 1: Need 200. Step 2: Recovered190. Step 3: Makeup=10 kg/h.","Chained"],
+ ["If recovery falls to 90%, what is the new makeup need?","20 kg/h","10 kg/h","180 kg/h","200 kg/h","At 90%, recovered=180, so makeup=20.","First find recovered amount.","200-180=20.","Step 1: Recovered=0.90*200=180. Step 2: Makeup=200-180. Step 3: Makeup is 20 kg/h.","Chained"]]
+];
+
+window.QB["MechanicalEngineer"] = [
+["What does a lever mainly help to do?","Trade force for movement distance","Create energy from nothing","Remove friction completely","Double mass","Simple machines change force/distance trade-offs; they do not create energy.","Think of effort versus distance moved.","A longer lever needs less force but more movement.","Step 1: Lever multiplies force effect. Step 2: Load moves less than effort. Step 3: Energy is conserved apart from losses.","Foundations"],
+["A force of 100 N acts on area 10 m^2. What is the pressure/stress?","10 Pa","1000 Pa","90 Pa","110 Pa","Stress/pressure = force/area.","Divide force by area.","100/10=10 Pa.","Step 1: Formula=100/10. Step 2: =10. Step 3: Unit is pascal (Pa).","Application"],
+["A gear with 20 teeth drives a gear with 60 teeth. How does driven-gear speed compare?","One third of driver speed","Three times driver speed","Same speed","Sixty times driver","Gear teeth ratio: output speed = driver speed x (20/60).","Compare tooth counts.","20/60=1/3.","Step 1: Ratio=20/60. Step 2: Simplify to1/3. Step 3: Driven gear rotates at one-third speed, with more torque.","Application"],
+["A machine has pulsing torque. Adding a flywheel mainly...","Smooths speed pulses by storing kinetic energy","Removes the need for a motor","Makes friction zero","Stops all vibration forever","Flywheels store and release rotational energy, smoothing pulses.","Think energy storage in rotation.","Extra inertia resists sudden speed changes.","Step 1: Torque pulses cause speed variation. Step 2: Flywheel absorbs/releases energy. Step 3: Motion becomes smoother, with inertia trade-off.","Judgment"],
+[["A force of 20 N acts perpendicular at 0.5 m from a pivot. What is the torque?","10 N m","40 N m","20.5 N m","0.025 N m","Torque = force x perpendicular distance.","Multiply force by lever arm.","20*0.5=10 N m.","Step 1: Torque=F*d. Step 2: 20*0.5=10. Step 3: Torque is 10 N m.","Chained"],
+ ["If that torque rotates a shaft at 3 rad/s, what is the mechanical power?","30 W","13 W","3 W","10 W","Power = torque x angular velocity.","Multiply torque by angular speed.","10*3=30 W.","Step 1: Power=torque*omega. Step 2: 10*3=30. Step 3: Power is 30 W.","Chained"]],
+["A shaft is rated for maximum torque 10 N m. A log applies 20 N m but claims no deformation or stress is possible. What is wrong?","It exceeds rating; stress/deformation or failure must be considered","Torque has no effect on shafts","20 is less than 10","Materials cannot deform","Applied torque greater than rating contradicts a safe/no-stress claim.","Compare applied with rated limit.","20>10, so the claim is unsafe/false.","Step 1: Rating=10. Step 2: Applied=20. Step 3: Exceeding rating means stress/failure analysis is required.","Evidence"],
+["A part experiences repeated cycles well below yield strength but eventually cracks. What is the likely mechanism?","Fatigue failure","Static overload only","Melting","Corrosion of light","Repeated cyclic stress can nucleate cracks even below yield: fatigue.","Think cycles, not just one load.","Fatigue cracks grow over many cycles.","Step 1: Load is cyclic. Step 2: Microcracks can initiate and grow. Step 3: Failure occurs by fatigue.","Judgment"],
+["In a pipe, cross-sectional area decreases while flow is steady and incompressible. What happens to speed and pressure (ideal Bernoulli view)?","Speed rises and pressure falls","Speed falls and pressure rises","Both stay unchanged","Flow stops","Continuity raises speed in smaller area; Bernoulli suggests pressure falls.","Apply continuity then Bernoulli.","A_s*v_s constant; faster flow has lower static pressure in ideal horizontal flow.","Step 1: Area smaller => speed larger. Step 2: Bernoulli: higher speed => lower pressure. Step 3: Choose rising speed, falling pressure.","Application"],
+["A door is hard to open because the handle is near the hinge. Instead of a bigger motor, what lateral design helps?","Move the handle farther from hinge for more torque","Make the hinge rustier","Shorten the door handle arm","Add more weight to door","Increasing lever arm increases torque for same force.","Torque depends on distance.","Longer arm means easier opening.","Step 1: Problem is low torque. Step 2: Torque=F*d. Step 3: Increase d by moving handle outward.","Lateral"],
+[["A 2 kg mass drops 5 m. Using g=10 m/s^2, how much gravitational potential energy converts?","100 J","10 J","50 J","500 J","PE = m g h.","Multiply mass, g and height.","2*10*5=100 J.","Step 1: PE=mgh. Step 2: 2*10*5=100. Step 3: Energy converted is 100 J.","Chained"],
+ ["If only 50% becomes kinetic energy, how much KE is there?","50 J","100 J","25 J","200 J","Half of 100 J is 50 J.","Apply efficiency.","0.5*100=50.","Step 1: Initial energy=100. Step 2: Efficiency=50%. Step 3: KE=50 J.","Chained"],
+ ["With mass 2 kg and KE 50 J, what is speed?","about 7.1 m/s","5 m/s","25 m/s","50 m/s","KE=0.5 m v^2, so v=sqrt(2KE/m).","Rearrange the KE formula.","sqrt(100/2)=sqrt(50) approx 7.1.","Step 1: v^2=2KE/m=50. Step 2: v=sqrt(50). Step 3: Speed is about 7.1 m/s.","Chained"]]
+];
+
+window.QB["ElectricalEngineer"] = [
+["A circuit has 12 V across a 3 ohm resistor. What current flows?","4 A","36 A","15 A","9 A","Ohm's law: I=V/R.","Divide voltage by resistance.","12/3=4 A.","Step 1: I=12/3. Step 2: =4. Step 3: Current is 4 A.","Application"],
+["Two 6 ohm resistors are connected in parallel. What is total resistance?","3 ohms","12 ohms","6 ohms","0 ohms","Parallel conductances add: 1/6+1/6=1/3, so R=3 ohms.","Parallel paths reduce total resistance.","Two equal paths halve resistance.","Step 1: 1/R=1/6+1/6=1/3. Step 2: Invert. Step 3: R=3 ohms.","Application"],
+["At a junction, 5 A enters. Two branches leave with 2 A and 2 A. How much leaves through the third?","1 A","3 A","5 A","9 A","Kirchhoff's current law: current in = current out at a junction.","Remaining current = in minus known out.","5-2-2=1 A.","Step 1: Total in=5. Step 2: Known out=4. Step 3: Third=1 A.","Evidence"],
+["Why is a fuse placed in a circuit?","To break the circuit if current is excessive","To increase voltage","To store charge","To make resistance zero","A fuse melts/opens at excessive current to protect wiring and loads.","Protection is the key idea.","It interrupts dangerous overcurrent.","Step 1: Faults can cause high current. Step 2: Fuse element heats and opens. Step 3: Circuit is protected.","Judgment"],
+[["A device uses 12 V and draws 2 A. What is its power?","24 W","14 W","10 W","6 W","Electrical power P=V x I.","Multiply voltage by current.","12*2=24 W.","Step 1: P=VI. Step 2: 12*2=24. Step 3: Power is 24 W.","Chained"],
+ ["It runs for 5 hours at 24 W. How much energy does it use?","120 Wh","24 Wh","5 Wh","29 Wh","Energy = power x time.","24 W for 5 h.","24*5=120 Wh.","Step 1: Energy=power*time. Step 2: 24*5=120. Step 3: Energy is 120 Wh.","Chained"]],
+["Meter readings at a junction: 5 A enters, but branches measure 2 A, 2 A and 2 A leaving. What is the contradiction?","Branches total 6 A out for 5 A in, violating KCL","Current cannot be measured","Junctions create current","All readings must be equal","KCL: sum in = sum out. 2+2+2=6 is not 5.","Add outputs first.","6 output >5 input.","Step 1: Out total=6. Step 2: In total=5. Step 3: Difference contradicts KCL, so a reading/connection is wrong.","Evidence"],
+["A transformer has 100 primary turns and 300 secondary turns. Input is 10 V RMS. Ideal output voltage is...","30 V","3.3 V","100 V","10 V","Voltage ratio equals turns ratio: Vs/Vp=Ns/Np.","Multiply by turns ratio 300/100=3.","10*3=30 V.","Step 1: Ratio=300/100=3. Step 2: Output=10*3. Step 3: Ideal output is 30 V.","Application"],
+["For long-distance power lines, why raise voltage with transformers?","Higher voltage means lower current for same power, reducing I^2R losses","Higher voltage always uses thicker wires","Transformers create energy","Distance needs more current","Step up voltage, current falls for same power, and resistive losses fall.","Losses depend on current squared.","Lower I sharply reduces heating loss.","Step 1: Power fixed. Step 2: Higher V => lower I. Step 3: I^2R losses decrease.","Lateral"],
+["A thicker copper wire is chosen for a high-current cable. What is the trade-off?","Lower resistance and heating, but more cost and mass","Higher resistance","No current can flow","Voltage becomes zero","Thicker conductor has lower resistance but uses more material.","Resistance depends inversely on cross-sectional area.","More area lowers R, with cost/weight penalty.","Step 1: R decreases as area increases. Step 2: Heating I^2R falls. Step 3: Trade-off is cost/mass.","Judgment"],
+[["A load needs 1000 W from a 200 V supply. What current is required?","5 A","200 A","0.2 A","1000 A","I=P/V.","Divide power by voltage.","1000/200=5 A.","Step 1: I=1000/200. Step 2: =5. Step 3: Current is 5 A.","Chained"],
+ ["The cable resistance is 0.4 ohms. How much power is lost as heat in the cable?","10 W","2 W","5 W","200 W","Heat loss=I^2 R.","Square current first.","25*0.4=10 W.","Step 1: I^2=25. Step 2: *0.4=10. Step 3: Loss is 10 W.","Chained"],
+ ["What percentage of the 1000 W is lost in that cable?","1%","10%","0.1%","50%","Percentage = loss/ useful power x100, approximately using supplied 1000 W.","10 divided by1000.","10/1000=0.01=1%.","Step 1: Loss=10 W. Step 2: Ratio=10/1000=0.01. Step 3: Percentage loss=1%.","Chained"]]
+];
+
+window.QB["CivilEngineer"] = [
+["The permanent weight of a building itself is called...","Dead load","Live load","Wind load only","Snow load only","Dead load is the structure's own permanent weight.","Permanent versus temporary load.","People/furniture are live loads.","Step 1: Building weight does not change. Step 2: That is dead load. Step 3: Answer is dead load.","Foundations"],
+["A foundation carries 400 kN over 80 m^2. What is average pressure on soil?","5 kPa","320 kPa","85 kPa","405 kPa","Pressure = force/area.","Divide 400 by80.","400/80=5 kN/m^2 =5 kPa.","Step 1: P=F/A. Step 2: 400/80=5. Step 3: Pressure is 5 kPa.","Application"],
+["Why is steel rebar added inside concrete beams?","Concrete is weak in tension; steel carries tension","Steel makes concrete lighter","Rebar replaces foundations","Concrete cannot carry compression","Concrete is strong in compression but weak in tension; rebar handles tensile forces.","Match material strengths to stresses.","Composite action uses both strengths.","Step 1: Beams bend: top compresses, bottom tensions. Step 2: Concrete handles compression. Step 3: Steel handles tension.","Judgment"],
+["How does slight slope on a pavement help drainage?","Water flows downhill away from the surface","Water evaporates instantly","Slope increases load","Slope stops rain","Gravity makes water flow along the slope.","Water follows downhill direction.","Proper falls prevent ponding.","Step 1: Water flows from high to low. Step 2: Slope directs it. Step 3: Surface drains.","Application"],
+[["A slab is 10 m by 8 m. What is its area?","80 m^2","18 m^2","40 m^2","800 m^2","Area=length x width.","Multiply 10 by8.","10*8=80 m^2.","Step 1: Length=10. Step 2: Width=8. Step 3: Area=80 m^2.","Chained"],
+ ["If load pressure is 5 kPa over that slab, what total load acts?","400 kN","85 kN","40 kN","800 kN","Total load=pressure x area.","Multiply the pressure by the slab area from step 1.","5*80=400.","Step 1: Pressure=5 kPa. Step 2: Area=80. Step 3: Load=400 kN.","Chained"]],
+["A wall shows a widening diagonal crack and one corner has dropped 20 mm. What is the best evidence-based conclusion?","Differential settlement may be occurring and needs investigation","The paint colour caused it","Cracks always mean demolition","No movement has occurred","Uneven settlement produces distortion/cracking patterns.","Look for movement evidence.","Dropped corner is direct evidence of differential movement.","Step 1: Corner dropped 20 mm. Step 2: Diagonal cracking fits distortion. Step 3: Investigate settlement.","Evidence"],
+["In earthquake design, why might ductile flexible frames be preferred to very rigid frames?","They can deform and dissipate energy without brittle collapse","Rigid buildings never move","Flexible means no foundations needed","Earthquakes only affect roofs","Ductility allows controlled deformation and energy absorption.","Trade stiffness for energy dissipation.","Brittle rigid failure can be sudden.","Step 1: Earthquake imposes movement. Step 2: Ductile frames deform safely. Step 3: Energy is dissipated, reducing collapse risk.","Judgment"],
+["On soft soil, a heavy building sinks unevenly. What lateral solution spreads load?","Use a wide raft foundation","Use a tiny point footing","Add more floors","Remove all footings","A raft spreads load over a large area, reducing pressure and differential settlement.","Spread the same force over more area.","Lower pressure protects weak soil.","Step 1: Soil pressure=F/A. Step 2: Larger A lowers pressure. Step 3: Raft foundation spreads load.","Lateral"],
+["Permeable pavement on a plaza mainly helps during storms by...","Letting water soak through and reducing runoff","Increasing runoff speed","Making soil waterproof","Raising flood peaks","Permeable surfaces infiltrate water, reducing surface runoff and peak flow.","Think where water goes.","Infiltration stores/drains water below.","Step 1: Rain hits permeable surface. Step 2: Water enters pores. Step 3: Runoff peak falls.","Application"],
+[["Rainfall depth is 20 mm over a roof/catchment of 500 m^2. What volume of water falls?","10 m^3","1000 m^3","0.04 m^3","500 m^3","20 mm=0.02 m. Volume=depth x area.","Convert mm to metres first.","0.02*500=10 m^3.","Step 1: Depth=0.02 m. Step 2: Area=500. Step 3: Volume=10 m^3.","Chained"],
+ ["If a drain removes 0.5 m^3/min, how long to drain 10 m^3?","20 min","5 min","10 min","200 min","Time=volume/rate.","10 divided by0.5.","10/0.5=20 min.","Step 1: Volume=10. Step 2: Rate=0.5/min. Step 3: Time=20 min.","Chained"],
+ ["How much storage is needed to hold only the inflow from the first 10 minutes at the same rainfall rate?","5 m^3","10 m^3","20 m^3","0.5 m^3","Half of the 20-minute total volume arrives in first 10 minutes.","Use proportion of time.","10/20 of10 =5 m^3.","Step 1: Total storm volume=10. Step 2: First 10 min is half of 20. Step 3: Storage needed=5 m^3.","Chained"]]
+];
+
+window.QB["AerospaceRobotics"] = [
+["What force must lift overcome for steady flight?","Weight","Thrust only","Drag only","Inertia","Lift supports weight in steady level flight.","Balance vertical forces.","Thrust overcomes drag horizontally.","Step 1: Vertical forces: lift up, weight down. Step 2: Steady flight needs balance. Step 3: Lift must equal weight.","Foundations"],
+["A rocket pushes exhaust backward. By Newton's third law, the rocket moves...","Forward","Backward","Sideways only","Nowhere","Exhaust backward causes an equal opposite force forward on rocket.","Action-reaction pair.","Gas pushed down/back; rocket pushed up/forward.","Step 1: Rocket exerts force on exhaust. Step 2: Exhaust exerts opposite force. Step 3: Rocket accelerates forward.","Foundations"],
+["Air over a wing must...","Flow faster over the top, creating lower pressure","Flow slower over the top always","Stop moving","Have equal pressure everywhere","Curved wing and angle make air faster over top, lowering pressure and generating lift.","Compare top and bottom speeds.","Lower pressure above contributes lift.","Step 1: Top flow speed increases. Step 2: Pressure decreases there. Step 3: Pressure difference creates lift.","Application"],
+["A robot needs mapping in dust. Camera is light/cheap but fails in dust; lidar is accurate but heavy/costly. Best judgment?","Consider mission constraints; maybe combine sensors","Always pick the heaviest sensor","Ignore dust","Remove all sensors","Sensor choice is a trade-off among accuracy, mass, cost and environment.","List constraints, then choose/combine.","Fusion can cover weaknesses.","Step 1: Dust defeats camera. Step 2: Lidar helps but costs mass. Step 3: Choose based on mission, possibly fuse sensors.","Judgment"],
+[["A circular orbit has radius about 7000 km. Orbit circumference is about...","44,000 km","7000 km","14,000 km","440 km","Circumference=2*pi*r approx 6.28*7000=44,000 km.","Use 2*pi*r.","2*3.14*7000 approx44,000.","Step 1: r=7000. Step 2: C=2*pi*r. Step 3: C approx44,000 km.","Chained"],
+ ["If orbital speed is 7.5 km/s, the period is about...","98 minutes","10 minutes","7.5 hours","44 minutes","Period=circumference/speed=44,000/7.5 seconds approx5867 s.","Divide distance by speed.","5867/60 approx98 min.","Step 1: Period=44000/7.5. Step 2: =5867 s. Step 3: Convert: about98 minutes.","Chained"]],
+["Telemetry shows a satellite below circular-orbit speed with engines off, slowly losing altitude. A claim says it will stay forever. What is wrong?","Without enough tangential speed/thrust, gravity curves it inward and drag decays orbit","Satellites never fall","Lower altitude means faster orbit forever","Engines off means no gravity","Circular orbit needs specific speed; insufficient speed plus drag causes decay.","Check orbit condition and drag.","Energy loss lowers orbit until re-entry unless raised.","Step 1: Speed below circular requirement. Step 2: Gravity pulls inward. Step 3: Drag removes energy, so claim is false.","Evidence"],
+["Why do guidance systems use feedback from sensors?","To compare actual position with desired path and correct errors","To avoid calculations","To make rockets heavier","To replace physics","Feedback measures error and adjusts control.","Closed loop: sense, compare, act.","Open loop cannot correct disturbances.","Step 1: Desired path known. Step 2: Sensors measure actual state. Step 3: Controller corrects difference.","Application"],
+["A robot gripper must pick fragile fruit. Crushing force fails. What lateral design works?","Soft compliant gripper that conforms and limits force","Harder metal jaws","Faster closing","No sensors","Compliant contact spreads force and senses gentleness.","Redesign contact, not just increase force.","Soft fingers adapt to shape.","Step 1: Goal is secure hold without damage. Step 2: Rigid force causes crushing. Step 3: Compliant force-limited grip solves it.","Lateral"],
+["For a spacecraft in vacuum, lubricants and materials must handle...","Outgassing and temperature extremes without air cooling","Water rain","Sound transmission","Rust from rain","Vacuum affects materials: outgassing, cold welding, no convective cooling.","Space environment differs from air.","Thermal design uses radiation/conduction.","Step 1: Vacuum removes air cooling. Step 2: Materials can outgas. Step 3: Choose space-rated materials/design.","Judgment"],
+[["A drone battery stores 360,000 J. Motors draw 180 W. How long can it fly ideally?","2000 s","180 s","360 s","20000 s","Time=energy/power.","Divide stored energy by the motors power draw.","360000/180=2000.","Step 1: Energy=360,000 J. Step 2: Power=180 W. Step 3: Time=2000 s.","Chained"],
+ ["Payload increases power draw to 240 W. What is the new ideal flight time?","1500 s","2000 s","2400 s","360 s","Time=360000/240.","Divide energy by new power.","1500 seconds.","Step 1: Energy unchanged. Step 2: Power=240. Step 3: Time=1500 s.","Chained"],
+ ["At speed 10 m/s for that new flight time, how far can it travel ideally?","15 km","1.5 km","150 km","1500 km","Distance=speed x time.","Multiply speed by the flight time from step 2.","10*1500=15000 m=15 km.","Step 1: Speed=10 m/s. Step 2: Time=1500 s. Step 3: Distance=15,000 m=15 km.","Chained"]]
+];
+
+;
+window.QB["Developer"] = [
+["In programming, what is a variable best described as?","A named storage location for data that can change","A printed page","A network cable","A permanent mathematical constant","Variables hold values that can be read and changed during execution.","Name + value storage.","Constants do not change; variables can.","Step 1: Programs store data. Step 2: A name refers to that storage. Step 3: Value may change, so it is a variable.","Foundations"],
+["Code repeats a print statement in a loop for i from 0 while i < 5. How many times does it print?","5 times","4 times","6 times","0 times","Count values 0,1,2,3,4: five iterations.","List the loop values.","i<5 includes 0 through4.","Step 1: Start i=0 prints. Step 2: Continue 1,2,3,4. Step 3: Stop at5, total5.","Application"],
+["A function add(a,b) returns a+b. What is add(2,3)?","5","23","6","Argument error only","Call the function with arguments 2 and3, then return their sum.","Substitute 2 and3.","2+3=5.","Step 1: a=2,b=3. Step 2: return a+b. Step 3: Result is5.","Application"],
+["A mobile app needs fresh weather data from a server. What is the normal client-server pattern?","App sends a request; server responds with data","Server sends data before any request ever","Both must be on the same computer","Client stores the weather permanently","Clients request resources; servers respond over a network/API.","Who initiates?","The app requests current weather.","Step 1: App needs data. Step 2: It sends a request. Step 3: Server responds with data.","Judgment"],
+[["Trace: x=2; x = x + 3. What is x?","5","23","6","2","Assignment updates x to old value plus3.","Start with x=2.","2+3=5.","Step 1: x initially2. Step 2: Add3. Step 3: x=5.","Chained"],
+ ["If x=5 and code prints BIG when x>4, otherwise SMALL, what prints?","BIG","SMALL","Nothing","Error","5 is greater than4, so the true branch runs.","Test the condition.","5>4 is true.","Step 1: x=5. Step 2: Check >4. Step 3:5>4 true, print BIG.","Chained"]],
+["A test expects total=10. Code returns total=9, and the log says all tests pass. What is the evidence problem?","The passing claim contradicts expected vs actual output","Numbers cannot be compared","Tests cannot fail","9 equals10 in code","Expected10 but actual9 is a failure; pass log contradicts evidence.","Compare expected and actual.","10 is not equal to9.","Step 1: Expected=10. Step 2: Actual=9. Step 3: Test should fail, so pass claim is inconsistent.","Evidence"],
+["A function averages a list. The list is empty. What must the design handle?","Division by zero / no average case","Faster loops","More variables","Printing in colour","Averages of empty lists are undefined; handle gracefully.","Check the edge input.","Division by length fails when length=0.","Step 1: Average=sum/count. Step 2: Empty count=0. Step 3: Handle this case explicitly.","Judgment"],
+["Searching one key in a huge unsorted list with an inner loop is very slow. What lateral redesign helps?","Build a hash map/index for direct lookup","Add more print statements","Rename variables","Increase screen size","Use a data structure with fast lookup instead of repeated scanning.","Change lookup from scan to index.","Hash map gives average O(1) lookup.","Step 1: Bottleneck is repeated search. Step 2: Index data by key. Step 2: Lookup becomes direct.","Lateral"],
+["A cache stores product prices for 60 seconds. A price changes on the server. What trade-off must be accepted?","Faster reads but possibly stale price for up to60s","No trade-off exists","Server must stop","Clients lose all data","Caching improves speed/load but risks stale data within TTL.","Speed versus freshness.","TTL bounds staleness.","Step 1: Cache serves old price quickly. Step 2: Server price changed. Step 3: Until expiry, clients may see stale data.","Judgment"],
+[["Trace a loop: total=0; for each value in [3,1,4], total=total+value. What is total?","8","7","3","12","Add 3 then1 then4 cumulatively.","Accumulate step by step.","0+3=3, +1=4, +4=8.","Step 1: After3 total3. Step 2: After1 total4. Step 3: After4 total8.","Chained"],
+ ["In [3,1,4], how many values are greater than2?","2","1","3","0","Count values satisfying >2: 3 and4.","Scan and count.","Only 3 and4 qualify.","Step 1:3>2 yes. Step 2:1>2 no. Step 3:4>2 yes; count2.","Chained"],
+ ["If a check passes when count>2 is at least2, what is the status?","PASS","FAIL","ERROR","SKIP","Count is2, and 2>=2 is true.","Apply threshold.","Requirement met.","Step 1: Count=2. Step 2: Threshold is at least2. Step 3: Status=PASS.","Chained"]]
+];
+
+window.QB["Debugger"] = [
+["What is the first step in disciplined debugging?","Reproduce the bug reliably","Rewrite all code","Change ten things at once","Blame the newest developer","You must reproduce and observe the failure before isolating cause.","Can you trigger it on demand?","Reliable reproduction gives evidence.","Step 1: Find inputs/steps that fail. Step 2: Confirm every time. Step 3: Then isolate cause.","Foundations"],
+["In many stack traces, which frame is usually most useful first?","The top/latest frame where the error occurred","The last line of the file","A random comment","The first logo printed","The top frame shows where the exception/deepest call occurred.","Read from the top of the trace.","It points to the failure site.","Step 1: Trace lists calls. Step 2: Top is innermost. Step 3: Inspect that code and values first.","Application"],
+["What is a minimal reproducing case?","The smallest input/steps that still trigger the bug","A huge production dump","A guess","All tests at once","Minimizing removes noise and isolates the trigger.","Strip away irrelevant steps.","Smaller case makes cause clearer.","Step 1: Start failing case. Step 2: Remove steps while bug remains. Step 3: Smallest case is the minimal repro.","Judgment"],
+["A bug occurs only for one of 1024 records. Efficient strategy?","Binary search the data/code path to isolate the failing subset","Try every record randomly forever","Delete half the database","Ignore rare bugs","Divide and conquer narrows the search space using tests.","Halve the search space repeatedly.","Each test tells which half contains failure.","Step 1: Split candidates. Step 2: Test a half. Step 3: Keep the failing half and repeat.","Application"],
+[["Two threads both read counter=0, both add1, both write back. No lock. What final value is expected from this race schedule?","1 (lost update)","2 always","0 always","Error always","Both computed 0+1=1 and both wrote1, losing one increment.","Follow the interleaving.","Second write overwrites first with same1.","Step 1: Both read0. Step 2: Both compute1. Step 3: Both write1; one update is lost.","Chained"],
+ ["What fix prevents this lost update?","Synchronize/atomic increment","Print more logs","Rename counter","Run threads slower and hope","Atomic/synchronized increment makes read-modify-write indivisible.","Make the operation atomic.","Lock or atomic prevents interleaving inside update.","Step 1: Race occurs between read and write. Step 2: Mutual exclusion/atomic removes gap. Step 3: Final becomes2.","Chained"]],
+["Logs show request END at 10:00:05 but START at 10:00:10 for the same request. What is the contradiction?","End time is before start time","Clocks exist","Requests can be fast","10:00:05 is morning","A request cannot end before it starts; timestamps/IDs are inconsistent.","Compare order.","End precedes start by5 seconds.","Step 1: Start=10:00:10. Step 2: End=10:00:05. Step 3: End<Start contradicts causality/record integrity.","Evidence"],
+["A loop processes indexes 0 to n-1 but accesses a[n] on the final iteration. What bug type is this?","Off-by-one / out-of-bounds access","Race condition","Memory leak","Syntax indentation only","Valid indexes end at n-1; accessing n is one past the end.","Check last index.","Loop condition should be i<n for body, not <=n.","Step 1: Last valid index=n-1. Step 2: Code reaches n. Step 3: Out-of-bounds/off-by-one.","Evidence"],
+["Heap memory grows steadily for days and never falls after requests finish. What is likely?","A memory leak retaining objects","Healthy caching only","A faster CPU","Too much logging","Retained unreachable-in-practice objects accumulate: memory leak.","Look for growth without release.","Objects remain referenced.","Step 1: Memory grows monotonically. Step 2: Requests end but memory stays. Step 3: Suggests leak/reference retention.","Evidence"],
+["Tests pass locally but fail in CI with same code. What lateral first check is smartest?","Compare environment/data/timezone/versions between local and CI","Rewrite the feature","Assume CI is haunted","Delete tests","Environment differences are common causes when code is identical.","Compare contexts.","Data, TZ, versions, env vars may differ.","Step 1: Code same, outcome differs. Step 2: Context must differ. Step 3: Diff environments first.","Lateral"],
+[["After a deploy, users report login crashes. Logs show a null user at the session step in every crash. What is the first evidence-based isolation?","New session data is null for those users","Users forgot passwords","Network cable colour","Login button is blue","Crashes correlate with null session after deploy.","Follow the stack/log evidence.","Session step is the failure point.","Step 1: Symptom login crash. Step 2: Logs pinpoint null session. Step 3: Investigate why session is null for affected users.","Chained"],
+ ["What is the minimal test that proves the fix?","Reproduce with a user missing session data, then verify no crash after fix","Click login once","Check colour","Restart server randomly","A regression test uses the minimal failing input.","Encode the repro as a test.","Pass after fix proves cause addressed.","Step 1: Create null-session case. Step 2: Confirm crash before. Step 3: After fix, same case passes.","Chained"],
+ ["What is the best root-cause fix rather than hiding the error?","Validate/create session correctly and handle missing session explicitly","Catch all exceptions silently","Remove logging","Tell users to retry forever","Fix the cause and handle the valid missing-session state.","Cause versus symptom.","Silencing hides data bugs.","Step 1: Cause is missing session. Step 2: Ensure creation/validation. Step 3: Handle absence explicitly with a test.","Chained"]]
+];
+
+window.QB["DSA"] = [
+["An algorithm always does the same fixed number of operations regardless of input size. Its big-O is...","O(1)","O(n)","O(n^2)","O(log n)","Constant-time operations do not grow with n.","Growth with input is the question.","Fixed work is O(1).","Step 1: n changes. Step 2: Work stays same. Step 3: Growth is constant O(1).","Foundations"],
+["Binary search requires the array to be...","Sorted","Unsorted","All zeros","A string only","Binary search halves a sorted range by comparing midpoints.","Precondition matters.","Unsorted order breaks midpoint logic.","Step 1: Binary search discards halves. Step 2: Discarding is safe only if ordered. Step 3: Array must be sorted.","Application"],
+["What must every recursive function have to terminate?","A base case","An infinite loop","No parameters","A global variable only","Base case stops recursion for smallest inputs.","Base case ends calls.","Without it, calls recurse forever/stack overflow.","Step 1: Recursion calls itself. Step 2: Smaller inputs reach base. Step 3: Base returns, unwinding calls.","Foundations"],
+["A hash map stores keys. Average lookup time for a good hash is...","O(1)","O(n)","O(n^2)","O(n log n)","Hashing maps key directly to bucket, average constant lookup.","Direct bucket access.","Collisions can worsen worst case, but average is O(1).","Step 1: Hash key to bucket. Step 2: Check small bucket. Step 3: Average is O(1).","Application"],
+[["Sorted array [1,3,5,7,9], target7. First midpoint is index2 value5. Where do you search next?","Right half [7,9]","Left half [1,3]","Stop, not found","Whole array again","Target7>5, so discard left half including midpoint.","Compare target with midpoint.","7>5, search greater side.","Step 1: Mid=5. Step 2: 7>5. Step 3: Search right half.","Chained"],
+ ["Next midpoint in [7,9] is7. What happens?","Found at this comparison","Search left forever","Restart","Declare missing","Midpoint equals target, search succeeds.","Check equality.","7 equals target.","Step 1: New mid=7. Step 2: Equals target. Step 3: Found in 2 comparisons.","Chained"]],
+["Someone claims bubble sort is O(n) in all cases because one pass can be O(n). What is the flaw?","Worst/average bubble sort is O(n^2); best case with early exit can be O(n)","Bubble sort is O(1)","Sorting never takes time","Complexity cannot be measured","One lucky pass is best case, not general growth.","Distinguish best from average/worst.","Nested passes lead to quadratic comparisons.","Step 1: Claim says all cases O(n). Step 2: Random/reverse inputs need many passes. Step 3: Claim overgeneralizes best case.","Evidence"],
+["When is dynamic programming most appropriate?","Overlapping subproblems with optimal substructure","One-time trivial tasks only","Unsorted random noise","No repeated work","DP caches overlapping subproblems to avoid exponential recomputation.","Reuse results.","Memoization/tabulation stores answers.","Step 1: Identify subproblems. Step 2: They repeat. Step 3: Cache them with DP.","Judgment"],
+["Coins [1,3,4], amount6. Greedy taking largest first gives 4+1+1 (3 coins), but optimal is 3+3 (2). What does this prove?","Greedy is not always optimal","Greedy is always optimal","DP is unnecessary","Coin problem has no answer","Counterexample disproves universal greedy optimality.","Compare greedy with optimum.","2 coins beat greedy 3 coins.","Step 1: Greedy result=3 coins. Step 2: 3+3 uses2. Step 3: Greedy fails here.","Evidence"],
+["For a sorted array, finding two numbers that sum to target. What lateral technique is efficient?","Two pointers from both ends","Try all pairs always","Reverse array repeatedly","Sort again each time","Move pointers based on sum comparison in O(n).","Use order instead of brute force.","Sum too small/big tells pointer move.","Step 1: Start low/high. Step 2: Adjust by sum. Step 3: O(n) scan finds pair if exists.","Lateral"],
+[["Graph edges: A-B, A-C, B-D, C-D. What is shortest distance from A to D?","2 edges","1 edge","4 edges","No path","A->B->D or A->C->D is2 edges.","Breadth-first layers.","No direct A-D edge.","Step 1: Layer0=A. Step 2: Layer1=B,C. Step 3: D appears layer2, distance2.","Chained"],
+ ["Which is a shortest path from A to D?","A-B-D","A-B-A-D","A-C-B-D","D-B-A","A-B-D uses2 edges and reaches D.","Count edges along path.","A-C-B-D is3 edges.","Step 1: A-B is1. Step 2: B-D is another1. Step 3: Total2, shortest.","Chained"],
+ ["If edge B-D is removed, what is the new shortest distance?","2 via C","Impossible","1","4 via a loop","A-C-D remains2 edges.","Recompute without B-D.","C path unaffected.","Step 1: B-D gone. Step 2: Use A-C-D. Step 3: Distance still2.","Chained"]]
+];
+
+window.QB["Architect"] = [
+["What does scalability mainly mean in system design?","Ability to handle growing load by adding resources","Ability to change colours","Ability to run without electricity","Ability to ignore users","Scalable systems maintain performance as load grows, often by adding capacity.","Growth handling is key.","Horizontal scaling adds instances.","Step 1: Load increases. Step 2: Add resources. Step 3: Performance is maintained: scalable.","Foundations"],
+["A small startup with one team choosing between monolith and microservices. Best initial judgment?","Often start monolith for simplicity, split later if needed","Always start with 50 microservices","Never use modular design","Use servers only","Early simplicity speeds delivery; modular monolith can evolve.","Complexity must match need.","Premature distribution adds overhead.","Step 1: Team/product small. Step 2: Microservice costs are high. Step 3: Modular monolith first is usually wiser.","Judgment"],
+["Where should a cache usually sit to speed repeated database reads?","Between application and database","Inside the user's shoe","Only on the printer","Behind the firewall only","A cache layer serves frequent reads without hitting DB every time.","Put cache close to repeated requests.","App checks cache before DB.","Step 1: Repeated reads are expensive. Step 2: Cache stores hot data. Step 3: App reads cache first.","Application"],
+["Why use a message queue between services?","To decouple producers/consumers and absorb bursts","To delete data","To make writes synchronous always","To replace all databases","Queues smooth bursts and allow async processing.","Buffer between systems.","Producer can enqueue and continue.","Step 1: Traffic bursts. Step 2: Queue buffers jobs. Step 3: Consumers process steadily.","Application"],
+[["An API path takes network20ms+service50ms+database80ms. Total latency?","150 ms","50 ms","80 ms","20 ms","Serial latencies add.","Add each stage.","20+50+80=150.","Step 1: Network20. Step 2: Service50. Step 3: DB80; total150ms.","Chained"],
+ ["If latency budget is200ms, how much slack remains?","50 ms","150 ms","20 ms","80 ms","Slack=budget-actual.","Subtract the actual latency from the budget.","200-150=50.","Step 1: Budget200. Step 2: Actual150. Step 3: Slack50ms.","Chained"]],
+["A dashboard says average latency is fine, but p95 latency is terrible. A claim says users are unaffected. What is wrong?","Averages hide tail latency; many users experience p95 waits","Averages are always wrong","p95 means 95 seconds","Users only see averages","Tail percentiles reveal slow experiences hidden by mean.","Inspect distribution tail.","p95 is the slowexperience threshold.","Step 1: Average looks okay. Step 2: p95 high. Step 3: At least 5% have very slow requests, so claim is false.","Evidence"],
+["Adding redundancy in another availability zone mainly improves...","Availability/resilience if one zone fails","Colour of servers","Zero cost","Slower networks always","Redundancy tolerates zone failures.","Failure isolation.","Traffic can fail over.","Step 1: One zone can fail. Step 2: Duplicate capacity elsewhere. Step 3: Service remains available, at extra cost.","Judgment"],
+["When changing a public API, what protects existing clients?","Backward-compatible versioning / additive changes","Breaking every field immediately","Deleting old API without notice","Changing meanings silently","Compatibility prevents client breakage.","Do not break contracts.","Add fields/version endpoints.","Step 1: Clients depend on contract. Step 2: Breaking changes break them. Step 3: Version/add compatibly.","Judgment"],
+["Migrating a monolith gradually by routing new features to a new service is called...","Strangler fig pattern","Big bang rewrite","Proof by assertion","Silent deletion","Incrementally replace parts around the legacy system.","Gradual replacement.","Old and new coexist during migration.","Step 1: Legacy remains. Step 2: New capability goes outside. Step 3: Traffic shifts gradually: strangler fig.","Lateral"],
+[["Peak load is1000 requests/s. One instance handles200 requests/s. How many instances are needed for capacity?","5","1000","200","2","Instances=1000/200=5.","Divide load by per-instance capacity.","1000/200=5.","Step 1: Load1000. Step 2: Capacity200 each. Step 3: Need5 instances.","Chained"],
+ ["For resilience, you add 1 spare instance. How many total?","6","5","4","1001","Capacity5 + spare1=6.","Add redundancy.","5+1=6.","Step 1: Required5. Step 2: Spare1. Step 3: Total6.","Chained"],
+ ["Those 6 are split evenly across 2 zones. How many per zone?","3 per zone","6 per zone","2 per zone","1 per zone","6/2=3 per zone.","Divide evenly.","3+3=6.","Step 1: Total6. Step 2: Zones2. Step 3: 3 per zone.","Chained"]]
+];
+
+window.QB["CExpert"] = [
+["What does a declaration int x; do?","Reserves storage for an int object named x","Prints x","Sets x to zero automatically in all cases","Creates a file","Declaration introduces object x; automatic storage is not guaranteed zero-initialized.","Declaration versus initialization.","int x; is uninitialized for automatic local x.","Step 1: int declares type/name. Step 2: Storage reserved. Step 3: Value is indeterminate unless initialized.","Foundations"],
+["Given int x=42; int *p=&x; What is *p?","42","Address of x","A pointer to p","Syntax error","*p dereferences pointer to value at x.","Follow the pointer.","p points to x, *p is x's value.","Step 1: p stores address of x. Step 2: *p reads that location. Step 3: Value is42.","Application"],
+["For int a[]={10,20,30}; what is a[2]?","30","20","10","40","Array indexes start at0, so a[2] is third element.","Count from zero.","a[0]=10,a[1]=20,a[2]=30.","Step 1: Index0=10. Step 2: Index1=20. Step 3: Index2=30.","Application"],
+["What character terminates a C string?","Null character '\\0'","Space","Newline always","Dollar sign","C strings are char arrays ending with '\\0'.","String end marker.","Functions like strlen stop at '\\0'.","Step 1: String is chars plus terminator. Step 2: Terminator is null. Step 3: '\\0' ends it.","Foundations"],
+[["Trace: int x=5; int *p=&x; *p=9; What is x now?","9","5","Address","Undefined always","p points to x, so *p=9 writes through pointer to x.","Follow aliasing.","p and x refer to same object.","Step 1: p=&x. Step 2: *p assignment writes x. Step 3: x=9.","Chained"],
+ ["Now p=&y where y=7. What is *p?","7","9","Address of y as integer","0","Reassigning p makes it point to y; dereference gives y.","Track current target.","*p follows latest assignment.","Step 1: p now points to y. Step 2: y=7. Step 3: *p=7.","Chained"]],
+["A program prints a freed pointer's old value and claims it is guaranteed. What is wrong?","Using a dangling pointer is undefined behavior; value is not guaranteed","Free always zeroes memory visibly","Pointers cannot be freed","Old values always survive","After free, pointer is dangling; access is UB.","Lifetime ended at free.","Compiler/memory may reuse storage.","Step 1: free ends lifetime. Step 2: p dangles. Step 3: Dereferencing is undefined, not guaranteed.","Evidence"],
+["Two pointers p and q point to same int. *p=5; What is *q before any other change?","5","Undefined always","0","Address of p","Aliases refer to same object, so change via p visible via q.","Same object, same value.","p and q alias.","Step 1: Both point to same int. Step 2: *p writes5. Step 3: *q reads5.","Application"],
+["Reading an uninitialized local variable in C gives...","An indeterminate value; relying on it is unsafe/undefined in many cases","Always zero","Always the previous function result","A compile-time constant","Automatic variables are not zero-initialized; reading indeterminate value is dangerous.","Initialization matters.","Static objects are zero-initialized, locals are not.","Step 1: Local x has no initializer. Step 2: Storage has indeterminate bits. Step 3: Do not rely on reading it.","Judgment"],
+["An array length is stored but a loop uses i<=len. What lateral fix is best?","Loop while i<len and test boundary","Increase array size blindly","Ignore last element","Print index","Use correct half-open bound i<len.","Bound reflects valid indexes0..len-1.","Valid indexes stop at len-1, so the loop must stop at len.","Step 1: Valid max=len-1. Step 2: Condition must stop before len. Step 3: i<len fixes it.","Lateral"],
+[["char s[]=\"hi\"; How many chars are stored including terminator?","3","2","4","1","h,i plus '\\0' =3 storage units.","Count terminator.","String content length2, storage3.","Step 1: h and i =2. Step 2: Add '\\0'. Step 3: Total3.","Chained"],
+ ["What is strlen(s)?","2","3","0","4","strlen counts characters before null terminator.","Terminator not counted.","hi has length2.","Step 1: s=hi. Step 2: Stop at null. Step 3: strlen=2.","Chained"],
+ ["If another char buffer has size2 and strcpy copies s into it, what happens?","Buffer overflow: needs 3 bytes including null","Safe copy","Length becomes0","Compiler renames buffer","strcpy copies terminator too, overflowing size-2 buffer.","Count needed bytes.","Need3 >2, overflow/UB.","Step 1: Source needs3 bytes. Step 2: Destination size2. Step 3: Overflow occurs.","Chained"]]
+];
+
+window.QB["JavaExpert"] = [
+["What does Java source code compile to?","Bytecode for the JVM","Native machine code directly only","HTML","Assembly for one CPU only","javac produces bytecode executed by JVM/JIT.","Portable bytecode is key.","Write once, run anywhere idea.","Step 1: Java source compiled. Step 2: Output is bytecode. Step 3: JVM executes/JIT compiles it.","Foundations"],
+["Encapsulation in OOP means...","Hiding internal state and exposing controlled operations","Making all fields public","Inheriting everything","Deleting constructors","Private state with public methods protects invariants.","Control access to internals.","Getters/setters/methods mediate.","Step 1: Fields private. Step 2: Methods control changes. Step 3: Invariants protected.","Foundations"],
+["When should ArrayList be preferred over a plain array?","When size changes dynamically","Never","Only for images","Only at compile time","ArrayList resizes and provides collection operations.","Dynamic size need.","Arrays have fixed length.","Step 1: Need unknown/growing count. Step 2: ArrayList grows. Step 3: Choose ArrayList.","Judgment"],
+["What is different about a checked exception in Java?","Compiler requires handling or declaring it","It can never occur","It is only a warning","It converts to null","Checked exceptions must be caught or declared throws.","Compile-time obligation.","IOException is checked.","Step 1: Method may throw checked. Step 2: Caller must handle/declare. Step 3: Compiler enforces.","Application"],
+[["Trace: int x=0; for(int i=1;i<=3;i++) x+=i; What is x?","6","3","9","1","Add1 then2 then3.","Accumulate loop values.","0+1+2+3=6.","Step 1: i1 x1. Step 2: i2 x3. Step 3: i3 x6.","Chained"],
+ ["A StringBuilder starts empty, appends 'a' then 'b'. What string results?","ab","ba","0","Error","Append adds in order.","Follow mutation order.","Empty ->a ->ab.","Step 1: Empty. Step 2: Append a. Step 3: Append b gives ab.","Chained"]],
+["A class overrides equals but not hashCode, then objects with equal values behave inconsistently in a HashMap. What contract is broken?","Equal objects must have equal hash codes","Lists must be sorted","Strings are immutable is false","JVM must be restarted","hashCode contract requires equal objects equal hashes.","Map relies on hash equality.","Different hashes put equals in different buckets.","Step 1: Equals says same. Step 2: Hashes differ. Step 3: Map lookups miss; contract violated.","Evidence"],
+["Given Integer a=127, b=127; a==b is...","true (cached range -128..127 typically)","Always false for objects","Compilation error","Random","Integer cache makes == true for 127 in typical JVMs.","Wrapper cache edge case.","But 128 may be false; use equals.","Step 1: 127 in cache. Step 2: Same cached object. Step 3: == true. Note equals is safer.","Judgment"],
+["Why is a stream pipeline with map/filter lazy until a terminal operation?","To avoid unnecessary work and fuse operations","To delete data","To run at compile time only","To sort automatically","Intermediate operations are lazy; terminal triggers traversal.","Lazy design.","No elements flow until terminal.","Step 1: Build pipeline. Step 2: Nothing executes yet. Step 3: Terminal operation runs it.","Application"],
+["Instead of returning null for a missing lookup, what modern Java approach communicates absence clearly?","Return Optional<T>","Throw NullPointerException deliberately","Return empty string always","Hide the method","Optional makes absence explicit in API.","Explicit absence.","Callers must address empty case.","Step 1: Lookup may be empty. Step 2: Null is error-prone. Step 3: Optional<T> models it.","Lateral"],
+[["Two threads each increment a shared int 1000 times with synchronized increments. Final value?","2000","1000","Random but near2000","0","Synchronization prevents lost updates; total increments2000.","Atomicity under lock.","Each increment is protected.","Step 1: Thread A adds1000. Step 2: Thread B adds1000. Step 3: Total2000.","Chained"],
+ ["If the field is volatile but increments are not synchronized, is the total guaranteed?","No; volatile ensures visibility, not atomic increment","Yes, volatile makes ++ atomic","Yes always","Volatile deletes races","++ is read-modify-write; volatile does not make it atomic.","Visibility differs from atomicity.","Lost updates still possible.","Step 1: Volatile publishes writes. Step 2: Increment has gaps. Step 3: Not guaranteed.","Chained"],
+ ["Two threads lock A then B versus B then A. What risk arises?","Deadlock from circular wait","Faster execution","No risk","Memory leak only","Opposite lock ordering can deadlock.","Circular wait condition.","Each holds one, waits for other.","Step 1: T1 holds A waits B. Step 2: T2 holds B waits A. Step 3: Circular wait = deadlock risk.","Chained"]]
+];
+
+;
+window.QB["PythonExpert"] = [
+["What is len('hi') in Python?","2","3","1","Error","len counts characters in the string h,i.","Count characters.","String length is2.","Step 1: String has h and i. Step 2: Count=2. Step 3: len=2.","Foundations"],
+["For xs=[10,20,30], what is xs[-1]?","30","10","20","Error","Negative indexes count from the end; -1 is last.","-1 means last element.","Last value is30.","Step 1: xs[-1] references end. Step 2: Last element is30. Step 3: Result30.","Application"],
+["What does a list comprehension [x*x for x in range(3)] produce?"," [0, 1, 4]"," [0, 1, 2]"," [1, 4, 9]","Error","range(3) gives0,1,2; square each.","Apply formula to each.","0,1,4.","Step 1: x=0 ->0. Step 2: x=1->1. Step 3: x=2->4.","Application"],
+["Why is def f(items=[]): items.append(1) dangerous?","Mutable default list is shared across calls","Lists cannot be appended","Defaults are illegal","Strings are mutable","Default list object created once and reused, accumulating values.","Default evaluated once.","Later calls share same list.","Step 1: Default [] created at function definition. Step 2: Append mutates it. Step 3: Next call sees old items; use None.","Judgment"],
+[["Trace: xs=[1,2,3]; xs.append(4). What is len(xs)?","4","3","5","1","append adds one element to a 3-element list.","Count after append.","3+1=4.","Step 1: Initial len3. Step 2: Append4. Step 3: Len4.","Chained"],
+ ["What is xs[-1] after that append?","4","3","1","Error","Last element is the appended4.","Negative index -1 is last.","xs[-1]=4.","Step 1: List is [1,2,3,4]. Step 2: Last element is4. Step 3: Result4.","Chained"]],
+["A beginner writes a=1000; b=1000; print(a is b) and expects True because values are equal. What is the flaw?","is checks identity, == checks equality; equal big ints may be different objects","Python forbids integers","1000 cannot be stored","print cannot compare","Use == for value equality; is is identity.","Equality versus identity.","Two objects can have equal value but different identity.","Step 1: Values equal. Step 2: Objects may differ. Step 3: is can be False; use ==.","Evidence"],
+["Why use a generator expression instead of a list for a huge stream?","It yields items lazily without storing all in memory","It deletes items","It sorts automatically","Generators are always faster in every way","Generators produce on demand, saving memory.","Lazy production.","Loop/Take what you need.","Step 1: Huge data from iterator. Step 2: Generator yields one by one. Step 3: Memory stays small.","Judgment"],
+["A file must always close even if reading raises an exception. Idiomatic Python is...","Use a with statement","Ignore exceptions","Open many times","Store file name only","with ensures __exit__ closes resources.","Context manager guarantees cleanup.","Read/write inside with block.","Step 1: Open in with. Step 2: Exception may occur. Step 3: Exit closes file automatically.","Application"],
+["Checking membership in a huge list repeatedly is slow. Lateral Python improvement?","Convert/search using a set for average O(1) membership","Print the list","Sort by colour","Use nested loops more","Sets provide fast average membership for hashable items.","Change structure for lookup.","Build set once, query many times.","Step 1: Repeated list scans are O(n). Step 2: Set lookup average O(1). Step 3: Use set for membership.","Lateral"],
+[["Trace: xs=[1,2,3,4]. What is sum(x for x in xs if x%2==0)?","6","10","4","0","Even values are2 and4; sum=6.","Filter evens first.","2+4=6.","Step 1: Filter evens 2,4. Step 2: Sum them. Step 3: Result6.","Chained"],
+ ["After that, len([x for x in xs if x%2==0]) is...","2","4","1","0","Two evens in list.","Count filtered items.","2 and4 count2.","Step 1: Evens are2,4. Step 2: Count them. Step 3: Length2.","Chained"],
+ ["If you store counts={'a':0}; counts['a']+=1 twice, what is counts['a']?","2","1","Error","None","Each +=1 increments from0 to1 to2.","Accumulate increments.","0+1+1=2.","Step 1: Start0. Step 2: First increment1. Step 3: Second increment2.","Chained"]]
+];
+
+window.QB["CppExpert"] = [
+["What is a reference in C++ best described as?","An alias bound to an existing object","A raw address integer","A copy of the object","A null pointer","Reference is another name for an object and must bind at initialization.","Alias, not copy.","int& r=x; r refers to x.","Step 1: Reference binds to object. Step 2: No reseating. Step 3: Naming the object through alias.","Foundations"],
+["What is RAII?","Resource acquired in constructor and released in destructor","Random access indexing","Reading input immediately","Inline assembly","RAII ties resource lifetime to object lifetime.","Acquire in ctor, release in dtor.","Vector/stack objects clean up automatically.","Step 1: Constructor acquires. Step 2: Scope ends. Step 3: Destructor releases.","Foundations"],
+["Which STL associative container maps unique sorted keys?","std::map","std::vector","std::string","std::deque","map stores ordered key-value pairs; vector is sequence.","Map versus sequence.","Set/map are ordered trees.","Step 1: Need key lookup. Step 2: Unique sorted keys. Step 3: std::map fits.","Application"],
+["std::move on a string mainly...","Transfers ownership/resources and enables move instead of copy","Prints the string","Deletes the type","Makes it constant","Move steals buffer leaving source in valid unspecified state.","Move transfers resources.","Avoids costly copy for temporaries.","Step 1: Source is rvalue. Step 2: Move constructor steals buffer. Step 3: Destination owns data.","Application"],
+[["Trace: int x=1; int& r=x; r=5; What is x?","5","1","Address","Undefined","r aliases x, assigning r assigns x.","Alias writes same object.","5 stored in x.","Step 1: r binds x. Step 2: r=5 writes x. Step 3: x=5.","Chained"],
+ ["Then int* p=&x; *p=7; What is x?","7","5","1","Address","p points to x; dereference writes x.","Follow pointer.","*p assignment changes x.","Step 1: p=&x. Step 2: *p=7 writes x. Step 3: x=7.","Chained"]],
+["A function returns a reference to a local variable. Why is that wrong?","Dangling reference: local dies at return","References cannot be returned","It becomes a pointer safely","C++ copies it automatically","Local lifetime ends; returned reference dangles.","Lifetime ends at scope exit.","Caller uses dead storage: UB.","Step 1: Local created. Step 2: Function returns reference. Step 3: Local destroyed, reference dangles.","Evidence"],
+["Signed integer overflow in C++ can...","Cause undefined behavior","Always wrap around predictably","Become unsigned automatically","Be relied on for security","Signed overflow is UB; compiler may optimize assuming it never happens.","Do not exploit wrap.","Unsigned wraps defined; signed does not.","Step 1: Overflow signed value. Step 2: Standard says UB. Step 3: Avoid/rely on checks.","Evidence"],
+["Why can push_back invalidate vector iterators/references?","Reallocation may move storage to new memory","Vector sorts itself","Iterators become integers","Push_back deletes elements","Growth may reallocate; old pointers/iterators dangle.","Storage can move on growth.","Reserve or reacquire after push.","Step 1: Vector grows. Step 2: May allocate new buffer. Step 3: Old iterators invalid.","Judgment"],
+["To process a sequence without copying and with bounds?","Pass std::span (C++20) by value/view","Copy vector every call","Use raw pointer plus length manually","Disable checks","span is a view over contiguous data with size knowledge.","View avoids copy.","span knows extent.","Step 1: Need read/write elements. Step 2: Copy unnecessary. Step 3: span views original storage.","Lateral"],
+[["std::unique_ptr<int> p owns an int. At scope exit, what happens?","Owned int is deleted automatically","Memory leaks always","Pointer becomes dangling to same int","Program crashes always","unique_ptr destructor deletes owned object.","RAII ownership.","Scope exit destroys p and pointee.","Step 1: p owns object. Step 2: Scope ends. Step 3: Destructor deletes it.","Chained"],
+ ["A std::string a initially contains hello. After std::string b = std::move(a), what is guaranteed about b?","b contains hello; a is valid but unspecified","Both contain hello guaranteed","a contains hello guaranteed","b empty","Move transfers buffer to b; a unspecified but valid.","Move source state not guaranteed content.","Do not rely on a's old string.","Step 1: Move a to b. Step 2: b gets hello. Step 3: a valid unspecified.","Chained"],
+ ["After move, what safe action for a is to reuse it as a string?","Assign a new value before reading/using its content","Read old hello guaranteed","Dereference buffer","Assume null","Assigning a new value gives it a known state.","Give moved-from object new valid value.","Then use assigned content.","Step 1: a moved-from. Step 2: Assign new string. Step 3: Now content known.","Chained"]]
+];
+
+window.QB["JSExpert"] = [
+["What does document.querySelector('.card') do?","Returns the first element matching the CSS selector","Deletes cards","Creates a server","Changes CSS files","querySelector gets first matching DOM element.","First match principle.","querySelectorAll returns all.","Step 1: Selector. Step 2: Search DOM. Step 3: Return first match.","Foundations"],
+["What does button.addEventListener('click', fn) do?","Runs fn when button is clicked","Submits immediately","Stops all events","Creates a button","Event listener registers callback for click events.","Register callback.","Browser calls fn on click.","Step 1: Attach listener. Step 2: Wait. Step 3: Click triggers fn.","Application"],
+["What is a closure in JavaScript?","A function remembering variables from its lexical scope","A closed file","A locked database","A CSS rule","Closures capture environment variables even after outer function returns.","Function remembers scope.","Counter factory example.","Step 1: Outer function creates inner. Step 2: Inner references outer var. Step 3: Var survives in closure.","Foundations"],
+["What does fetch(url) return?","A Promise","An HTML string immediately","A DOM element","A number","fetch is async and returns a Promise for Response.","Async network model.","Use await/.then.","Step 1: Request starts async. Step 2: Promise created. Step 3: Resolves with Response.","Application"],
+[["Trace: const a=[1,2]; a.push(3); What is a.length?","3","2","1","Error","push adds 3 to a 2-element array.","Count elements after push.","Length becomes3.","Step 1: Start len2. Step 2: Push3. Step 3: Len3.","Chained"],
+ ["What is a[0]+a[2] after that push?","4","3","5","12","a[0]=1 and a[2]=3.","Get indexed elements.","1+3=4.","Step 1: a[0]=1. Step 2: a[2]=3. Step 3: Sum=4.","Chained"]],
+["A log claims '0' == false is false because types differ. What actually happens with loose equality?","It is true due to coercion; use === to avoid surprises","Loose equality never coerces","Strings cannot equal booleans","=== is looser","== coerces: '0'->0 and false->0, so true. Strict === avoids.","Loose versus strict.","Prefer === for predictability.","Step 1: Convert operands. Step 2: Both become0. Step 3: == true, claim false.","Evidence"],
+["Accessing a let variable before its declaration in same scope causes...","ReferenceError due to temporal dead zone","It returns undefined safely","It becomes hoisted value","No error","let/const are in TDZ until declaration executes.","TDZ rule.","var hoists (undefined), let does not.","Step 1: Declaration later. Step 2: Access earlier. Step 3: ReferenceError.","Evidence"],
+["For an accessible clickable control, which is best?","A real <button> element","A <div> with click and no keyboard support","A span with title only","An image with alt text only","Native button gives keyboard/focus semantics for free.","Semantics matter.","Div needs extra ARIA/key handling.","Step 1: Need activation. Step 2: Button supports focus/Enter/Space. Step 3: Use button.","Judgment"],
+["Many dynamically added buttons each need a handler. Lateral efficient pattern?","Event delegation on parent","Reload page per click","Attach after every render only","Use inline onclick everywhere","Delegate events bubbling to parent.","One listener handles children.","Check target to act.","Step 1: Events bubble. Step 2: Parent listens. Step 3: Handle matching target.","Lateral"],
+[["Order: console.log('A'); Promise.resolve().then(()=>console.log('B')); console.log('C'); What prints?","A, C, B","A, B, C","B, A, C","C, B, A","Synchronous code runs before microtask callbacks.","Sync first, microtasks after.","A and C sync, then B.","Step 1: Log A sync. Step 2: Promise callback queued. Step 3: Log C, then callback B.","Chained"],
+ ["If code awaits fetch and then logs data, when does log run?","After the Promise resolves with response data","Immediately before network finishes","At parse time always","Never","await suspends until Promise settles.","Async/await sequence.","Continuation after resolution.","Step 1: fetch starts. Step 2: await pauses. Step 3: Resume after data arrives.","Chained"],
+ ["To display user text safely without interpreting HTML tags, use...","textContent","innerHTML with raw user HTML","document.write(userHtml)","eval(userText)","textContent treats text as text, not markup.","Avoid HTML injection.","innerHTML parses tags/scripts risk.","Step 1: User text untrusted. Step 2: innerHTML parses it. Step 3: textContent inserts safely as text.","Chained"]]
+];
+
+window.QB["SQLExpert"] = [
+["Which clause filters rows before grouping?","WHERE","HAVING","ORDER BY","LIMIT","WHERE filters individual rows before GROUP BY.","Pre-group filter: WHERE.","HAVING filters groups after aggregation.","Step 1: Rows are read. Step 2: WHERE removes rows. Step 3: Grouping happens after.","Foundations"],
+["What does an INNER JOIN return?","Only matching rows from both tables","All rows from both tables","Only left table rows","A sorted list only","Inner join returns combinations where keys match.","Intersection of matches.","Unmatched rows excluded.","Step 1: Compare join keys. Step 2: Keep matches. Step 3: Output matched combinations.","Foundations"],
+["HAVING is used for...","Filtering groups after aggregation","Ordering output","Selecting columns","Limiting rows before joins","HAVING applies to grouped results/aggregates.","After GROUP BY: HAVING.","WHERE is before grouping.","Step 1: GROUP BY forms groups. Step 2: Aggregates computed. Step 3: HAVING filters groups.","Application"],
+["ORDER BY price DESC LIMIT 3 returns...","The 3 highest-price rows first","The 3 lowest-price rows","Random rows","First 3 inserted always","DESC is descending; LIMIT3 takes top3.","Descending order + limit.","Highest prices first.","Step 1: Sort descending. Step 2: Take first3. Step 3: Those are highest.","Application"],
+[["Table orders has customer and amount. GROUP BY customer SUM(amount) gives...","Total amount per customer","Grand total only","Each order row unchanged","Average always","Grouping sums within each customer.","Aggregate per group.","One row per customer with sum.","Step 1: Group by customer. Step 2: Sum amounts in group. Step 3: Output one total per customer.","Chained"],
+ ["Adding HAVING SUM(amount) > 100 keeps...","Only customers whose total exceeds100","Only orders over100 individually","All customers","Smallest customers","HAVING filters aggregated totals.","Group filter after sum.","Customer totals >100 remain.","Step 1: Compute sums. Step 2: Compare >100. Step 3: Keep qualifying groups.","Chained"]],
+["COUNT(column) vs COUNT(*) distinction: if column has NULLs...","COUNT(column) ignores NULLs; COUNT(*) counts rows","Both identical always","COUNT(column) counts NULLs","COUNT(*) ignores rows","COUNT(expression) skips NULL values.","NULL handling differs.","COUNT(*) counts rows regardless.","Step 1: NULL values exist. Step 2: COUNT(col) skips them. Step 3: COUNT(*) counts all rows.","Evidence"],
+["Indexes mainly trade...","Faster reads/searches for extra storage and slower writes","No trade-off","Slower reads always","Automatic correctness","Indexes speed lookup but must be maintained on writes.","Read/write trade-off.","More indexes = more write overhead.","Step 1: Index enables fast search. Step 2: Writes update index. Step 3: Balance query benefit vs write cost.","Judgment"],
+["Updating a customer's city in many order rows causes which anomaly?","Update anomaly from redundant data","Locking anomaly","Join anomaly only","Index anomaly only","Repeated facts can become inconsistent when updated partially.","Redundancy risk.","Normalize customer city once.","Step 1: City stored many times. Step 2: Update some rows. Step 3: Inconsistent copies = update anomaly.","Judgment"],
+["To rank students within each class without a self-join mess, which SQL feature helps?","Window functions like ROW_NUMBER() OVER (PARTITION BY class)","ORDER BY only globally","LIMIT 1","DISTINCT only","Window functions compute per-partition ranks.","Partition + rank.","ROW_NUMBER orders within class.","Step 1: Partition by class. Step 2: Number rows in partition. Step 3: Rank within class.","Lateral"],
+[["To list each paid order with buyer name from orders and users joined on user_id, first step is...","JOIN orders to users on user_id","GROUP BY price","ORDER BY date only","DELETE users","Join matching user rows to order rows.","Relate tables by key.","Then select/filter.","Step 1: Match user_id. Step 2: Combine rows. Step 3: Buyer name available.","Chained"],
+ ["After joining, WHERE status='paid' does what?","Filters combined rows to paid orders","Groups customers","Sorts names","Creates users","WHERE filters rows after join in logical processing (conceptually).","Filter joined rows.","Only paid remain.","Step 1: Join produces order+user. Step 2: Apply status filter. Step 3: Paid orders only.","Chained"],
+ ["Finally GROUP BY user COUNT(*) gives...","Number of paid orders per user","Total users","Average price","All order rows","Grouping by user counts paid joined rows per user.","Count per group.","One count per user.","Step 1: Paid rows grouped by user. Step 2: COUNT(*) per group. Step 3: Paid-order count per user.","Chained"]]
+];
+
+;
+window.QB["CybersecurityExpert"] = [
+["What do the three CIA goals in cybersecurity stand for?","Confidentiality, Integrity, Availability","Cache, Index, Array","Create, Install, Access","Copy, Paste, Delete","Security triad: protect secrecy, correctness and access.","Think secrecy, correctness, access.","Each goal maps to different controls.","Step 1: Confidentiality means secrecy. Step 2: Integrity means correctness. Step 3: Availability means access when needed.","Foundations"],
+["What is phishing?","A deceptive message trying to trick a person into revealing credentials or installing malware","A fishing sport in the office","A secure password manager","An encrypted cable","Phishing uses a fake trusted sender to steal data or access.","Look for a trick, not a real sender.","Fake login pages and urgent requests are clues.","Step 1: Attacker imitates a trusted source. Step 2: Victim is lured to act. Step 3: Credentials or malware are compromised.","Foundations"],
+["Why is reusing one password everywhere dangerous?","One breach exposes all accounts using it","Passwords become longer","Websites merge accounts","It improves security","Attackers reuse leaked passwords on other sites (credential stuffing).","One leaked password, many doors.","Use unique passwords/passkeys and a manager.","Step 1: One site leaks the password. Step 2: Attacker tries it elsewhere. Step 3: Reuse spreads the compromise.","Judgment"],
+["What does salted hashing do well for stored passwords?","Maps a password to a digest so the original is not stored directly","Encrypts reversibly with a public key","Sends the password to the cloud","Removes the need for MFA","Slow salted hashing (bcrypt/Argon2) resists guessing if a database leaks.","One-way digest plus unique salt.","Never store plaintext passwords.","Step 1: Add a unique salt. Step 2: Hash the password. Step 3: Store only the digest and verify by rehashing.","Application"],
+[["A user receives an urgent email: the boss asks them to buy gift cards now, bypassing normal approval. Best action?","Verify through a separate trusted channel and do not bypass approval","Buy gift cards immediately","Forward credentials","Reply-all with a password","Urgency plus a request to bypass process signals social engineering.","Slow down and verify independently.","Use a known contact channel, not the email thread.","Step 1: Red flags are urgency, secrecy and bypass. Step 2: Contact the boss through a trusted channel. Step 3: Refuse the bypass and report the message.","Chained"],["What control was the email trying to defeat?","The established approval process","Strong passwords","Disk encryption","Backups","Approval processes are security controls attackers try to bypass.","Process is protection.","Out-of-band verification restores the control.","Step 1: The request bypasses approval. Step 2: Approval exists to prevent fraud. Step 3: Verify and follow the process.","Chained"]],
+["A query built by concatenating user input returns all rows when input manipulates the condition. What vulnerability is this?","SQL injection","DNS spoofing only","Phishing only","SSRF only","Unsanitized input changes query logic — that is SQL injection.","Input became code.","Parameterized queries prevent it.","Step 1: User input entered the SQL string. Step 2: The condition was altered to always true. Step 3: Evidence points to SQL injection.","Evidence"],
+["What does least privilege mean?","Give each identity only the access needed for its job","Give everyone administrator rights","Share one password","Disable logging","Minimize permissions to limit damage from compromise or mistakes.","Needed access only.","Less access means smaller blast radius.","Step 1: Identify the job's needs. Step 2: Grant the minimum. Step 3: Deny everything else.","Judgment"],
+["Symmetric encryption uses...","The same secret key to encrypt and decrypt","A public/private pair only","No key at all","Passwords stored in code","Symmetric encryption uses one shared secret key for both operations.","Same key both ways.","AES is an example.","Step 1: Sender encrypts with the key. Step 2: Receiver uses the same key. Step 3: Receiver decrypts.","Application"],
+["A server is compromised. What is the correct incident-response order?","Contain, eradicate, recover, learn","Delete all logs first","Pay immediately without checks","Restart randomly and forget","Contain the spread, remove the cause, recover safely, then improve.","Lifecycle: contain, eradicate, recover, learn.","Preserve evidence for investigation.","Step 1: Isolate/contain affected systems. Step 2: Eradicate malware/root cause. Step 3: Recover and apply lessons.","Judgment"],
+[["An alert shows impossible travel: logins from a home city and another country 10 minutes apart. First action?","Freeze the session and verify identity / force re-authentication","Ignore it because the password is strong","Share the password with support","Delete the account silently","Impossible travel suggests credential compromise; secure the account first.","Distant places, almost same time.","Verify before trusting the session.","Step 1: Two distant logins conflict. Step 2: Treat the account as compromised. Step 3: Revoke sessions and force secure re-authentication.","Chained"],["What evidence supports the compromise conclusion?","The same account active in distant places almost simultaneously","The user used a VPN (must be checked)","The password is 14 characters","The login was at night","Distant concurrent logins are strong anomaly evidence (VPN must be ruled out).","Compare time and place.","Ten minutes is too short for physical travel.","Step 1: Timestamps are 10 minutes apart. Step 2: Locations are distant. Step 3: Concurrent use is suspicious until explained.","Chained"],["Best hardening after recovery?","Enable phishing-resistant MFA/passkey and unique passwords","Reuse the password with a capital letter","Disable logs","Give everyone administrator rights","Passkeys/MFA and unique credentials address credential attacks.","Strong independent factor.","Unique passwords stop credential stuffing.","Step 1: Reset credentials. Step 2: Add a passkey/MFA. Step 3: Monitor for recurrence.","Chained"]]
+];
+
+;
+window.QB["OSNetworkExpert"] = [
+["What is a thread?","A unit of execution within a process sharing its memory","A separate computer","A cable","A file type","Threads share process address space but have own stack/registers.","Shared memory, own execution.","Processes are more isolated.","Step 1: Process contains threads. Step 2: Stacks separate. Step 3: Heap shared.","Foundations"],
+["What does DNS mainly do?","Translates domain names to IP addresses","Encrypts disks","Schedules CPU","Stores files","DNS resolves names to IP addresses.","Name to number mapping.","example.com -> IP.","Step 1: User uses name. Step 2: DNS lookup. Step 3: IP used to connect.","Foundations"],
+["TCP mainly provides...","Reliable ordered byte-stream delivery","Guaranteed instant delivery","No retransmission","Only broadcast","TCP acknowledges, retransmits, orders segments.","Reliability mechanisms.","UDP is lighter/unreliable.","Step 1: Packet lost. Step 2: TCP detects via ACK/timeout. Step 3: Retransmits in order.","Application"],
+["What is paging in OS memory?","Dividing memory into fixed frames/pages with mapping","Printing pages","Deleting processes","Sorting files","Virtual pages map to physical frames.","Page table mapping.","Enables noncontiguous allocation.","Step 1: Virtual address split. Step 2: Page table translates. Step 3: Access frame.","Application"],
+[["A process needs a printer held by another process, which waits for a resource it holds. What condition is this?","Deadlock circular wait","Starvation only","Paging only","Context switch","Cycle of holders waiting: deadlock.","Draw wait cycle.","Each waits for next.","Step 1: P1 holds printer waits lock. Step 2: P2 holds lock waits printer. Step 3: Neither proceeds: deadlock.","Chained"],
+ ["One deadlock prevention is...","Impose a global ordering of acquiring resources","Run faster","Add more printers only","Ignore locks","Consistent ordering prevents circular wait.","Break circular wait.","Everyone acquires in same order.","Step 1: Order resources. Step 2: All follow it. Step 3: Cycle cannot form.","Chained"]],
+["A trace shows packets leaving laptop but never arriving at server, while server log is empty. First lateral check?","Network path/firewall/routing between them","Rewrite server UI","Change laptop wallpaper","Add more RAM to server","Evidence shows failure before server; inspect path.","Follow packet journey.","Empty server log localizes upstream.","Step 1: Client sends. Step 2: Server sees nothing. Step 3: Problem is in transit/path, not server app yet.","Evidence"],
+["Round-robin scheduling mainly improves...","Fairness/response by rotating CPU time slices","Total throughput always","Memory size","Disk speed","Time slices share CPU among ready processes.","Fair sharing.","Long jobs do not monopolize.","Step 1: Ready queue. Step 2: Each gets slice. Step 3: Rotate fairly.","Judgment"],
+["A page fault occurs. What does OS do?","Loads needed page/validates mapping or handles error","Deletes process always","Reboots","Prints page","Hardware traps; OS brings page in if valid.","Demand paging handling.","Invalid access may segfault.","Step 1: Access missing page. Step 2: Trap to OS. Step 3: Load/map if legal.","Application"],
+["IP fragmentation/reassembly mainly deals with...","Packets larger than link MTU being split and rejoined","Encrypting packets","Naming hosts","Scheduling threads","Routers may fragment to fit MTU; receiver reassembles.","Size along path.","IPv6 routers don't fragment; hosts do.","Step 1: Packet >MTU. Step 2: Split fragments. Step 3: Destination reassembles.","Application"],
+[["A client resolves example.com. What record type gives its IPv4 address?","A record","MX record","TXT only","NS only","A maps hostname to IPv4; AAAA is IPv6.","Address records: A/AAAA.","MX mail, NS authority.","Step 1: Need IPv4. Step 2: Query A. Step 3: Returns IPv4.","Chained"],
+ ["After getting IP, TCP handshake first client message is...","SYN","ACK only","FIN","DATA with password","Three-way handshake starts SYN, SYN-ACK, ACK.","SYN first.","Sequence sync.","Step 1: Client SYN. Step 2: Server SYN-ACK. Step 3: Client ACK; connection established.","Chained"],
+ ["If SYN receives no reply and server host is known up, likely...","Firewall/path drops packets to that port","DNS is wrong colour","CPU scheduling","Page fault","No response points to filtering/path/port closed behaviour.","Trace network evidence.","Check route/firewall/port.","Step 1: SYN sent. Step 2: No SYN-ACK. Step 3: Inspect filters/path.","Chained"]]
+];
+
+window.QB["CloudDevOps"] = [
+["What is the main benefit of autoscaling?","Capacity expands/contracts with demand","Free unlimited servers","No monitoring needed","Manual all the time","Autoscaling adjusts instances to load patterns.","Demand-responsive capacity.","Reduces cost and overload risk.","Step 1: Load rises/falls. Step 2: Instances adjust. Step 3: Service meets demand economically.","Foundations"],
+["What does CI/CD mainly automate?","Building, testing and deploying code changes","Writing all requirements","Choosing colours","Replacing programmers entirely","Pipelines automate builds/tests/deployment with gates.","Automated delivery pipeline.","Humans still design/review.","Step 1: Code committed. Step 2: Build/test automatically. Step 3: Deploy via pipeline.","Foundations"],
+["Infrastructure as Code means...","Defining infrastructure in versioned declarative files","Manual clicking only","Writing only application code","No infrastructure","IaC codifies/describes resources reproducibly.","Code-managed infra.","Terraform/CloudFormation examples.","Step 1: Resources described. Step 2: Stored in version control. Step 3: Applied repeatably.","Application"],
+["Why use containers?","Package app+dependencies consistently across environments","Guarantee no bugs","Replace all operating systems","Store data forever safely by default","Containers standardize runtime environment.","Works-on-my-machine reduction.","Images are immutable artifacts.","Step 1: App+deps packaged. Step 2: Same image runs elsewhere. Step 3: Consistency improves.","Judgment"],
+[["A service gets 600 requests/s. One instance handles200/s. Minimum instances for capacity?","3","600","2","200","600/200=3.","Divide load by capacity.","Three instances needed.","Step 1: Load600. Step 2: Capacity200 each. Step 3: Need3.","Chained"],["If one instance must be spare for failure, how many total?","4","3","600","2","Capacity3 + spare1=4.","Add redundancy.","Tolerates loss of one.","Step 1: Need3 active. Step 2: Add spare1. Step 3: Total4.","Chained"]],
+["A deploy causes errors. Logs show new version only. With a good pipeline, fastest safe recovery is often...","Roll back to previous known-good version","Rewrite code in production","Delete database","Ignore users","Automated rollback restores service quickly while investigating.","Limit blast duration.","Keep previous artifact.","Step 1: New version faulty. Step 2: Previous version known good. Step 3: Roll back, then debug offline.","Judgment"],
+["What does monitoring/alerting on SLO/error budget help teams do?","Measure user-facing reliability and prioritize fixes","Only buy more servers","Hide incidents","Replace testing","SLOs quantify acceptable reliability and guide trade-offs.","User-impact metrics.","Error budget balances change vs stability.","Step 1: Define SLO. Step 2: Measure errors. Step 3: Act when budget threatened.","Application"],
+["A Kubernetes pod keeps restarting with CrashLoopBackOff. First evidence check?","Pod logs/events for the failing container exit reason","Increase node size blindly","Delete cluster","Change colours","Logs/events reveal cause (config, probes, OOM).","Read why it exits.","CrashLoop is symptom, not cause.","Step 1: Pod fails repeatedly. Step 2: Inspect logs/events. Step 3: Fix root cause.","Evidence"],
+["Storing secrets in plain text in a git repo is...","Dangerous; use a secret manager and rotate","Best practice","Required by Git","Faster forever","Repos leak; secrets must be managed/rotated.","Never commit secrets.","Inject at runtime.","Step 1: Repo may be copied/leaked. Step 2: Plain secrets exposed. Step 3: Use manager, env injection, rotation.","Judgment"],
+[["Daily cloud cost spikes after traffic is flat. Billing shows many idle instances launched by a script. First fix?","Fix autoscaling/script limits and add cost alerts/budgets","Buy more instances","Delete all data","Ignore bill","Idle orphan capacity wastes money; add guardrails.","Find cause in billing/tags.","Automation bounds + alerts.","Step 1: Cost up, traffic flat. Step 2: Idle instances found. Step 3: Limit/fix script and alert on spend.","Chained"],["Why add budgets/alerts?","To detect abnormal spend early and stop surprise bills","To increase spend","To hide resources","To replace monitoring","Budgets create guardrails and notifications.","Financial observability.","Prevents runaway automation cost.","Step 1: Automation can over-provision. Step 2: Budget alarms trigger. Step 3: Team investigates before bill explodes.","Chained"],["What is a durable fix for orphan resources?","Tagging, TTL/auto-delete policies and IaC cleanup","Manual checking only","Larger credit card","Shut down cloud","Lifecycle policies ensure temporary resources expire.","Automated lifecycle.","Tags enable ownership/cleanup.","Step 1: Orphans lack owner/TTL. Step 2: Tag and set expiry. Step 3: IaC destroys unmanaged resources.","Chained"]]
+];
+
+window.QB["AIMLExpert"] = [
+["In supervised learning, what is a label?","The known target/outcome used for training examples","A random guess","The computer fan label","Only a file name","Labels are ground-truth targets for training.","Known answer per example.","Predict labels for new data.","Step 1: Training examples have inputs. Step 2: Each has label. Step 3: Model learns mapping.","Foundations"],
+["What is overfitting?","Model memorizes training noise and performs poorly on new data","Training with too little data only","Using a test set correctly","Model is always simple","Overfitting: high train accuracy, poor generalization.","Memorization versus learning.","Regularization/more data helps.","Step 1: Model fits training specifics. Step 2: Noise included. Step 3: New data performance drops.","Foundations"],
+["Why split data into train and test sets?","To estimate performance on unseen data","To make training slower","To leak answers","To avoid validation","Test set simulates future unseen examples.","Honest evaluation.","Tune on validation, final test untouched.","Step 1: Train on part. Step 2: Test on unseen. Step 3: Estimate generalization.","Judgment"],
+["For imbalanced classification (1% fraud), accuracy can mislead because...","Predicting all non-fraud gives 99% accuracy but catches no fraud","Fraud is easy","Accuracy is always best","Classes balance themselves","Accuracy hides minority-class failure; use precision/recall/F1.","Baseline paradox.","Evaluate fraud detection directly.","Step 1: 99% are normal. Step 2: Always-normal =99% accurate. Step 3: Fraud recall=0, so metric fails.","Evidence"],
+[["A model is trained with a patient ID feature that encodes the diagnosis date after the outcome. On live data it fails. What leaked?","Target leakage from future information","Too much regularization","A small test set","Label noise only","Feature used future/outcome information unavailable at prediction.","Future info in training.","Remove leak, retrain correctly.","Step 1: Feature encodes post-outcome info. Step 2: Live data lacks it. Step 3: Performance collapses: leakage.","Chained"],["How do you fix leakage?","Remove post-outcome features and rebuild splits by time/group","Add more leaky features","Test on training data","Ignore live performance","Use only features available at prediction time.","Feature availability audit.","Proper time/group split estimates live.","Step 1: List features/timing. Step 2: Drop future-derived. Step 3: Re-evaluate honestly.","Chained"]],
+["A training accuracy is 99% but test accuracy is 60%. What is the evidence-based conclusion?","Overfitting / poor generalization","Model is perfect","Test set must be deleted","More memorization needed","Gap indicates overfitting or distribution shift; investigate.","Train-test gap.","Regularize, simplify, more representative data.","Step 1: Train99 vs test60. Step 2: Gap huge. Step 3: Model memorizes rather than generalizes.","Evidence"],
+["What does regularization mainly do?","Penalizes complexity to improve generalization","Adds noise to labels deliberately","Deletes test data","Makes model infinitely large","Regularization discourages overly complex fits.","Bias-variance balance.","L1/L2 examples.","Step 1: Complex model memorizes. Step 2: Penalty shrinks weights. Step 3: Generalization often improves.","Application"],
+["Precision vs recall trade-off in spam filtering: raising threshold generally...","Increases precision but may lower recall","Increases both always","Has no effect","Deletes spam folder","Stricter threshold: fewer false positives, more missed spam.","Threshold trade-off.","Choose based on costs.","Step 1: Threshold rises. Step 2: Fewer predicted spam. Step 3: Precision up, recall down.","Judgment"],
+["Why can a model perform well on historical data but drift in production?","Input/outcome distributions change over time (data drift)","Computers forget randomly","Labels never change","Test sets cause drift","World changes invalidate old patterns; monitor and retrain.","Concept/input drift.","Fraud/spam/language evolve.","Step 1: World changes. Step 2: Data distribution shifts. Step 3: Monitor performance and update.","Lateral"],
+[["A dataset has 1000 rows. Train score 95%, validation score70%. What is the gap?","25 percentage points","95 points","70 points","0 points","95-70=25 points.","Subtract validation from train.","Gap25 points.","Step 1: Train95. Step2: Validation70. Step3: Gap25 points.","Chained"],["If stronger regularization raises validation to80% while train falls to88%, what improved?","Generalization gap narrowed to8 points","Train accuracy alone","Leakage","Test size","Validation improved and gap shrank.","Compare both scores.","88-80=8.","Step 1: New train88, val80. Step2: Gap8. Step3: Generalization improved.","Chained"],["What should you monitor in production next?","Live prediction performance and input drift","Training accuracy only","File size only","Colour palette","Production metrics reveal drift/failure.","Monitor live outcomes.","Retrain triggers based on drift.","Step 1: Deploy model. Step2: Track inputs/prediction outcomes. Step3: Act on drift/performance drops.","Chained"]]
+];
+
+</script>
+<script>
+/* MindIsles engine: state, hex geometry, synergy, arena rules and UI. */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const SAVE_KEY="mindisles_hive_v1";
+const RADIUS=3;
+const HEX=54;
+const DIRS=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+const SECTOR_SHORT={"Foundation":"F","Pure Science":"A","Core Engineering":"B","Software, Coding & Tech":"C"};
+const ROLE_SHORT={Student:"STU",Mathematician:"MAT",Physicist:"PHY",Chemist:"CHE",Biologist:"BIO",ChemicalEngineer:"CEN",MechanicalEngineer:"MEC",ElectricalEngineer:"ELE",CivilEngineer:"CIV",AerospaceRobotics:"AER",Developer:"DEV",Debugger:"DBG",DSA:"DSA",Architect:"ARC",CExpert:"C",JavaExpert:"JAVA",PythonExpert:"PY",CppExpert:"C++",JSExpert:"JS",SQLExpert:"SQL",OSNetworkExpert:"OS",CybersecurityExpert:"CYB",CloudDevOps:"CLOUD",AIMLExpert:"AI"};
+const FACTION_STYLES=[
+ "Evidence & contradiction: one hidden flaw breaks the rival's logic.",
+ "Tight constraints: the obvious answer fails a limit, budget or boundary case.",
+ "Multi-step synthesis: each answer unlocks the next insight.",
+ "Lateral reframing: brute force is messy until the clean pattern appears.",
+ "Judgment under trade-offs: choose the best decision and defend why.",
+ "Edge-case patrol: boundary values and exceptions guard this cell."
+];
+const ACHIEVEMENTS=[
+ {id:"first",icon:"🌱",title:"First Capture",desc:"Capture your first rival cell.",test:s=>ownedCount(s)>1},
+ {id:"explorer",icon:"🧭",title:"Beehive Explorer",desc:"Own at least 7 cells.",test:s=>ownedCount(s)>=7},
+ {id:"network",icon:"🔗",title:"Synergy Weaver",desc:"Own 10 cells connected as one network.",test:s=>ownedCount(s)>=10},
+ {id:"crossover",icon:"🦊",title:"Crossover Thinker",desc:"Win a cell using a role different from its native role.",test:s=>s.stats.crossoverWins>=1},
+ {id:"golden",icon:"🏆",title:"Golden Master",desc:"Master any cell to Lv.10.",test:s=>Object.values(s.cells).some(c=>c.level>=10)},
+ {id:"scholar",icon:"🎒",title:"Vault Scholar",desc:"Store 10 concepts in the Knowledge Vault.",test:s=>vaultCount(s)>=10},
+ {id:"persistent",icon:"💪",title:"Persistent Mind",desc:"Win 10 challenges.",test:s=>s.stats.wins>=10},
+ {id:"rich",icon:"⭐",title:"Star Keeper",desc:"Earn 500 Knowledge Stars in total.",test:s=>s.stats.starsEarned>=500}
+];
+let CELLS=[]; let CELL_BY_ID={}; let BOUNDS={x:-340,y:-340,w:680,h:680};
+let state=null; let selectedCellId="0,0";
+let pendingCellId=null; let selectedRoleId="Student"; let roleFilter="All";
+let run=null; let arenaTimer=null; let vaultFilterCell=null;
+let view={cx:0,cy:0,scale:1}; let drag=null; let suppressClick=false;
+let audioCtx=null;
+
+function keyOf(q,r){return q+","+r;}
+function axialDistance(a,b){return (Math.abs(a.q-b.q)+Math.abs(a.r-b.r)+Math.abs(a.q+a.r-b.q-b.r))/2;}
+function pixelFor(q,r){return {x:HEX*Math.sqrt(3)*(q+r/2),y:HEX*1.5*r};}
+function hexPoints(cx,cy,size){let pts=[];for(let i=0;i<6;i++){const a=(Math.PI/180)*(60*i-30);pts.push((cx+size*Math.cos(a)).toFixed(1)+","+(cy+size*Math.sin(a)).toFixed(1));}return pts.join(" ");}
+function normalizeDeg(x,y){let d=Math.atan2(y,x)*180/Math.PI;return (d+360)%360;}
+function sectorFor(cell){
+ if(cell.ring===0)return "Foundation";
+ const d=cell.angleDeg;
+ if(d>=310||d<50)return "Pure Science";
+ if(d>=50&&d<170)return "Core Engineering";
+ return "Software, Coding & Tech";
+}
+function sectorSortKey(cell){
+ const d=cell.angleDeg;
+ if(cell.sector==="Pure Science")return (d-310+360)%360;
+ if(cell.sector==="Core Engineering")return d-50;
+ if(cell.sector==="Software, Coding & Tech")return d-170;
+ return 0;
+}
+const NATIVE_POOLS={
+ "1|Pure Science":["Mathematician"],
+ "1|Core Engineering":["ChemicalEngineer","MechanicalEngineer"],
+ "1|Software, Coding & Tech":["Developer","Debugger","CExpert"],
+ "2|Pure Science":["Physicist","Chemist","Biologist"],
+ "2|Core Engineering":["ElectricalEngineer","CivilEngineer","AerospaceRobotics","MechanicalEngineer"],
+ "2|Software, Coding & Tech":["JavaExpert","PythonExpert","DSA","AIMLExpert","Developer"],
+ "3|Pure Science":["Mathematician","Physicist","Chemist","Biologist","Mathematician"],
+ "3|Core Engineering":["ChemicalEngineer","MechanicalEngineer","ElectricalEngineer","CivilEngineer","AerospaceRobotics","ChemicalEngineer"],
+ "3|Software, Coding & Tech":["Architect","CppExpert","JSExpert","SQLExpert","OSNetworkExpert","CybersecurityExpert","CloudDevOps"]
+};
+function buildCells(){
+ CELLS=[];CELL_BY_ID={};
+ for(let q=-RADIUS;q<=RADIUS;q++)for(let r=-RADIUS;r<=RADIUS;r++){
+  const s=-q-r; if(Math.abs(s)>RADIUS)continue;
+  const p=pixelFor(q,r); const ring=Math.max(Math.abs(q),Math.abs(r),Math.abs(s));
+  const cell={id:keyOf(q,r),q:q,r:r,s:s,ring:ring,x:p.x,y:p.y,angleDeg:ring===0?0:normalizeDeg(p.x,p.y),sector:"",nativeRole:"Student",label:"F1",seq:0};
+  cell.sector=sectorFor(cell); CELLS.push(cell); CELL_BY_ID[cell.id]=cell;
+ }
+ const groups={};
+ CELLS.forEach(c=>{const k=c.ring+"|"+c.sector;groups[k]=groups[k]||[];groups[k].push(c);});
+ Object.keys(groups).forEach(k=>{
+  const arr=groups[k].sort((a,b)=>sectorSortKey(a)-sectorSortKey(b));
+  const pool=NATIVE_POOLS[k]||["Student"];
+  arr.forEach((c,i)=>{c.seq=i+1;c.nativeRole=pool[i%pool.length];c.label=SECTOR_SHORT[c.sector]+c.ring+"-"+c.seq;});
+ });
+ CELLS.forEach(c=>{c.neighbors=DIRS.map(d=>keyOf(c.q+d[0],c.r+d[1])).filter(id=>CELL_BY_ID[id]);});
+ const xs=CELLS.map(c=>c.x),ys=CELLS.map(c=>c.y);
+ BOUNDS={x:Math.min.apply(null,xs)-105,y:Math.min.apply(null,ys)-105,w:(Math.max.apply(null,xs)-Math.min.apply(null,xs))+210,h:(Math.max.apply(null,ys)-Math.min.apply(null,ys))+210};
+}
+function defaultState(){
+ const cells={};CELLS.forEach(c=>{cells[c.id]={owned:c.ring===0,level:1};}); 
+ const roles={};window.ROLES.forEach(r=>roles[r.id]={tier:1,wins:0});
+ return {v:1,stars:40,focus:65,sound:true,selected:"0,0",cells:cells,roles:roles,vault:{},achievements:[],stats:{wins:0,captures:0,crossoverWins:0,questionsCorrect:0,starsEarned:0},lastSeen:Date.now()};
+}
+function loadState(){
+ let parsed=null;
+ try{parsed=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");}catch(e){parsed=null;}
+ const def=defaultState();
+ if(!parsed||parsed.v!==1){state=def;return;}
+ state=Object.assign(def,parsed);
+ state.cells=Object.assign(def.cells,parsed.cells||{});
+ state.roles=Object.assign(def.roles,parsed.roles||{});
+ state.vault=parsed.vault||{}; state.achievements=parsed.achievements||[];
+ state.stats=Object.assign(def.stats,parsed.stats||{});
+ if(!state.cells["0,0"])state.cells["0,0"]={owned:true,level:1};
+ selectedCellId=CELL_BY_ID[state.selected]?state.selected:"0,0";
+}
+function save(){try{state.selected=selectedCellId;state.lastSeen=Date.now();localStorage.setItem(SAVE_KEY,JSON.stringify(state));}catch(e){}}
+function cellState(id){return state.cells[id]||{owned:false,level:1};}
+function ownedCount(s){s=s||state;return CELLS.filter(c=>s.cells[c.id]&&s.cells[c.id].owned).length;}
+function vaultCount(s){s=s||state;return Object.values(s.vault).reduce((n,a)=>n+(Array.isArray(a)?a.length:0),0);}
+function isFrontier(cell){const st=cellState(cell.id);return !st.owned&&cell.neighbors.some(n=>cellState(n).owned);}
+function targetLevel(cell){const st=cellState(cell.id);if(!st.owned)return 1;return st.level>=10?10:st.level+1;}
+function neighborsOf(cell){return cell.neighbors.map(id=>CELL_BY_ID[id]);}
+function synergyInfo(cell){
+ const ns=neighborsOf(cell);let owned=0,golden=0,same=0,cross=0;
+ ns.forEach(n=>{const st=cellState(n.id);if(st.owned){owned++;if(st.level>=10)golden++;if(n.sector===cell.sector)same++;else cross++;}});
+ return {owned:owned,golden:golden,same:same,cross:cross,points:owned*3+golden*8+same*2};
+}
+function hiveSynergy(){
+ let pairs=0,same=0,goldenLinks=0;
+ CELLS.forEach(c=>{if(!cellState(c.id).owned)return;c.neighbors.forEach(nid=>{if(c.id<nid&&cellState(nid).owned){pairs++;if(CELL_BY_ID[nid].sector===c.sector)same++;if(cellState(c.id).level>=10||cellState(nid).level>=10)goldenLinks++;}});});
+ return {pairs:pairs,same:same,goldenLinks:goldenLinks,points:pairs*2+same+goldenLinks*4};
+}
+function focusGainPerTick(){const h=hiveSynergy();const golden=CELLS.filter(c=>cellState(c.id).owned&&cellState(c.id).level>=10).length;return Math.min(6,1+Math.floor(h.pairs/5)+golden);}
+function applyPassive(initial){
+ const now=Date.now();const elapsed=Math.max(0,now-(state.lastSeen||now));const ticks=Math.min(1440,Math.floor(elapsed/5000));
+ if(ticks>0)state.focus=Math.min(100,state.focus+ticks*focusGainPerTick());
+ if(initial)state.lastSeen=now;
+}
+function ensureAudio(){if(!state.sound)return null;try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==="suspended")audioCtx.resume();return audioCtx;}catch(e){return null;}}
+function tone(freq,dur,type,delay){const ctx=ensureAudio();if(!ctx)return;try{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type||"sine";o.frequency.value=freq;g.gain.setValueAtTime(.0001,ctx.currentTime+(delay||0));g.gain.exponentialRampToValueAtTime(.14,ctx.currentTime+(delay||0)+.02);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+(delay||0)+(dur||.15));o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+(delay||0));o.stop(ctx.currentTime+(delay||0)+(dur||.15)+.03);}catch(e){}}
+function sound(kind){if(kind==="click")tone(620,.07,"sine",0);else if(kind==="correct"){tone(660,.12,"sine",0);tone(880,.16,"sine",.09);}else if(kind==="wrong")tone(170,.22,"sawtooth",0);else if(kind==="power"){tone(440,.12,"triangle",0);tone(740,.18,"triangle",.08);}else if(kind==="win"){tone(523,.14,"triangle",0);tone(659,.14,"triangle",.1);tone(784,.16,"triangle",.2);tone(1046,.25,"triangle",.3);}else if(kind==="golden"){tone(784,.15,"triangle",0);tone(987,.15,"triangle",.1);tone(1318,.3,"triangle",.2);}}
+function toast(msg){const box=$("toastBox");const el=document.createElement("div");el.className="toast";el.textContent=msg;box.appendChild(el);setTimeout(()=>{el.style.opacity="0";setTimeout(()=>el.remove(),250);},3200);}
+function checkAchievements(){
+ const newly=[];
+ ACHIEVEMENTS.forEach(a=>{if(state.achievements.indexOf(a.id)<0&&a.test(state)){state.achievements.push(a.id);newly.push(a);}});
+ if(newly.length){save();newly.forEach((a,i)=>setTimeout(()=>{toast(a.icon+" Achievement unlocked: "+a.title);sound("golden");},250+i*350));}
+ return newly;
+}
+function openModal(id){$(id).classList.add("open");document.body.classList.add("modal-open");}
+function closeModal(id){$(id).classList.remove("open");if(!document.querySelector(".modal-overlay.open"))document.body.classList.remove("modal-open");}
+function closeAllModals(){document.querySelectorAll(".modal-overlay.open").forEach(m=>m.classList.remove("open"));document.body.classList.remove("modal-open");}
+function difficultyBand(level){if(level<=2)return "Foundations & basics";if(level<=4)return "Core principles & rules";if(level<=6)return "Applied multi-step problem solving";if(level<=8)return "Advanced edge cases & trade-offs";return "Mastery / synthesis";}
+function entryCost(cell,target){
+ const st=cellState(cell.id);
+ if(!st.owned)return {stars:[0,10,20,35][cell.ring]||35,focus:0};
+ if(target>=8&&st.owned)return {stars:0,focus:(target-7)*8};
+ if(st.owned&&st.level>=10)return {stars:0,focus:8};
+ return {stars:0,focus:0};
+}
+function costText(cost,target,cell,st){
+ let parts=[];
+ if(cost.stars)parts.push("Expansion cost: "+cost.stars+" ⭐ Knowledge Stars");
+ if(cost.focus)parts.push("High-tier attempt Focus cost: "+cost.focus+" ⚡");
+ if(!parts.length)parts.push("No entry cost for this challenge.");
+ return parts.join(" • ")+"  You will face a "+difficultyBand(target)+" challenge at Lv."+target+".";
+}
+function arcPath(cx,cy,r,a0,a1){const p0=[cx+r*Math.cos(a0),cy+r*Math.sin(a0)],p1=[cx+r*Math.cos(a1),cy+r*Math.sin(a1)];const large=(a1-a0)>Math.PI?1:0;return "M "+p0[0].toFixed(1)+" "+p0[1].toFixed(1)+" A "+r+" "+r+" 0 "+large+" 1 "+p1[0].toFixed(1)+" "+p1[1].toFixed(1);}
+function svgEl(tag,attrs){const el=document.createElementNS("http://www.w3.org/2000/svg",tag);Object.keys(attrs||{}).forEach(k=>el.setAttribute(k,attrs[k]));return el;}
+function renderView(){const svg=$("mapSvg");const w=BOUNDS.w/view.scale,h=BOUNDS.h/view.scale;svg.setAttribute("viewBox",(view.cx-w/2)+" "+(view.cy-h/2)+" "+w+" "+h);}
+function renderMap(){
+ const svg=$("mapSvg");svg.innerHTML="";
+ const defs=svgEl("defs",{});
+ const gold=svgEl("linearGradient",{id:"goldGrad",x1:"0",y1:"0",x2:"1",y2:"1"});
+ [["0%","#ffe98a"],["55%","#ffb52e"],["100%","#ff8a3d"]].forEach(s=>{const st=svgEl("stop",{offset:s[0]});st.setAttribute("stop-color",s[1]);gold.appendChild(st);});
+ defs.appendChild(gold);svg.appendChild(defs);
+ const links=svgEl("g",{});const cellsG=svgEl("g",{});
+ CELLS.forEach(c=>{
+  if(!cellState(c.id).owned)return;
+  c.neighbors.forEach(nid=>{if(c.id<nid&&cellState(nid).owned){const n=CELL_BY_ID[nid];const same=n.sector===c.sector;const golden=cellState(c.id).level>=10||cellState(nid).level>=10;const line=svgEl("line",{x1:c.x,y1:c.y,x2:n.x,y2:n.y,stroke:golden?"#ffd35c":(same?"#ffb52e":"#38e1ff"),"stroke-width":golden?4:2.5,"stroke-dasharray":golden?"1 0":"7 7","stroke-linecap":"round",opacity:golden?.95:.62});links.appendChild(line);}});
+ });
+ svg.appendChild(links);
+ const frontierSet={};CELLS.forEach(c=>{if(isFrontier(c))frontierSet[c.id]=true;});
+ CELLS.slice().sort((a,b)=>a.ring-b.ring).forEach(cell=>{
+  const st=cellState(cell.id);const role=window.ROLE_BY_ID[cell.nativeRole];const color=window.SECTOR_COLORS[cell.sector]||"#ffb52e";
+  const g=svgEl("g",{class:"hex-cell","data-id":cell.id,tabindex:"0",role:"button","aria-label":cell.nativeRole+" cell "+cell.label});
+  const golden=st.owned&&st.level>=10;
+  const poly=svgEl("polygon",{points:hexPoints(cell.x,cell.y,HEX),"data-id":cell.id,fill:golden?"url(#goldGrad)":color,"fill-opacity":golden?1:(st.owned?.36:(frontierSet[cell.id]?.20:.09)),stroke:golden?"#fff2b0":color,"stroke-width":st.owned?3.2:(frontierSet[cell.id]?2.4:1.3),"stroke-dasharray":frontierSet[cell.id]?"7 5":"none",class:(frontierSet[cell.id]?"frontier-pulse ":"")+(golden?"golden-glow":""),"stroke-linejoin":"round"});
+  g.appendChild(poly);
+  if(selectedCellId===cell.id){g.appendChild(svgEl("polygon",{points:hexPoints(cell.x,cell.y,HEX+6),fill:"none",stroke:"#ffffff","stroke-width":3,"stroke-linejoin":"round",opacity:.95}));}
+  const displayLevel=st.owned?st.level:1;
+  for(let i=0;i<10;i++){const a0=-Math.PI/2+i*(Math.PI*2/10)+.08,a1=a0+(Math.PI*2/10)-.16;const path=svgEl("path",{d:arcPath(cell.x,cell.y,HEX*.68,a0,a1),fill:"none",stroke:i<displayLevel?(golden?"#5b3a00":"#ffb52e"):"rgba(255,255,255,.16)","stroke-width":4,"stroke-linecap":"round"});g.appendChild(path);}
+  const icon=svgEl("text",{x:cell.x,y:cell.y-3,"text-anchor":"middle",class:"hex-icon"});icon.textContent=st.owned?role.icon:(frontierSet[cell.id]?role.icon+"?":"🔒");g.appendChild(icon);
+  const label=svgEl("text",{x:cell.x,y:cell.y+17,"text-anchor":"middle",class:"hex-small"});label.textContent=cell.label+" • "+(ROLE_SHORT[cell.nativeRole]||"");g.appendChild(label);
+  const badge=svgEl("rect",{x:cell.x-23,y:cell.y+24,width:46,height:17,rx:8,fill:golden?"#5b3a00":"#ffb52e",stroke:"rgba(255,255,255,.5)","stroke-width":1});g.appendChild(badge);
+  const bt=svgEl("text",{x:cell.x,y:cell.y+37,"text-anchor":"middle",class:"level-badge"});bt.textContent="Lv."+displayLevel;g.appendChild(bt);
+  g.addEventListener("click",e=>{if(suppressClick)return;selectCell(cell.id);});
+  g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectCell(cell.id);}});
+  cellsG.appendChild(g);
+ });
+ svg.appendChild(cellsG);renderView();
+}
+function selectCell(id){selectedCellId=id;sound("click");renderMap();renderScout();save();}
+function renderResources(){
+ $("starsVal").textContent=Math.floor(state.stars);
+ $("focusVal").textContent=Math.floor(state.focus);
+ $("ownedVal").textContent=ownedCount();
+ const h=hiveSynergy();$("synergyPill").textContent="Synergy +"+h.points;
+ $("statOwned").textContent=ownedCount()+" / "+CELLS.length;
+ $("statGolden").textContent=CELLS.filter(c=>cellState(c.id).owned&&cellState(c.id).level>=10).length;
+ $("statRegen").textContent="+"+focusGainPerTick()+" / 5s";
+ $("statConcepts").textContent=vaultCount();
+ $("statWins").textContent=state.stats.wins;
+ $("soundBtn").textContent=state.sound?"🔊":"🔇";
+}
+function renderScout(){
+ const cell=CELL_BY_ID[selectedCellId];if(!cell)return;const st=cellState(cell.id);const target=targetLevel(cell);const role=window.ROLE_BY_ID[cell.nativeRole];
+ const frontier=isFrontier(cell);const syn=synergyInfo(cell);const cost=entryCost(cell,target);
+ $("cellTitle").textContent=cell.ring===0?"Core Cell":role.name+" Cell "+cell.label;
+ $("cellSub").textContent=cell.sector+" • Ring "+cell.ring+" • Sector "+SECTOR_SHORT[cell.sector];
+ $("cellStatus").textContent=st.owned?(st.level>=10?"Golden Mastered":"Owned"):(frontier?"Rival guarded — challengeable":"Locked frontier");
+ $("cellLevel").textContent="Lv."+st.level;
+ $("cellRole").textContent=role.icon+" "+role.name;
+ $("cellTarget").textContent=st.owned&&st.level>=10?"Replay Lv.10":"Lv."+target;
+ $("cellStyle").textContent=st.owned?"Your mastered hive cell. Replay/upgrade challenges still prove the chosen role at the target level.":FACTION_STYLES[(cell.q*7+cell.r*3+cell.ring*11+40)%FACTION_STYLES.length];
+ const list=$("neighborList");list.innerHTML="";
+ neighborsOf(cell).forEach(n=>{const nst=cellState(n.id);const nr=window.ROLE_BY_ID[n.nativeRole];const b=document.createElement("button");b.className="neighbor-chip"+(nst.owned&&nst.level>=10?" golden":"")+(nst.owned?"":" locked");b.textContent=nr.icon+" "+n.label+" Lv."+nst.level+(nst.owned&&nst.level>=10?" 🏆":"");b.title=n.nativeRole+" cell";b.addEventListener("click",()=>selectCell(n.id));list.appendChild(b);});
+ $("synergyText").innerHTML="Owned neighbors: <b>"+syn.owned+"</b> • Same-sector: <b>"+syn.same+"</b> • Golden neighbors: <b>"+syn.golden+"</b><br>Winning here would earn about <b>+"+syn.points+" synergy ⭐</b>. Golden neighbors give a major aura bonus to all touching cells.";
+ if(st.owned)$("prereqText").textContent="Connected to your hive. You can deepen this cell toward Golden Lv.10.";
+ else if(frontier)$("prereqText").textContent="Prerequisite met: at least one touching owned neighbor opens this frontier cell.";
+ else $("prereqText").textContent="Locked: capture a touching neighbor first, then this cell becomes scoutable/challengeable.";
+ $("costText").textContent=costText(cost,target,cell,st);
+ const btn=$("enterBtn");
+ if(!st.owned&&!frontier){btn.disabled=true;btn.textContent="🔒 Capture a Neighbor First";}
+ else if(st.owned&&st.level>=10){btn.disabled=false;btn.textContent="🏆 Replay Mastery Lv.10";}
+ else if(!st.owned){btn.disabled=false;btn.textContent="⚔️ Challenge & Capture Lv.1";}
+ else{btn.disabled=false;btn.textContent="⬆ Enter Upgrade to Lv."+target;}
+ btn.onclick=()=>openRoleSwitcher(cell.id);
+ $("vaultCellBtn").onclick=()=>{vaultFilterCell=cell.id;renderVault();openModal("vaultModal");};
+}
+function renderAll(){renderResources();renderMap();renderScout();}
+function roleTier(id){return (state.roles[id]&&state.roles[id].tier)||1;}
+function renderRoles(){
+ const cell=CELL_BY_ID[pendingCellId];const target=targetLevel(cell);const grid=$("roleGrid");grid.innerHTML="";
+ $("roleTargetInfo").textContent="Target: "+(cell.ring===0?"Core Cell":window.ROLE_BY_ID[cell.nativeRole].name+" Cell "+cell.label)+" • Lv."+target+" • "+difficultyBand(target)+".";
+ $("roleWarn").textContent="Warning: whichever role you choose, you must answer that exact role's Lv."+target+" "+difficultyBand(target).toLowerCase()+" challenge.";
+ window.ROLES.filter(r=>roleFilter==="All"||r.sector===roleFilter).forEach(role=>{
+  const matching=role.id===cell.nativeRole;const tier=roleTier(role.id);const upCost=20*tier;
+  const card=document.createElement("div");card.className="role-card"+(role.id===selectedRoleId?" selected":"");
+  card.innerHTML="<div class='role-top'><div style='display:flex;gap:9px;align-items:center'><div class='role-icon'>"+role.icon+"</div><div><div class='role-name'>"+role.name+"</div><div class='small'>"+role.sector+"</div></div></div><span class='role-badge"+(matching?"":" cross")+"'>"+(matching?"Home-field":"Crossover")+"</span></div><div class='role-spec'>"+role.spec+"</div><div class='role-power'><b>"+role.powerName+":</b> "+role.powerText+"</div><div class='role-foot'><span class='tier'>Power Tier "+tier+"/5</span><button class='upgrade-btn' data-upgrade='"+role.id+"' "+(tier>=5||state.stars<upCost?"disabled":"")+">"+(tier>=5?"MAX":"Upgrade "+upCost+"⭐")+"</button></div>";
+  card.addEventListener("click",()=>{selectedRoleId=role.id;sound("click");renderRoles();});
+  const up=card.querySelector("[data-upgrade]");
+  if(up)up.addEventListener("click",e=>{e.stopPropagation();upgradeRole(role.id);});
+  grid.appendChild(card);
+ });
+ updateRoleSummary();
+}
+function updateRoleSummary(){
+ const cell=CELL_BY_ID[pendingCellId];if(!cell)return;const role=window.ROLE_BY_ID[selectedRoleId];const target=targetLevel(cell);const cost=entryCost(cell,target);const matching=role.id===cell.nativeRole;
+ $("selectedRoleInfo").innerHTML="<b>"+role.icon+" "+role.name+"</b> • "+(matching?'<span style="color:#8affc0">Home-field synergy bonus</span>':'<span style="color:#d6bdff">Crossover Strategy Bonus on clear</span>')+"<br>Power: <b>"+role.powerName+"</b> (Tier "+roleTier(role.id)+") • Entry: "+costText(cost,target,cell,cellState(cell.id));
+ const can=state.stars>=cost.stars&&state.focus>=cost.focus;
+ $("confirmRoleBtn").disabled=!can;
+ $("confirmRoleBtn").textContent=can?"Confirm & Enter Lv."+target:"Need "+(state.stars<cost.stars?cost.stars+" ⭐":"")+(state.stars<cost.stars&&state.focus<cost.focus?" and ":"")+(state.focus<cost.focus?cost.focus+" ⚡":"");
+}
+function upgradeRole(id){
+ const tier=roleTier(id);if(tier>=5)return;const cost=20*tier;
+ if(state.stars<cost){toast("Need "+cost+" ⭐ to upgrade this role power.");return;}
+ state.stars-=cost;state.roles[id]={tier:tier+1,wins:(state.roles[id]&&state.roles[id].wins)||0};save();sound("power");toast(window.ROLE_BY_ID[id].icon+" "+window.ROLE_BY_ID[id].name+" power upgraded to Tier "+(tier+1)+".");renderResources();renderRoles();
+}
+function openRoleSwitcher(cellId){pendingCellId=cellId;const cell=CELL_BY_ID[cellId];selectedRoleId=cell.nativeRole;roleFilter="All";document.querySelectorAll(".filter-btn").forEach(b=>b.classList.toggle("active",b.dataset.sector==="All"));renderRoles();openModal("roleModal");}
+function normalizeSteps(roleId,target){const entry=(window.QB[roleId]||[])[target-1];if(!entry)return [];return Array.isArray(entry[0])?entry:[entry];}
+function hashSeed(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function seededShuffle(arr,seedStr){let seed=hashSeed(seedStr);const a=arr.slice();for(let i=a.length-1;i>0;i--){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const j=seed%(i+1);const t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function powerCostFor(roleId,target,matching){const tier=roleTier(roleId);return Math.max(3,7+target-(tier>=3?2:0)-(matching?2:0));}
+function startArena(){
+ const cell=CELL_BY_ID[pendingCellId];const target=targetLevel(cell);const cost=entryCost(cell,target);
+ if(state.stars<cost.stars||state.focus<cost.focus){toast("Not enough resources to enter this challenge yet.");return;}
+ state.stars-=cost.stars;state.focus-=cost.focus;save();renderResources();
+ const steps=normalizeSteps(selectedRoleId,target);
+ run={cellId:cell.id,target:target,roleId:selectedRoleId,steps:steps,stepIdx:0,tries:3,shield:false,powerUsed:false,eliminated:{},wrong:{},finished:false,failed:false,conceptOpen:false};
+ closeModal("roleModal");openModal("arenaModal");$("successBox").classList.remove("open");$("challengeArea").style.display="";
+ $("arenaTitle").textContent=(cell.ring===0?"Core Cell":window.ROLE_BY_ID[cell.nativeRole].name+" Cell "+cell.label)+" — Lv."+target;
+ $("arenaSub").textContent=cell.sector+" • Ring "+cell.ring+" • "+difficultyBand(target);
+ renderArenaStep(true);
+}
+function currentTuple(){return run.steps[run.stepIdx];}
+function currentOptions(){
+ const t=currentTuple();const raw=[{text:t[1],correct:true},{text:t[2]},{text:t[3]},{text:t[4]}];
+ return seededShuffle(raw,run.cellId+"|"+run.roleId+"|"+run.target+"|"+run.stepIdx+"|"+t[0]);
+}
+function updateArenaHead(){
+ const cell=CELL_BY_ID[run.cellId];const role=window.ROLE_BY_ID[run.roleId];const matching=run.roleId===cell.nativeRole;
+ $("tryDots").innerHTML=Array.from({length:3},(_,i)=>i<run.tries?"●":"<span class='lost'>○</span>").join(" ");
+ $("arenaFocus").textContent="⚡ Focus "+Math.floor(state.focus)+" • ⭐ "+Math.floor(state.stars);
+ $("cellChip").textContent="⬡ "+(cell.ring===0?"Core":cell.label);
+ $("roleChip").textContent=role.icon+" "+role.name;
+ $("levelChip").textContent="Lv."+run.target;
+ const t=currentTuple();$("typeChip").textContent=t[9]||"Challenge";
+ $("matchChip").textContent=matching?"🏠 Home-field synergy":"🦊 Crossover strategy";
+ $("matchChip").style.borderColor=matching?"rgba(69,224,139,.45)":"rgba(183,140,255,.5)";
+ $("conceptCard").textContent="Concept Card — "+t[5];
+ $("conceptCard").classList.toggle("open",!!run.conceptOpen);
+ $("conceptBtn").setAttribute("aria-pressed",run.conceptOpen?"true":"false");
+ const pcost=powerCostFor(run.roleId,run.target,matching);
+ const pb=$("powerBtn");pb.textContent=run.powerUsed?"✨ "+role.powerName+" used":"✨ "+role.powerName+" ("+pcost+" ⚡)";
+ pb.disabled=run.powerUsed||state.focus<pcost||run.finished||run.failed;
+ $("stepLabel").textContent=run.steps.length>1?("Chain step "+(run.stepIdx+1)+" / "+run.steps.length+" • solving it unlocks the next insight"):"One decisive challenge • 3 misses restart the level";
+}
+function setFeedback(text,cls){const f=$("feedbackBox");if(!text){f.className="feedback";f.textContent="";return;}f.className="feedback open "+(cls||"");f.textContent=text;}
+function setPowerEffect(text){const e=$("powerEffect");if(!text){e.className="effect-banner";e.textContent="";return;}e.className="effect-banner open";e.textContent=text;}
+function renderArenaStep(resetFeedback){
+ if(!run)return;clearTimeout(arenaTimer);
+ const t=currentTuple();$("questionText").textContent=t[0];
+ $("explainBox").classList.remove("open");
+ if(resetFeedback){setFeedback("","");setPowerEffect("");run.wrong={};run.eliminated={};}
+ run.options=currentOptions();
+ const box=$("optionsBox");box.innerHTML="";
+ run.options.forEach((opt,i)=>{
+  const b=document.createElement("button");b.className="option-btn";b.dataset.idx=i;
+  if(run.wrong[i])b.classList.add("wrong");
+  if(run.eliminated[i])b.classList.add("eliminated");
+  b.disabled=!!run.wrong[i]||!!run.eliminated[i]||run.finished||run.failed;
+  b.innerHTML="<span class='opt-key'>"+(i+1)+"</span><span></span>";b.querySelector("span:last-child").textContent=opt.text;
+  b.addEventListener("click",()=>answerOption(i,b));box.appendChild(b);
+ });
+ updateArenaHead();
+}
+function activatePower(){
+ if(!run||run.powerUsed||run.finished||run.failed)return;
+ const role=window.ROLE_BY_ID[run.roleId];const cell=CELL_BY_ID[run.cellId];const matching=run.roleId===cell.nativeRole;const cost=powerCostFor(run.roleId,run.target,matching);
+ if(state.focus<cost){toast("Not enough Focus for role power ("+cost+" ⚡ needed). Focus regenerates from your hive.");return;}
+ state.focus-=cost;run.powerUsed=true;sound("power");save();
+ const tier=roleTier(run.roleId);const t=currentTuple();let msg="";
+ if(role.powerKind==="steps")msg=role.icon+" "+role.powerName+": "+(tier>=4?(t[6]+" "+t[7]):(t[6]+" Key principle: "+t[5]));
+ else if(role.powerKind==="shield"){run.shield=true;msg=role.icon+" "+role.powerName+": a protective field now absorbs the next miss without losing a try.";}
+ else if(role.powerKind==="restore"){if(run.tries<3){run.tries++;msg=role.icon+" "+role.powerName+": restored one try. ●".repeat(run.tries);}else{run.shield=true;msg=role.icon+" "+role.powerName+": tries are full, so it creates a shield for the next miss.";}}
+ else if(role.powerKind==="eliminate"){const count=role.id==="Debugger"?2:(tier>=3?2:1);let n=0;for(let i=0;i<run.options.length&&n<count;i++){if(!run.options[i].correct&&!run.wrong[i]&&!run.eliminated[i]){run.eliminated[i]=true;n++;}}msg=role.icon+" "+role.powerName+": eliminated "+n+" wrong option"+(n===1?"":"s")+" using disciplined evidence.";}
+ else msg=role.icon+" "+role.powerName+" activated.";
+ setPowerEffect(msg);renderArenaStep(false);setPowerEffect(msg);renderResources();
+}
+function addConcept(cellId,roleId,level,stepIdx,concept){
+ const key=roleId+":"+level+":"+stepIdx+":"+concept;state.vault[cellId]=state.vault[cellId]||[];
+ if(!state.vault[cellId].some(v=>v.key===key))state.vault[cellId].push({key:key,roleId:roleId,level:level,concept:concept});
+}
+function answerOption(idx,btn){
+ if(!run||run.finished||run.failed)return;const opt=run.options[idx];if(!opt||run.wrong[idx]||run.eliminated[idx])return;
+ const t=currentTuple();
+ if(opt.correct){
+  state.stats.questionsCorrect++;btn.classList.add("correct");sound("correct");save();
+  if(run.stepIdx<run.steps.length-1){setFeedback("✓ Insight unlocked. That step is solved — the next chained step now uses what you discovered.","good");run.finished=true;updateArenaHead();arenaTimer=setTimeout(()=>{run.stepIdx++;run.wrong={};run.eliminated={};run.finished=false;setFeedback("","");renderArenaStep(true);},780);}
+  else{run.finished=true;setTimeout(winChallenge,450);}
+  return;
+ }
+ run.wrong[idx]=true;btn.classList.remove("correct");btn.classList.add("wrong");btn.disabled=true;
+ if(run.shield){run.shield=false;sound("power");setFeedback("🛡️ Your role shield absorbed that miss — no try was lost. Re-read the evidence and try again.","hint1");updateArenaHead();return;}
+ run.tries--;sound("wrong");
+ if(run.tries===2){setFeedback("Miss 1 used. Hint: "+t[6],"hint1");}
+ else if(run.tries===1){setFeedback("Miss 2 used. Stronger clue: "+t[7],"hint2");}
+ updateArenaHead();
+ if(run.tries<=0)failStep();
+}
+function failStep(){
+ run.failed=true;const t=currentTuple();addConcept(run.cellId,run.roleId,run.target,run.stepIdx,t[5]);save();
+ $("explainText").textContent=t[8]+" Key concept: "+t[5];
+ $("explainBox").classList.add("open");setFeedback("All 3 tries used (○ ○ ○). Study the full explanation, then restart this level — no shame, only learning.","hint2");
+ document.querySelectorAll(".option-btn").forEach(b=>b.disabled=true);updateArenaHead();renderResources();
+}
+function restartLevel(){
+ if(!run)return;run.stepIdx=0;run.tries=3;run.shield=false;run.powerUsed=false;run.eliminated={};run.wrong={};run.finished=false;run.failed=false;run.conceptOpen=false;
+ $("explainBox").classList.remove("open");setFeedback("","");setPowerEffect("");sound("click");renderArenaStep(true);toast("Level restarted with ● ● ● tries. Choose the same role or leave and switch roles.");
+}
+function calculateReward(cell,target,roleId){
+ const st=cellState(cell.id);const syn=synergyInfo(cell);const matching=roleId===cell.nativeRole;
+ let base=12+target*6;
+ const captureBonus=!st.owned?([0,14,24,38][cell.ring]||38):0;
+ const triesBonus=Math.max(0,run?run.tries:1)*3;
+ const tierBonus=(roleTier(roleId)-1)*2;
+ let subtotal=base+captureBonus+triesBonus+tierBonus+syn.points;
+ const roleBonus=Math.round(subtotal*(matching?.20:.10));
+ const total=subtotal+roleBonus;
+ const focusReward=5+target+syn.golden*2;
+ return {base:base,captureBonus:captureBonus,triesBonus:triesBonus,tierBonus:tierBonus,synergy:syn.points,roleBonus:roleBonus,matching:matching,total:total,focusReward:focusReward};
+}
+function winChallenge(){
+ const cell=CELL_BY_ID[run.cellId];const role=window.ROLE_BY_ID[run.roleId];const target=run.target;const wasOwned=cellState(cell.id).owned;const prevLevel=cellState(cell.id).level;
+ const reward=calculateReward(cell,target,run.roleId);
+ state.stars+=reward.total;state.focus=Math.min(100,state.focus+reward.focusReward);state.stats.wins++;state.stats.starsEarned+=reward.total;
+ if(!reward.matching)state.stats.crossoverWins++;
+ if(state.roles[run.roleId])state.roles[run.roleId].wins=(state.roles[run.roleId].wins||0)+1;
+ run.steps.forEach((s,i)=>addConcept(cell.id,run.roleId,target,i,s[5]));
+ const st=cellState(cell.id);
+ if(!wasOwned){st.owned=true;st.level=1;state.stats.captures++;}
+ else if(target>st.level){st.level=target;}
+ const becameGolden=wasOwned&&prevLevel<10&&st.level>=10;
+ save();sound(becameGolden?"golden":"win");
+ $("challengeArea").style.display="none";$("successBox").classList.add("open");
+ $("successTitle").textContent=becameGolden?"🏆 Golden Mastered Cell!":(!wasOwned?"Cell Captured!":"Cell Upgraded to Lv."+target+"!");
+ $("successText").textContent=(becameGolden?"Your hex is now a Golden Mastered Cell. Its aura strengthens all 6 neighbors.":(!wasOwned?"This rival cell now belongs to your beehive. Expand from it or deepen it to Lv.10.":"Your "+role.name+" proof strengthened this cell. The next level will demand deeper knowledge."))+" "+(reward.matching?"Home-field synergy applied.":"Crossover Strategy Bonus earned for proving a different role.");
+ $("rewardLines").innerHTML="";
+ [["⭐","+"+reward.total+" Knowledge Stars"],["⚡","+"+reward.focusReward+" Focus"],["⬡","Lv."+st.level],["🎒","Concept saved to Vault"]].forEach(x=>{const s=document.createElement("span");s.className="chip";s.textContent=x[0]+" "+x[1];$("rewardLines").appendChild(s);});
+ const next=$("nextUpgradeBtn");
+ if(st.level>=10){next.disabled=true;next.textContent="🏆 Golden Mastered";}else{next.disabled=false;next.textContent="Upgrade to Lv."+(st.level+1)+" →";}
+ selectedCellId=cell.id;renderAll();checkAchievements();
+}
+function exitArena(){clearTimeout(arenaTimer);run=null;closeModal("arenaModal");$("challengeArea").style.display="";$("successBox").classList.remove("open");renderAll();}
+function renderVault(){
+ const list=$("vaultList");const ach=$("achList");list.innerHTML="";ach.innerHTML="";
+ ACHIEVEMENTS.forEach(a=>{const un=state.achievements.indexOf(a.id)>=0;const d=document.createElement("div");d.className="ach"+(un?" unlocked":"");d.innerHTML="<div style='font-size:24px'>"+(un?a.icon:"🔒")+"</div><b>"+a.title+"</b><span>"+a.desc+"</span>";ach.appendChild(d);});
+ if(vaultFilterCell){const cell=CELL_BY_ID[vaultFilterCell];const note=document.createElement("div");note.className="note";note.innerHTML="Showing concepts for <b>"+(cell?cell.label+" "+window.ROLE_BY_ID[cell.nativeRole].name:"this cell")+"</b>. <button class='upgrade-btn' id='clearVaultFilter'>Show all</button>";list.appendChild(note);const cb=note.querySelector("#clearVaultFilter");if(cb)cb.addEventListener("click",()=>{vaultFilterCell=null;renderVault();});}
+ let items=[];
+ Object.keys(state.vault).forEach(cellId=>{(state.vault[cellId]||[]).forEach(v=>items.push({cellId:cellId,v:v}));});
+ if(vaultFilterCell)items=items.filter(x=>x.cellId===vaultFilterCell);
+ items.sort((a,b)=>{const ca=CELL_BY_ID[a.cellId],cb=CELL_BY_ID[b.cellId];if((ca?ca.label:"")<(cb?cb.label:""))return-1;return a.v.level-b.v.level;});
+ if(!items.length){const d=document.createElement("div");d.className="note";d.textContent=vaultFilterCell?"No concepts saved for this cell yet. Win or fully learn a challenge here to fill its vault.":"No concepts yet. Concept Cards save automatically when you win a level or learn from a full explanation.";list.appendChild(d);return;}
+ items.forEach(item=>{const cell=CELL_BY_ID[item.cellId];const role=window.ROLE_BY_ID[item.v.roleId];const d=document.createElement("div");d.className="vault-item";d.innerHTML="<b>"+(cell?cell.label:"Cell")+" • Lv."+item.v.level+" • "+item.v.roleId+"</b><p></p>";d.querySelector("p").textContent=item.v.concept;list.appendChild(d);});
+}
+function setZoom(f){view.scale=Math.max(.55,Math.min(3.2,view.scale*f));renderView();}
+function resetView(){view={cx:0,cy:0,scale:1};renderView();}
+function attachEvents(){
+ $("enterBtn").addEventListener("click",()=>openRoleSwitcher(selectedCellId));
+ $("vaultBtn").addEventListener("click",()=>{vaultFilterCell=null;renderVault();openModal("vaultModal");});
+ $("helpBtn").addEventListener("click",()=>openModal("helpModal"));
+ $("closeHelpBtn").addEventListener("click",()=>closeModal("helpModal"));
+ $("closeHelpBtn2").addEventListener("click",()=>closeModal("helpModal"));
+ $("closeVaultBtn").addEventListener("click",()=>closeModal("vaultModal"));
+ $("soundBtn").addEventListener("click",()=>{state.sound=!state.sound;save();renderResources();toast(state.sound?"Sound on 🔊":"Sound muted 🔇");if(state.sound)sound("click");});
+ $("resetBtn").addEventListener("click",()=>{if(window.confirm("Reset all MindIsles progress? This clears cells, stars, vault and achievements.")){try{localStorage.removeItem(SAVE_KEY);}catch(e){}state=defaultState();selectedCellId="0,0";vaultFilterCell=null;closeAllModals();renderAll();save();toast("A fresh hive begins at the Core Cell.");}});
+ document.querySelectorAll(".filter-btn").forEach(b=>b.addEventListener("click",()=>{roleFilter=b.dataset.sector;document.querySelectorAll(".filter-btn").forEach(x=>x.classList.toggle("active",x===b));sound("click");renderRoles();}));
+ $("cancelRoleBtn").addEventListener("click",()=>closeModal("roleModal"));
+ $("cancelRoleBtn2").addEventListener("click",()=>closeModal("roleModal"));
+ $("confirmRoleBtn").addEventListener("click",startArena);
+ $("powerBtn").addEventListener("click",activatePower);
+ $("conceptBtn").addEventListener("click",()=>{if(!run)return;run.conceptOpen=!run.conceptOpen;sound("click");updateArenaHead();});
+ $("restartLevelBtn").addEventListener("click",restartLevel);
+ $("exitArenaBtn").addEventListener("click",exitArena);
+ $("backHiveBtn").addEventListener("click",exitArena);
+ $("nextUpgradeBtn").addEventListener("click",()=>{const id=run?run.cellId:selectedCellId;exitArena();openRoleSwitcher(id);});
+ $("zoomInBtn").addEventListener("click",()=>setZoom(1.22));
+ $("zoomOutBtn").addEventListener("click",()=>setZoom(.82));
+ $("zoomResetBtn").addEventListener("click",resetView);
+ const svg=$("mapSvg");svg.setAttribute("tabindex","0");
+ svg.addEventListener("wheel",e=>{e.preventDefault();setZoom(e.deltaY<0?1.12:.89);},{passive:false});
+ svg.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,cx:view.cx,cy:view.cy,moved:false};try{svg.setPointerCapture(e.pointerId);}catch(err){}});
+ svg.addEventListener("pointermove",e=>{if(!drag)return;const rect=svg.getBoundingClientRect();const w=BOUNDS.w/view.scale,h=BOUNDS.h/view.scale;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;if(drag.moved){view.cx=drag.cx-dx*(w/rect.width);view.cy=drag.cy-dy*(h/rect.height);renderView();}});
+ function endDrag(){if(drag&&drag.moved){suppressClick=true;setTimeout(()=>suppressClick=false,60);}drag=null;}
+ svg.addEventListener("pointerup",endDrag);svg.addEventListener("pointercancel",endDrag);
+ svg.addEventListener("keydown",e=>{const step=35;if(e.key==="ArrowLeft"){view.cx-=step;renderView();e.preventDefault();}else if(e.key==="ArrowRight"){view.cx+=step;renderView();e.preventDefault();}else if(e.key==="ArrowUp"){view.cy-=step;renderView();e.preventDefault();}else if(e.key==="ArrowDown"){view.cy+=step;renderView();e.preventDefault();}else if(e.key==="+"||e.key==="="){setZoom(1.15);}else if(e.key==="-"){setZoom(.87);}});
+ document.addEventListener("keydown",e=>{
+  const arenaOpen=$("arenaModal").classList.contains("open");
+  if(e.key==="Escape"){if(arenaOpen)exitArena();else closeAllModals();return;}
+  if(arenaOpen&&run&&["1","2","3","4"].indexOf(e.key)>=0){const idx=Number(e.key)-1;const btn=document.querySelector("[data-idx='"+idx+"']");if(btn&&!btn.disabled)btn.click();}
+ });
+ document.querySelectorAll(".modal-overlay").forEach(ov=>{ov.addEventListener("click",e=>{if(e.target===ov){if(ov.id==="arenaModal")exitArena();else closeModal(ov.id);}});});
+}
+function init(){
+ buildCells();loadState();applyPassive(true);
+ attachEvents();renderAll();save();
+ setInterval(()=>{state.focus=Math.min(100,state.focus+focusGainPerTick());state.lastSeen=Date.now();save();renderResources();if(run)updateArenaHead();},5000);
+ setTimeout(()=>toast("Welcome to MindIsles! Tap the glowing Core Cell, scout a neighbor, then prove a role."),350);
+ checkAchievements();
+}
+document.addEventListener("DOMContentLoaded",init);
+})();
+
+</script>
+</body>
+</html>
