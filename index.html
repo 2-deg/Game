@@ -2755,7 +2755,7 @@ button:disabled { opacity: 0.48; cursor: default; }
 
       const fitBoth = Math.min(availW / this.sim.cols, availH / this.sim.rows);
       // On portrait phones, zoom IN by default on Home (Clash of Clans feel), and frame all 4 drop rims in Raid!
-      const divW = this.sim.mode === "raid" ? 12.2 : 7.5;
+      const divW = this.sim.mode === "raid" ? 14.6 : 7.5;
       const fitHeightBoost = Math.min(availH / (this.sim.rows * 1.12), availW / divW);
       this.baseTileSize = portrait ? Math.max(fitBoth, fitHeightBoost) : Math.max(24, Math.min(84, fitBoth));
       if (resetCam) {
@@ -4032,7 +4032,7 @@ button:disabled { opacity: 0.48; cursor: default; }
     syncUI();
     if (sim.repairedOnLoad) {
       sim.repairedOnLoad = false;
-      showToast("Realm auto-repaired! All buildings snapped cleanly onto grass.");
+      showToast("Realm repaired! Buildings snapped to grass.");
     } else {
       showToast("Drag/pinch to explore! Open 🎁 DROP or unlock 6 HEROES!");
     }

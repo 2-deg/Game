@@ -48,7 +48,7 @@
 
       const fitBoth = Math.min(availW / this.sim.cols, availH / this.sim.rows);
       // On portrait phones, zoom IN by default on Home (Clash of Clans feel), and frame all 4 drop rims in Raid!
-      const divW = this.sim.mode === "raid" ? 12.2 : 7.5;
+      const divW = this.sim.mode === "raid" ? 14.6 : 7.5;
       const fitHeightBoost = Math.min(availH / (this.sim.rows * 1.12), availW / divW);
       this.baseTileSize = portrait ? Math.max(fitBoth, fitHeightBoost) : Math.max(24, Math.min(84, fitBoth));
       if (resetCam) {

@@ -564,7 +564,7 @@
     syncUI();
     if (sim.repairedOnLoad) {
       sim.repairedOnLoad = false;
-      showToast("Realm auto-repaired! All buildings snapped cleanly onto grass.");
+      showToast("Realm repaired! Buildings snapped to grass.");
     } else {
       showToast("Drag/pinch to explore! Open 🎁 DROP or unlock 6 HEROES!");
     }
