@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="description" content="MindIsles — Visual character-driven knowledge strategy game across a fog-covered beehive kingdom." />
+  <title>MindIsles — Knowledge Beehive Kingdom</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,3 59,18 59,46 32,61 5,46 5,18' fill='%23ffb52e' stroke='%23fff0b3' stroke-width='4'/%3E%3Cpolygon points='32,16 46,24 46,40 32,48 18,40 18,24' fill='%230c1a2e'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" as="image" href="assets/bg-fog-map.jpg" />
+  <link rel="preload" as="image" href="assets/bg-path-arena.jpg" />
+  <link rel="preload" as="image" href="assets/bg-boss-arena.jpg" />
+  <link rel="preload" as="image" href="assets/sprites/math.png" />
+  <link rel="preload" as="image" href="assets/sprites/chem.png" />
+  <link rel="preload" as="image" href="assets/sprites/aero.png" />
+  <link rel="preload" as="image" href="assets/sprites/dev.png" />
+  <link rel="preload" as="image" href="assets/sprites/debug.png" />
+  <link rel="preload" as="image" href="assets/sprites/phys.png" />
+  <link rel="preload" as="image" href="assets/sprites/c_expert.png" />
+  <link rel="preload" as="image" href="assets/sprites/java_expert.png" />
+  <link rel="preload" as="image" href="assets/sprites/enemy_tech.png" />
+  <link rel="preload" as="image" href="assets/sprites/enemy_coder.png" />
+  <link rel="preload" as="image" href="assets/sprites/enemy_phys.png" />
+  <link rel="preload" as="image" href="assets/sprites/boss_crimson.png" />
+  <link rel="preload" as="image" href="assets/sprites/boss_obsidian.png" />
+  <link rel="preload" as="image" href="assets/portraits/math.png" />
+  <link rel="preload" as="image" href="assets/portraits/chem.png" />
+  <link rel="preload" as="image" href="assets/portraits/aero.png" />
+  <link rel="preload" as="image" href="assets/portraits/dev.png" />
+  <link rel="preload" as="image" href="assets/portraits/debug.png" />
+  <link rel="preload" as="image" href="assets/portraits/phys.png" />
+  <link rel="preload" as="image" href="assets/portraits/c_expert.png" />
+  <link rel="preload" as="image" href="assets/portraits/java_expert.png" />
+  <link rel="preload" as="image" href="assets/portraits/boss_crimson.png" />
+  <link rel="preload" as="image" href="assets/portraits/boss_obsidian.png" />
+  <style>/*__CSS__*/</style>
+</head>
+<body>
+  <div id="app">
+    <!-- ========== SCREEN 1: FOG OF WAR BEEHIVE MAP ========== -->
+    <section id="mapScreen" class="screen active" aria-label="Beehive World Map">
+      <div class="map-stage">
+        <img class="screen-bg" src="assets/bg-fog-map.jpg" alt="" />
+        <canvas id="fogCanvas"></canvas>
+        <svg id="mapPathsSvg" class="map-paths-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+        <div id="mapHomeSquad" class="map-home-squad"></div>
+        <div id="mapNodes" class="map-nodes"></div>
+
+        <header class="hud-top">
+          <button id="btnSquad" class="hud-squad-btn" type="button" aria-label="Open Squad">
+            <span class="hud-squad-avatar"><img id="hudHeroImg" src="assets/portraits/math.png" alt="Hero" /></span>
+            <span class="hud-squad-meta">
+              <small id="hudHeroLv">HERO LV.1</small>
+              <span id="hudHeroName">Mathematician</span>
+            </span>
+          </button>
+
+          <div class="hud-res" aria-label="Resources">
+            <div class="res-pill" title="Knowledge Stars"><i class="res-dot star"></i><span id="hudStars">60</span></div>
+            <div class="res-pill" title="Academia"><i class="res-dot acad"></i><span id="hudAcad">120</span></div>
+          </div>
+
+          <div class="hud-actions">
+            <button id="btnPathBar" class="icon-btn" type="button" title="Path Bar">⬡</button>
+            <button id="btnMute" class="icon-btn" type="button" title="Sound">🔊</button>
+            <button id="btnReset" class="icon-btn" type="button" title="Reset">↺</button>
+          </div>
+        </header>
+
+        <div id="mapTitleChip" class="map-title-chip">PATH 1 • 0 / 10</div>
+
+        <div class="map-bottom-bar">
+          <button id="btnMapPlay" class="btn-play" type="button">PLAY</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== SCREEN 2: PATH LEVEL BAR ========== -->
+    <section id="pathScreen" class="screen" aria-label="Path Level Bar">
+      <div class="path-bar-header">
+        <div class="path-bar-title"><span id="pbTitle">PATH 1</span> • <span id="pbProg">0 / 10</span></div>
+        <div id="pbSub" class="path-bar-sub">CRIMSON SPIRE • LV 11 BOSS</div>
+      </div>
+
+      <div class="path-track-wrap">
+        <div id="pathTrack" class="path-track">
+          <div class="path-track-line"><div id="pathTrackFill" class="path-track-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="path-bar-footer">
+        <button id="btnPathBack" class="btn-ghost" type="button">← MAP</button>
+        <button id="btnPathPlay" class="btn-play" type="button">PLAY LV 1</button>
+      </div>
+    </section>
+
+    <!-- ========== SCREEN 3: TURN-BASED CHARACTER CLASH ARENA ========== -->
+    <section id="battleScreen" class="screen" aria-label="Battle Arena">
+      <img id="arenaBg" class="screen-bg" src="assets/bg-path-arena.jpg" alt="" />
+      <canvas id="vfxCanvas"></canvas>
+
+      <div class="arena-hud-top">
+        <div id="playerShields" class="shields" aria-label="Your Shields"></div>
+
+        <div class="arena-stage-tag">
+          <div id="stagePill" class="stage-pill">PATH 1 • LV 1</div>
+          <div id="bossHpWrap" class="boss-hp-wrap"><div id="bossHpFill" class="boss-hp-fill" style="width:100%"></div></div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div id="enemyShields" class="shields" aria-label="Enemy Shields"></div>
+          <button id="btnExplain" class="icon-btn" type="button" title="Concept Tip">?</button>
+          <button id="btnLeaveBattle" class="icon-btn" type="button" title="Back">←</button>
+        </div>
+      </div>
+
+      <!-- ONE Clean Role-Locked or NPC Auto-Answer Pop-Up -->
+      <div id="qPopup" class="q-popup hidden">
+        <div id="qBadge" class="q-badge">MATH • YOUR TURN</div>
+        <div id="qText" class="q-text"></div>
+        <div id="qOpts" class="q-opts"></div>
+        <div id="qReadonlyNote" class="q-readonly-note" style="display:none;"></div>
+      </div>
+
+      <!-- Turn Order Choice Over Live Characters -->
+      <div id="turnChoiceBox" class="turn-choice-box hidden">
+        <div id="turnChoiceTitle" class="turn-choice-title">WHO STARTS FIRST?</div>
+        <div class="turn-choice-btns">
+          <button id="btnYouFirst" class="btn-play" type="button" style="min-width:155px;font-size:14px;">YOU FIRST</button>
+          <button id="btnEnemyFirst" class="btn-play boss" type="button" style="min-width:155px;font-size:14px;">ENEMY FIRST</button>
+        </div>
+      </div>
+
+      <!-- Face-to-Face PNG Character Stage -->
+      <div id="arenaFloor" class="arena-floor"></div>
+
+      <!-- Compact Bottom-Left Squad Bar -->
+      <div id="arenaSquadBar" class="arena-squad-bar"></div>
+    </section>
+
+    <!-- ========== MODALS: SQUAD / RESULT / EXPLAIN ========== -->
+    <div id="squadModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>SQUAD &amp; HERO ROLE</h2>
+          <button id="btnCloseSquad" class="icon-btn" type="button">×</button>
+        </div>
+        <div id="squadGrid" class="squad-grid"></div>
+      </div>
+    </div>
+
+    <div id="resultModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-card result-card">
+        <div id="resultTitle" class="result-title">VICTORY</div>
+        <div id="resultSub" style="font-size:13px;color:var(--muted);font-weight:600;"></div>
+        <div id="resultRewards" class="result-rewards"></div>
+        <div id="resultBtns" class="result-btns"></div>
+      </div>
+    </div>
+
+    <div id="explainModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-card explain-card">
+        <div class="modal-head">
+          <h2 id="explainTitle">KEY INSIGHT</h2>
+          <button id="btnCloseExplain" class="icon-btn" type="button">×</button>
+        </div>
+        <div id="explainBody" class="explain-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>/*__DATA__*/</script>
+  <script>/*__ENGINE__*/</script>
+</body>
+</html>
