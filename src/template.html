@@ -3,64 +3,73 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="CROWNVALE — Sunlit full-screen real-time strategy, base defense, fortress raids, 6 unlockable super-heroes, elite bosses, Guardian pedestals & Trophy Road." />
-  <title>CROWNVALE — Build, Defend, Steal &amp; Raid</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%232499c4' stroke='%23ffe066' stroke-width='4'/%3E%3Cpath d='M16 42L20 22L32 32L44 22L48 42Z' fill='%23ffd647' stroke='%237a4e00' stroke-width='3'/%3E%3C/svg%3E" />
+  <meta name="description" content="CROWNVALE — Living fantasy archipelago strategy, base building, branching tower defense, heroes, raids, Guardian Sanctuary & Research." />
+  <title>CROWNVALE — The Sunward Isles</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23157fa8' stroke='%23facc15' stroke-width='4'/%3E%3Cpath d='M16 42L20 22L32 32L44 22L48 42Z' fill='%23fde047' stroke='%237a4c00' stroke-width='3'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Fredoka:wght@600;700&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <style>/*__CSS__*/</style>
 </head>
 <body>
   <div id="gameRoot">
     <canvas id="gameCanvas"></canvas>
 
-    <!-- Floating Toast, Live Rotating Event Pill & Boss HP Bar -->
+    <!-- Toast, Event Pill, Boss HP Bar & Interactive Tutorial Ribbon -->
     <div id="toast" class="toast"></div>
-    <div id="eventPill" class="event-pill hidden">💰 2× GOLD RUSH • 90s</div>
+    <div id="eventPill" class="event-pill hidden">2× GOLD RUSH • 90s</div>
     <div id="bossBar" class="boss-bar hidden">
-      <div class="boss-bar-head"><span id="bossName">EMPEROR TITAN</span><span id="bossHpTxt">1850/1850</span></div>
+      <div class="boss-bar-head"><span id="bossName">EMPEROR TITAN</span><span id="bossHpTxt">2250/2250</span></div>
       <div class="boss-bar-track"><div id="bossHpFill" class="boss-bar-fill" style="width:100%"></div></div>
     </div>
 
-    <!-- Subtle Camera Zoom / Recenter Controls (Clash-style full-screen phone pan/zoom!) -->
+    <div id="tutBanner" class="tut-banner hidden">
+      <div>
+        <strong id="tutTitle">Fortify the Shore</strong>
+        <p id="tutText">Place an Archer Tower beside the road.</p>
+      </div>
+      <button id="btnSkipTut" class="btn-ghost-sm" type="button">Skip</button>
+    </div>
+
+    <!-- Compact Camera Zoom / Recenter Controls -->
     <div id="camControls" class="cam-controls hidden">
       <button id="btnZoomIn" class="cam-btn" type="button" aria-label="Zoom in">+</button>
       <button id="btnZoomOut" class="cam-btn" type="button" aria-label="Zoom out">−</button>
       <button id="btnRecenter" class="cam-btn" type="button" aria-label="Recenter">⌖</button>
     </div>
 
-    <!-- Title Overlay over live animated sunlit island -->
+    <!-- Grand Fantasy Title Overlay over live sunlit island -->
     <div id="titleOverlay" class="title-overlay">
       <div class="title-card">
-        <div class="crown-badge">👑</div>
+        <div class="title-crest" id="titleCrest"></div>
         <h1>CROWNVALE</h1>
-        <p class="tagline">BUILD • DEFEND • STEAL • RAID</p>
-        <button id="btnPlayGame" class="btn-gold big-play" type="button">PLAY</button>
+        <p class="tagline">THE SUNWARD ISLES</p>
+        <p class="title-sub">Build a living kingdom • Specialize towers • Scout &amp; raid rivals • Awaken Guardians</p>
+        <button id="btnPlayGame" class="btn-gold big-play" type="button">ENTER REALM</button>
       </div>
     </div>
 
-    <!-- Minimal Diegetic HUD -->
+    <!-- Clean Diegetic HUD (SVG icons, zero destructive reset here!) -->
     <header id="hudTop" class="hud-top hidden">
       <div class="hud-group">
         <div class="pill gold-pill">
-          <span class="ico">🪙</span>
-          <strong id="hudGold">160</strong>
-          <em id="hudCps">+11/s</em>
+          <span class="ico" id="icoGold"></span>
+          <strong id="hudGold">180</strong>
+          <em id="hudCps">+5/s</em>
         </div>
         <div class="pill gem-pill">
-          <span class="ico">💎</span>
+          <span class="ico" id="icoGem"></span>
           <strong id="hudGems">35</strong>
         </div>
-        <button id="btnTrophy" class="pill trophy-pill" type="button" title="Open Trophy Road">
-          <span class="ico">🏆</span>
+        <button id="btnTrophy" class="pill trophy-pill" type="button" title="Kingdom Journey">
+          <span class="ico" id="icoTrophy"></span>
           <strong id="hudTrophies">0</strong>
           <span id="trophyDot" class="dot hidden"></span>
         </button>
-        <div id="hudWavePill" class="pill royal-pill">
-          <span class="ico">🌊</span>
+        <button id="hudWavePill" class="pill royal-pill" type="button" title="Change Game Mode">
+          <span class="ico" id="icoWave"></span>
           <strong id="hudWave">W1</strong>
-        </div>
+        </button>
         <div id="hudRaidPill" class="pill raid-pill hidden">
           <span id="hudRaidStars">☆☆☆</span>
           <strong id="hudRaidPct">0%</strong>
@@ -69,36 +78,37 @@
       </div>
 
       <div class="hud-group">
-        <button id="btnOpenRaid" class="hud-btn red-btn" type="button">⚔ RAID</button>
-        <button id="btnOpenDrop" class="hud-btn purple-btn" type="button">🎁 DROP<span id="dropBadge" class="mini-badge hidden">1</span></button>
-        <button id="btnOpenArmy" class="hud-btn blue-btn" type="button">🛡 HERO<span id="armyDot" class="dot hidden"></span></button>
-        <button id="btnQuests" class="hud-icon" type="button" title="Quests" style="position:relative;">🎯<span id="questDot" class="dot hidden"></span></button>
+        <button id="btnOpenRaid" class="hud-btn map-btn" type="button"><span id="icoMap"></span><span>MAP</span></button>
+        <button id="btnOpenDrop" class="hud-btn relic-btn" type="button"><span id="icoDrop"></span><span>RELICS</span><span id="dropBadge" class="mini-badge hidden">1</span></button>
+        <button id="btnOpenArmy" class="hud-btn royal-btn" type="button"><span id="icoHero"></span><span>HEROES</span><span id="armyDot" class="dot hidden"></span></button>
+        <button id="btnOpenResearch" class="hud-icon" type="button" title="Academy Research"></button>
+        <button id="btnQuests" class="hud-icon" type="button" title="Missions & Modes" style="position:relative;"><span id="icoQuest"></span><span id="questDot" class="dot hidden"></span></button>
         <button id="btnSpeed" class="hud-icon speed-btn" type="button" title="Toggle 1x/2x Speed">1×</button>
-        <button id="btnMute" class="hud-icon" type="button" aria-label="Sound">🔊</button>
-        <button id="btnReset" class="hud-icon" type="button" aria-label="Reset">↻</button>
+        <button id="btnSettings" class="hud-icon" type="button" title="Settings & Accessibility"></button>
       </div>
     </header>
 
-    <!-- Selected Building Action Bar -->
+    <!-- Selected Building Action Bar (Upgrade + Move + Branch Specialize + Sell!) -->
     <div id="selBar" class="sel-bar hidden">
       <div class="sel-info">
         <strong id="selName">Keep</strong>
-        <small id="selStats">LV.1 • HP 260/260</small>
+        <small id="selStats">LV.1 • HP 280/280</small>
       </div>
       <div class="sel-btns">
-        <button id="btnSelUp" class="btn-green" type="button">UP 🪙120</button>
+        <button id="btnSelUp" class="btn-green" type="button">UP</button>
+        <button id="btnSelBranch" class="btn-arcane hidden" type="button">EVOLVE</button>
+        <button id="btnSelMove" class="btn-ghost-sm" type="button" title="Reposition">MOVE</button>
         <button id="btnSelSell" class="btn-red-sm" type="button">SELL</button>
         <button id="btnSelClose" class="btn-ghost-sm" type="button">✕</button>
       </div>
     </div>
 
-    <!-- Bottom Contextual Bar -->
+    <!-- Bottom Contextual Dock -->
     <footer id="hudBottom" class="hud-bottom hidden">
-      <!-- Home Build Palette -->
       <div id="buildDock" class="dock">
-        <div id="buildCards" class="build-cards"></div>
+        <div id="buildCards" class="build-cards scroll-row"></div>
         <button id="btnOpenVault" class="b-card vault-btn" type="button">
-          <span class="b-ico">👑</span><strong>VAULT</strong><small id="vaultCps">+4/s</small>
+          <span class="b-ico" id="icoSanctuary"></span><strong>SANCTUARY</strong><small id="vaultCps">+2/s</small>
         </button>
         <button id="btnStartWave" class="btn-wave" type="button">
           <small id="waveBtnSub">WAVE 1</small>
@@ -106,143 +116,252 @@
         </button>
       </div>
 
-      <!-- Home Active Wave Bar (3 Active Battle Powers!) -->
       <div id="waveDock" class="dock hidden">
         <div class="wave-live-pill">
-          <span>⚔</span>
+          <span id="icoWaveSword"></span>
           <strong id="enemiesLeft">0</strong>
         </div>
-        <button id="btnDash" class="btn-skill" type="button">
-          <span id="dashIco">⚡</span><strong id="dashLabel">SPIN</strong>
-        </button>
-        <button id="btnMeteor" class="btn-skill meteor-btn" type="button">
-          <span>🔥</span><strong id="meteorLabel">METEOR</strong>
-        </button>
-        <button id="btnRage" class="btn-skill rage-btn" type="button">
-          <span>💚</span><strong id="rageLabel">RAGE</strong>
-        </button>
+        <button id="btnDash" class="btn-skill" type="button"><strong id="dashLabel">SKILL</strong></button>
+        <button id="btnMeteor" class="btn-skill meteor-btn" type="button"><strong id="meteorLabel">METEOR</strong></button>
+        <button id="btnRage" class="btn-skill rage-btn" type="button"><strong id="rageLabel">RAGE</strong></button>
       </div>
 
-      <!-- Raid Deployment Bar -->
       <div id="raidDock" class="dock hidden">
         <div id="raidCards" class="build-cards"></div>
-        <button id="btnRaidMeteor" class="b-card spell-mini" type="button"><span class="b-ico">🔥</span><strong>Meteor</strong><small id="raidMetLbl">RDY</small></button>
-        <button id="btnRaidRage" class="b-card spell-mini" type="button"><span class="b-ico">💚</span><strong>Rage</strong><small id="raidRagLbl">RDY</small></button>
+        <button id="btnRaidRally" class="b-card rally-mini" type="button"><span class="b-ico" id="icoRally"></span><strong>Flare</strong><small id="raidRallyLbl">TAP</small></button>
+        <button id="btnRaidMeteor" class="b-card spell-mini" type="button"><span class="b-ico" id="icoRMeteor"></span><strong>Meteor</strong><small id="raidMetLbl">RDY</small></button>
+        <button id="btnRaidRage" class="b-card spell-mini" type="button"><span class="b-ico" id="icoRRage"></span><strong>Rage</strong><small id="raidRagLbl">RDY</small></button>
         <button id="btnExitRaid" class="btn-red-sm big-exit" type="button">HOME</button>
       </div>
     </footer>
 
-    <!-- Modal: Raid Scout Map -->
+    <!-- Modal 1: Archipelago World Map & Pre-Battle Scout (Nautical Sepia & Teal!) -->
     <div id="raidModal" class="modal-bg">
-      <div class="modal-box">
+      <div class="modal-box theme-map">
         <div class="modal-head">
-          <h2>⚔ RAID &amp; STEAL GUARDIANS</h2>
+          <h2>THE SUNWARD ISLES — WORLD MAP</h2>
           <button id="btnCloseRaid" class="btn-ghost-sm" type="button">✕</button>
         </div>
-        <div id="raidList" class="card-grid"></div>
+        <div id="mapView">
+          <div class="world-chart" id="worldChart">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="sea-routes">
+              <path d="M20,66 Q29,50 38,42 T57,60 T74,36 T84,72" fill="none" stroke="rgba(253,224,71,0.58)" stroke-width="0.9" stroke-dasharray="2.4,2" />
+            </svg>
+            <div id="mapNodes"></div>
+          </div>
+          <p class="map-tip">Select any territory banner to scout its defenses, weaknesses &amp; customize your invasion army.</p>
+        </div>
+        <div id="scoutView" class="hidden">
+          <button id="btnBackToMap" class="btn-ghost-sm" type="button" style="margin-bottom:10px;">← World Map</button>
+          <div class="scout-grid">
+            <div class="scout-preview-wrap">
+              <canvas id="scoutCanvas" width="320" height="200"></canvas>
+              <div id="scoutGuardianChip" class="steal-chip"></div>
+            </div>
+            <div class="scout-intel">
+              <span id="scoutDiff" class="diff-tag">EASY</span>
+              <h3 id="scoutName">Sunmeadow Bay</h3>
+              <p id="scoutLore" class="muted-lore"></p>
+              <div id="scoutStats" class="intel-list"></div>
+            </div>
+          </div>
+          <div class="loadout-box">
+            <div class="loadout-head">
+              <strong>INVASION LOADOUT</strong>
+              <span id="loadoutCap">Capacity 14 / 14</span>
+            </div>
+            <div id="loadoutControls" class="loadout-row"></div>
+            <button id="btnLaunchRaid" class="btn-gold" type="button" style="width:100%;margin-top:10px;">LAUNCH ASSAULT</button>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- Modal: 6 Heroes, Squad, Weapons & Skins (4 Clean Tabs!) -->
-    <div id="armyModal" class="modal-bg">
-      <div class="modal-box">
+    <!-- Modal 2: Tower Branch Specialization Picker -->
+    <div id="branchModal" class="modal-bg">
+      <div class="modal-box theme-royal" style="max-width:520px;">
         <div class="modal-head">
-          <h2>🛡 HEROES &amp; GEAR</h2>
+          <h2>SPECIALIZE TOWER</h2>
+          <button id="btnCloseBranch" class="btn-ghost-sm" type="button">✕</button>
+        </div>
+        <p class="muted-lore" style="margin-bottom:12px;">Choose a permanent tactical path for this fortress tower. Each path counters different enemies.</p>
+        <div id="branchGrid" class="perk-grid" style="grid-template-columns:1fr 1fr;"></div>
+      </div>
+    </div>
+
+    <!-- Modal 3: Royal Hero Hall, Training Ground & Blacksmith Forge -->
+    <div id="armyModal" class="modal-bg">
+      <div class="modal-box theme-royal" id="armyModalBox">
+        <div class="modal-head">
+          <h2 id="armyModalTitle">ROYAL HERO HALL</h2>
           <button id="btnCloseArmy" class="btn-ghost-sm" type="button">✕</button>
         </div>
         <div class="tabs-row" id="gearTabs">
-          <button class="tab-btn active" type="button" data-gt="heroes">HEROES</button>
-          <button class="tab-btn" type="button" data-gt="squad">SQUAD</button>
-          <button class="tab-btn" type="button" data-gt="weapons">WEAPONS</button>
-          <button class="tab-btn" type="button" data-gt="skins">SKINS</button>
+          <button class="tab-btn active" type="button" data-gt="heroes">HERO HALL</button>
+          <button class="tab-btn" type="button" data-gt="squad">TRAINING</button>
+          <button class="tab-btn" type="button" data-gt="weapons">FORGE</button>
+          <button class="tab-btn" type="button" data-gt="skins">ARMORY</button>
         </div>
+        <div id="heroShowcase" class="hero-showcase hidden"></div>
         <div id="armyList" class="card-grid"></div>
       </div>
     </div>
 
-    <!-- Modal: Quests -->
-    <div id="questModal" class="modal-bg">
-      <div class="modal-box">
+    <!-- Modal 4: Research Academy (Deep Sapphire Tech Tree!) -->
+    <div id="researchModal" class="modal-bg">
+      <div class="modal-box theme-academy">
         <div class="modal-head">
-          <h2>🎯 QUESTS &amp; REWARDS</h2>
-          <button id="btnCloseQuests" class="btn-ghost-sm" type="button">✕</button>
+          <h2>ROYAL ACADEMY — RESEARCH</h2>
+          <button id="btnCloseResearch" class="btn-ghost-sm" type="button">✕</button>
         </div>
-        <div id="questList" class="card-grid"></div>
+        <p class="muted-lore" style="margin-bottom:12px;">Unlock permanent kingdom advancements across Economy, Warfare &amp; Arcana.</p>
+        <div id="researchGrid" class="research-grid"></div>
       </div>
     </div>
 
-    <!-- Modal: Guardian Pedestals & Vault (Collect / Swap / Fuse 3→1!) -->
+    <!-- Modal 5: Guardian Sanctuary (Deep Emerald & Moonstone!) -->
     <div id="vaultModal" class="modal-bg">
-      <div class="modal-box">
+      <div class="modal-box theme-sanctuary">
         <div class="modal-head">
-          <h2>👑 GUARDIAN VAULT</h2>
+          <h2>GUARDIAN SANCTUARY <small id="codexCount" class="codex-pill">1/12</small></h2>
           <div style="display:flex;gap:6px;align-items:center;">
-            <button id="btnFuse" class="btn-green" type="button">✨ FUSE 3→1</button>
+            <button id="btnFuse" class="btn-green" type="button">FUSE 3→1</button>
             <button id="btnCloseVault" class="btn-ghost-sm" type="button">✕</button>
           </div>
         </div>
-        <p style="font-size:12px;font-weight:700;color:#5a6d82;margin-bottom:10px;">Active Island Pedestals (earn Gold/sec right on your island!):</p>
-        <div id="pedestalGrid" class="card-grid" style="margin-bottom:14px;"></div>
-        <h3 style="font-family:var(--font-title);font-size:16px;margin-bottom:8px;">Backpack Vault</h3>
-        <div id="vaultList" class="card-grid"></div>
+        <div class="tabs-row" id="sancTabs">
+          <button class="tab-btn active" type="button" data-st="pedestals">HABITATS</button>
+          <button class="tab-btn" type="button" data-st="expeditions">EXPEDITIONS</button>
+          <button class="tab-btn" type="button" data-st="codex">CODEX</button>
+        </div>
+        <div id="sancPedView">
+          <p class="muted-lore" style="margin-bottom:8px;">Active Guardians generate Gold &amp; grant real battlefield synergies on your island.</p>
+          <div id="pedestalGrid" class="card-grid" style="margin-bottom:14px;"></div>
+          <h3 class="sec-h3">Sanctuary Reserve (Equip, Evolve or Send on Expedition)</h3>
+          <div id="vaultList" class="card-grid"></div>
+        </div>
+        <div id="sancExpView" class="hidden"></div>
+        <div id="sancCodexView" class="hidden"></div>
       </div>
     </div>
 
-    <!-- Modal: Mystery Starr-Drop Chest Shop & 3-Tap Opener -->
-    <div id="dropModal" class="modal-bg">
-      <div class="modal-box">
+    <!-- Modal 6: Royal Mission Board & Game Modes (Cedar & Wax Seal!) -->
+    <div id="questModal" class="modal-bg">
+      <div class="modal-box theme-board">
         <div class="modal-head">
-          <h2>🎁 MYSTERY DROPS</h2>
+          <h2>MISSIONS &amp; BATTLE MODES</h2>
+          <button id="btnCloseQuests" class="btn-ghost-sm" type="button">✕</button>
+        </div>
+        <div class="tabs-row" id="questTabs">
+          <button class="tab-btn active" type="button" data-qt="missions">MISSIONS</button>
+          <button class="tab-btn" type="button" data-qt="modes">GAME MODES</button>
+        </div>
+        <div id="questList" class="card-grid"></div>
+        <div id="modeList" class="card-grid hidden"></div>
+      </div>
+    </div>
+
+    <!-- Modal 7: Mystery Relic Chests & Reveal -->
+    <div id="dropModal" class="modal-bg">
+      <div class="modal-box theme-relic">
+        <div class="modal-head">
+          <h2>MYSTERY RELICS</h2>
           <button id="btnCloseDrop" class="btn-ghost-sm" type="button">✕</button>
         </div>
         <div id="dropShop" class="card-grid"></div>
+        <div id="dropOdds" class="odds-box"></div>
       </div>
     </div>
 
     <div id="dropOpenModal" class="modal-bg">
-      <div class="modal-box result-box" style="text-align:center;">
+      <div class="modal-box theme-relic result-box" style="text-align:center;">
         <div id="dropRarTag" class="rar-pill">COMMON</div>
         <button id="dropStageBtn" class="drop-stage-btn" type="button">
-          <div id="dropBigIcon" class="drop-big-ico">🎁</div>
-          <div id="dropHint" class="drop-hint">TAP 3× TO OPEN!</div>
+          <canvas id="dropRevealCanvas" width="140" height="120"></canvas>
+          <div id="dropHint" class="drop-hint">TAP 3× TO AWAKEN</div>
         </button>
         <div id="dropLoot" class="res-rewards hidden"></div>
-        <button id="btnClaimDrop" class="btn-gold hidden" type="button" style="width:100%;">COLLECT!</button>
+        <button id="btnClaimDrop" class="btn-gold hidden" type="button" style="width:100%;">CLAIM GUARDIAN</button>
       </div>
     </div>
 
-    <!-- Modal: Trophy Road -->
+    <!-- Modal 8: Kingdom Journey (Trophy Road) -->
     <div id="trophyModal" class="modal-bg">
-      <div class="modal-box">
+      <div class="modal-box theme-journey">
         <div class="modal-head">
-          <h2>🏆 TROPHY ROAD (<span id="trCount">0</span>)</h2>
+          <h2>KINGDOM JOURNEY (<span id="trCount">0</span>)</h2>
           <button id="btnCloseTrophy" class="btn-ghost-sm" type="button">✕</button>
         </div>
         <div id="trophyList" class="card-grid"></div>
       </div>
     </div>
 
-    <!-- Modal: Between-Wave Perk Draft -->
+    <!-- Modal 9: Wave Clear Perk Draft -->
     <div id="perkModal" class="modal-bg">
-      <div class="modal-box" style="max-width:620px;text-align:center;">
-        <div class="modal-head" style="justify-content:center;">
-          <h2>✨ WAVE CLEAR — PICK 1 PERK!</h2>
-        </div>
-        <div id="perkSub" style="font-weight:700;color:#4a6178;margin-bottom:14px;font-size:14px;"></div>
+      <div class="modal-box theme-royal" style="max-width:620px;text-align:center;">
+        <div class="modal-head" style="justify-content:center;"><h2>VICTORY — CHOOSE A BLESSING</h2></div>
+        <div id="perkSub" class="muted-lore" style="margin-bottom:14px;"></div>
         <div id="perkList" class="perk-grid"></div>
       </div>
     </div>
 
-    <!-- Modal: Raid Result / Game Over -->
+    <!-- Modal 10: Detailed Battle Report / Defeat -->
     <div id="resultModal" class="modal-bg">
-      <div class="modal-box result-box">
+      <div class="modal-box theme-royal result-box">
         <div id="resStars" class="res-stars">★★★</div>
         <h2 id="resTitle">VICTORY!</h2>
         <p id="resSub"></p>
         <div id="resRewards" class="res-rewards"></div>
+        <div id="resReport" class="report-log hidden"></div>
         <div class="res-btns">
           <button id="btnResHome" class="btn-gold" type="button">HOME</button>
           <button id="btnResAction" class="btn-green" type="button">NEXT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 11: Settings, Accessibility, Save Backup & Safe Reset -->
+    <div id="settingsModal" class="modal-bg">
+      <div class="modal-box theme-slate">
+        <div class="modal-head">
+          <h2>SETTINGS &amp; ACCESSIBILITY</h2>
+          <button id="btnCloseSettings" class="btn-ghost-sm" type="button">✕</button>
+        </div>
+        <div class="settings-grid">
+          <label class="set-row"><span>Sound Effects</span><input id="setSfx" type="range" min="0" max="1" step="0.05" /></label>
+          <label class="set-row"><span>Music (Dorian Harp)</span><input id="setMusic" type="range" min="0" max="1" step="0.05" /></label>
+          <label class="set-row"><span>Ocean Ambience</span><input id="setAmb" type="range" min="0" max="1" step="0.05" /></label>
+          <label class="set-row"><span>Day / Night Cycle</span>
+            <select id="setDay">
+              <option value="auto">Auto Cycle</option>
+              <option value="day">Sunlit Day</option>
+              <option value="dusk">Warm Dusk</option>
+              <option value="night">Starlit Night</option>
+            </select>
+          </label>
+          <label class="set-row"><span>Graphics Quality</span>
+            <select id="setQual">
+              <option value="high">High (Clouds &amp; Weather)</option>
+              <option value="balanced">Balanced (Battery Saver)</option>
+            </select>
+          </label>
+          <label class="set-row"><span>Interface Scale</span><input id="setScale" type="range" min="0.85" max="1.2" step="0.05" /></label>
+          <label class="set-row"><span>Larger Text</span><input id="setLarge" type="checkbox" /></label>
+          <label class="set-row"><span>Reduced Motion</span><input id="setReduced" type="checkbox" /></label>
+          <label class="set-row"><span>Color-Independent Markers</span><input id="setCB" type="checkbox" /></label>
+        </div>
+        <div class="settings-actions">
+          <button id="btnReplayTut" class="btn-ghost-sm" type="button">Replay Tutorial</button>
+          <button id="btnExportSave" class="btn-green" type="button">Export Backup</button>
+          <button id="btnImportSave" class="btn-purple-sm" type="button">Import Backup</button>
+          <button id="btnDangerReset" class="btn-red-sm" type="button">Reset Kingdom…</button>
+        </div>
+        <div id="resetConfirmBox" class="reset-confirm hidden">
+          <p>Permanently erase all saved buildings, heroes, Guardians and trophies?</p>
+          <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;">
+            <button id="btnCancelReset" class="btn-ghost-sm" type="button">Cancel</button>
+            <button id="btnConfirmReset" class="btn-red-sm" type="button">YES, ERASE ALL</button>
+          </div>
         </div>
       </div>
     </div>

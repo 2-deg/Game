@@ -1,43 +1,99 @@
-/* Crownvale — Crisp Tactile Web Audio Foley Synthesizer (Zero external audio files needed) */
+/* Crownvale v4 — Web Audio Foley, Gentle Dorian Harp Music & Ocean Ambience
+ * Separate SFX, Music, and Ambience volume controls (zero external MP3 downloads!).
+ */
 (function (root) {
   "use strict";
 
   let ctx = null;
   let muted = false;
+  let sfxVol = 0.8;
+  let musicVol = 0.35;
+  let ambVol = 0.28;
   let coinPitch = 0;
   let coinTimer = null;
+  let musicTimer = null;
+  let ambGain = null;
+  let ambStarted = false;
+
+  const SCALE = [293.66, 329.63, 349.23, 440.00, 493.88, 523.25, 587.33]; // D Dorian sunlit harbor mood
+  let stepIdx = 0;
 
   function ensure() {
     if (muted) return null;
     try {
       if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
       if (ctx.state === "suspended") ctx.resume();
+      if (!ambStarted) startAmbience();
       return ctx;
     } catch (_) { return null; }
   }
 
-  function tone(freq, dur, type, vol, endFreq, delay = 0) {
-    const c = ensure();
-    if (!c) return;
+  function startAmbience() {
+    if (!ctx || ambStarted) return;
+    ambStarted = true;
     try {
-      const t = c.currentTime + delay;
-      const o = c.createOscillator();
-      const g = c.createGain();
+      const len = ctx.sampleRate * 2;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * 0.5;
+      const src = ctx.createBufferSource();
+      src.buffer = buf; src.loop = true;
+      const filt = ctx.createBiquadFilter();
+      filt.type = "lowpass"; filt.frequency.value = 340;
+      ambGain = ctx.createGain();
+      ambGain.gain.value = muted ? 0 : ambVol * 0.08;
+      src.connect(filt); filt.connect(ambGain); ambGain.connect(ctx.destination);
+      src.start();
+    } catch (_) {}
+    if (!musicTimer) {
+      musicTimer = setInterval(() => {
+        if (muted || musicVol <= 0.01 || !ctx || ctx.state !== "running") return;
+        const n = SCALE[[0, 2, 4, 3, 1, 5, 4, 6][stepIdx % 8]];
+        stepIdx += 1;
+        rawTone(n, 1.35, "sine", 0.032 * musicVol, n * 0.998, 0);
+        if (stepIdx % 4 === 1) rawTone(n * 0.5, 2.0, "triangle", 0.024 * musicVol, n * 0.5, 0);
+      }, 950);
+    }
+  }
+
+  function rawTone(freq, dur, type, vol, endFreq, delay = 0) {
+    if (!ctx || vol <= 0.0005) return;
+    try {
+      const t = ctx.currentTime + delay;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
       o.type = type || "triangle";
       o.frequency.setValueAtTime(freq, t);
       if (endFreq) o.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), t + dur);
-      g.gain.setValueAtTime(vol || 0.08, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      o.connect(g);
-      g.connect(c.destination);
-      o.start(t);
-      o.stop(t + dur + 0.01);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
     } catch (_) {}
   }
 
+  function tone(freq, dur, type, vol, endFreq, delay = 0) {
+    const c = ensure();
+    if (!c || sfxVol <= 0.01) return;
+    rawTone(freq, dur, type, (vol || 0.08) * sfxVol, endFreq, delay);
+  }
+
   const audio = {
+    unlock: () => ensure(),
     isMuted: () => muted,
-    setMuted: (m) => { muted = !!m; },
+    setMuted: (m) => {
+      muted = !!m;
+      if (ambGain) ambGain.gain.value = muted ? 0 : ambVol * 0.08;
+    },
+    setVolumes: ({ sfx, music, ambience } = {}) => {
+      if (typeof sfx === "number") sfxVol = Math.max(0, Math.min(1, sfx));
+      if (typeof music === "number") musicVol = Math.max(0, Math.min(1, music));
+      if (typeof ambience === "number") {
+        ambVol = Math.max(0, Math.min(1, ambience));
+        if (ambGain) ambGain.gain.value = muted ? 0 : ambVol * 0.08;
+      }
+    },
+    getVolumes: () => ({ sfx: sfxVol, music: musicVol, ambience: ambVol, muted }),
     tap: () => tone(520, 0.055, "sine", 0.045, 700),
     build: () => {
       tone(160, 0.11, "triangle", 0.12, 85);
@@ -67,8 +123,17 @@
       tone(70, 0.2, "triangle", 0.12, 28);
     },
     magic: () => tone(520, 0.14, "sine", 0.06, 1080),
+    frost: () => { tone(880, 0.12, "sine", 0.055, 1320); tone(1240, 0.14, "triangle", 0.04, 680, 0.04); },
+    storm: () => { tone(190, 0.16, "sawtooth", 0.07, 65); tone(920, 0.08, "square", 0.03, 240, 0.02); },
+    heal: () => { tone(523, 0.16, "sine", 0.055, 659); tone(659, 0.2, "sine", 0.05, 784, 0.08); },
     dash: () => tone(220, 0.16, "sawtooth", 0.065, 620),
     hit: () => tone(190, 0.06, "square", 0.035, 90),
+    reveal: (tier) => {
+      const base = 360 + tier * 70;
+      tone(base, 0.15, "triangle", 0.07, base * 1.25);
+      tone(base * 1.25, 0.18, "sine", 0.08, base * 1.5, 0.08);
+      if (tier >= 3) tone(base * 2, 0.32, "triangle", 0.09, base * 2.5, 0.16);
+    },
     horn: () => {
       tone(220, 0.28, "sawtooth", 0.07, 235);
       tone(294, 0.34, "sawtooth", 0.065, 310, 0.16);

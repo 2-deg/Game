@@ -1,75 +1,177 @@
-/* Crownvale v3 — Full-Screen Mobile Pan/Pinch Zoom, 6 Unlockable Super-Heroes,
- * Raid Hero Deployment, Elite Boss HP Bar, Quests, Guardian Pedestals, Drops & Trophy Road!
+/* Crownvale v4 — Main Entry Controller
+ * Connects Canvas Engine, SVG Icons, World Map & Scout, Army Loadout, Branching Towers,
+ * Royal Hero Hall, Forge, Research Academy, Guardian Sanctuary, Mystery Relics,
+ * Battle Reports, Game Modes, Interactive Tutorial & Accessibility Settings.
  */
 (function () {
   "use strict";
 
   const M = window.CV_MAPS;
+  const L = window.CV_LORE;
   const A = window.CV_AUDIO;
+  const I = window.CV_ICONS;
+  const SP = window.CV_SPRITES;
+  const canvas = document.getElementById("gameCanvas");
   const $ = (id) => document.getElementById(id);
+
+  const BUILD_ORDER = ["mine", "archer", "cannon", "arcane", "shrine", "barracks", "academy", "trap", "wall"];
+  const RAID_ORDER = ["hero", "knight", "archer", "giant", "mage"];
 
   let selectedBuildType = null;
   let selectedBuildingId = null;
+  let movingBuildingId = null;
   let targetingMeteor = false;
-  let gearTab = "heroes"; // "heroes" | "squad" | "weapons" | "skins"
+  let targetingRally = false;
+  let gearTab = "heroes";
+  let sancTab = "pedestals";
+  let questTab = "missions";
+  let scoutRegion = null;
+  let customLoadout = { knight: 5, archer: 4, giant: 2, mage: 2 };
+  let dropSession = null;
   let toastTimer = null;
+  let sim = null;
+  let ren = null;
+
+  const fmt = (n) => n >= 1000000 ? `${(n / 1e6).toFixed(1)}M` : (n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(Math.floor(n)));
 
   function showToast(msg) {
     const el = $("toast");
+    if (!el) return;
     el.textContent = msg;
     el.classList.add("show");
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2500);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
   }
 
-  let sim = null;
-  let ren = null;
+  function closeModals() {
+    document.querySelectorAll(".modal-bg").forEach((m) => m.classList.remove("open"));
+  }
+
+  // Hydrate crisp SVG icons throughout HUD & Title
+  function injectIcons() {
+    $("titleCrest").innerHTML = I.icon("crown", 54);
+    $("icoGold").innerHTML = I.icon("coin", 16);
+    $("icoGem").innerHTML = I.icon("gem", 15);
+    $("icoTrophy").innerHTML = I.icon("trophy", 15);
+    $("icoWave").innerHTML = I.icon("wave", 15);
+    $("icoMap").innerHTML = I.icon("map", 14);
+    $("icoDrop").innerHTML = I.icon("chest", 14);
+    $("icoHero").innerHTML = I.icon("shield", 14);
+    $("btnOpenResearch").innerHTML = I.icon("book", 15);
+    $("icoQuest").innerHTML = I.icon("target", 15);
+    $("btnSettings").innerHTML = I.icon("gear", 15);
+    $("icoSanctuary").innerHTML = I.icon("crown", 16);
+    $("icoWaveSword").innerHTML = I.icon("sword", 16);
+    $("icoRally").innerHTML = I.icon("flag", 15);
+    $("icoRMeteor").innerHTML = I.icon("flame", 15);
+    $("icoRRage").innerHTML = I.icon("heal", 15);
+  }
+
+  // Apply Accessibility Settings immediately to DOM
+  function applyDOMAccessibility() {
+    if (!sim) return;
+    const st = sim.save.settings || {};
+    document.body.classList.toggle("large-text", !!st.largeText);
+    const root = $("gameRoot");
+    if (root) {
+      const sc = Number(st.uiScale) || 1;
+      $("hudTop").style.fontSize = `${Math.round(sc * 100)}%`;
+      $("hudBottom").style.transform = `translateX(-50%) scale(${sc})`;
+      $("hudBottom").style.transformOrigin = "bottom center";
+    }
+  }
+
   sim = new window.CV_SIM({
-    onToast: showToast,
     onUI: () => { if (sim && ren) syncUI(); },
+    onToast: (msg) => showToast(msg),
     onWaveClear: (waveNum, bonus) => openPerkDraft(waveNum, bonus),
     onRaidEnd: (res) => openRaidResult(res),
     onGameOver: () => openGameOver(),
-    onHome: () => { selectedBuildType = null; selectedBuildingId = null; targetingMeteor = false; if (ren) { ren.selectedTile = null; ren.resize(true); } syncUI(); }
+    onHome: () => { selectedBuildType = null; selectedBuildingId = null; movingBuildingId = null; targetingMeteor = false; targetingRally = false; if (ren) { ren.placingType = null; ren.movingBuilding = null; ren.selectedTile = null; } }
   });
-
-  const canvas = $("gameCanvas");
   ren = new window.CV_RENDER(canvas, sim);
-  window.addEventListener("resize", () => ren.resize(false));
+  injectIcons();
+  applyDOMAccessibility();
 
-  // ====== KEYBOARD CONTROLS ======
-  const keys = new Set();
-  function updateHeroKeys() {
-    let dx = 0, dy = 0;
-    if (keys.has("KeyW") || keys.has("ArrowUp")) dy -= 1;
-    if (keys.has("KeyS") || keys.has("ArrowDown")) dy += 1;
-    if (keys.has("KeyA") || keys.has("ArrowLeft")) dx -= 1;
-    if (keys.has("KeyD") || keys.has("ArrowRight")) dx += 1;
-    const len = Math.hypot(dx, dy);
-    sim.heroInput.dx = len > 0 ? dx / len : 0;
-    sim.heroInput.dy = len > 0 ? dy / len : 0;
-  }
-  window.addEventListener("keydown", (e) => {
-    if (e.code === "Space") { e.preventDefault(); sim.triggerHeroDash(); return; }
-    if (e.code === "KeyE") { sim.castRage(); return; }
-    keys.add(e.code); updateHeroKeys();
-  });
-  window.addEventListener("keyup", (e) => { keys.delete(e.code); updateHeroKeys(); });
-
-  // ====== CLASH-STYLE 1-FINGER PAN + 2-FINGER PINCH ZOOM + TAP ======
-  const activePointers = new Map();
+  // ====== MULTI-TOUCH PINCH ZOOM, DRAG PAN & TAP HANDLER ======
+  const activePtrs = new Map();
   let dragStart = null;
-  let didDrag = false;
+  let dragged = false;
   let lastPinchDist = null;
+  let downAt = 0;
 
-  function handleCanvasTap(clientX, clientY) {
-    const r = canvas.getBoundingClientRect();
-    const pt = ren.screenToGrid(clientX - r.left, clientY - r.top);
-    const { gx, gy, x, y } = pt;
+  function canvasPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    A.unlock();
+    const p = canvasPos(e);
+    activePtrs.set(e.pointerId, p);
+    if (activePtrs.size === 1) {
+      dragStart = { x: p.x, y: p.y, lx: p.x, ly: p.y };
+      dragged = false;
+      downAt = performance.now();
+    } else if (activePtrs.size === 2) {
+      const pts = [...activePtrs.values()];
+      lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      dragged = true;
+    }
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    const p = canvasPos(e);
+    ren.hoverTile = ren.screenToGrid(p.x, p.y);
+    if (!activePtrs.has(e.pointerId)) return;
+    activePtrs.set(e.pointerId, p);
+
+    if (activePtrs.size === 2) {
+      const pts = [...activePtrs.values()];
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      if (lastPinchDist && dist > 10) ren.zoomBy(dist / lastPinchDist);
+      lastPinchDist = dist;
+      dragged = true;
+      return;
+    }
+    if (activePtrs.size === 1 && dragStart) {
+      const moved = Math.hypot(p.x - dragStart.x, p.y - dragStart.y);
+      if (moved > 9) {
+        dragged = true;
+        ren.panBy(p.x - dragStart.lx, p.y - dragStart.ly);
+        dragStart.lx = p.x;
+        dragStart.ly = p.y;
+      }
+    }
+  });
+
+  function endPtr(e) {
+    const wasTap = activePtrs.size === 1 && !dragged && (performance.now() - downAt) < 420;
+    activePtrs.delete(e.pointerId);
+    if (activePtrs.size < 2) lastPinchDist = null;
+    if (activePtrs.size === 0) dragStart = null;
+    if (wasTap) handleWorldTap(canvasPos(e));
+  }
+  canvas.addEventListener("pointerup", endPtr);
+  canvas.addEventListener("pointercancel", endPtr);
+  canvas.addEventListener("wheel", (e) => { e.preventDefault(); ren.zoomBy(e.deltaY < 0 ? 1.12 : 0.89); }, { passive: false });
+
+  function handleWorldTap(p) {
+    if (!$("titleOverlay").classList.contains("hidden")) return;
+    const hit = ren.screenToGrid(p.x, p.y);
 
     if (targetingMeteor) {
-      if (sim.castMeteor(x, y)) {
+      if (sim.castMeteor(hit.x, hit.y)) {
         targetingMeteor = false;
+        canvas.classList.remove("targeting");
+        syncUI();
+      }
+      return;
+    }
+    if (targetingRally && sim.mode === "raid") {
+      if (sim.setRallyPoint(hit.x, hit.y)) {
+        targetingRally = false;
         canvas.classList.remove("targeting");
         syncUI();
       }
@@ -77,116 +179,109 @@
     }
 
     if (sim.mode === "raid") {
-      sim.deployRaidTroop(gx, gy);
+      sim.deployRaidTroop(hit.gx, hit.gy);
       return;
     }
 
-    if (M.PEDESTAL_SPOTS && M.PEDESTAL_SPOTS.some((sp) => sp.x === gx && sp.y === gy)) {
-      openVaultModal();
-      return;
-    }
-
-    const existing = sim.getBuildingAt(gx, gy);
-    if (existing) {
-      A.tap();
-      selectedBuildType = null;
-      selectedBuildingId = existing.id;
-      ren.selectedTile = { gx, gy };
-      syncUI();
-      return;
-    }
-    if (selectedBuildType && sim.canBuildAt(gx, gy)) {
-      if (sim.buildOnTile(gx, gy, selectedBuildType)) {
-        const b = sim.getBuildingAt(gx, gy);
-        selectedBuildingId = b ? b.id : null;
-        ren.selectedTile = { gx, gy };
+    if (movingBuildingId) {
+      if (sim.moveBuilding(movingBuildingId, hit.gx, hit.gy)) {
+        movingBuildingId = null;
+        ren.movingBuilding = null;
+        selectedBuildingId = null;
+        ren.selectedTile = null;
+        syncUI();
       } else {
-        showToast("Not enough Gold!");
+        showToast("Tap an empty green grass tile!");
       }
+      return;
+    }
+
+    if (selectedBuildType) {
+      if (sim.buildOnTile(hit.gx, hit.gy, selectedBuildType)) {
+        sim.advanceTutorial(1);
+        const def = M.BUILDINGS[selectedBuildType];
+        if (sim.save.gold < def.cost) {
+          selectedBuildType = null;
+          ren.placingType = null;
+        }
+        syncUI();
+      } else {
+        showToast("Tap an empty green grass tile!");
+      }
+      return;
+    }
+
+    const b = sim.getBuildingAt(hit.gx, hit.gy);
+    if (b) {
+      A.tap();
+      selectedBuildingId = b.id;
+      ren.selectedTile = { gx: b.gx, gy: b.gy };
       syncUI();
       return;
     }
-    const ch = sim.getTile(gx, gy);
-    if (ch !== "W" && ch !== "T") {
-      selectedBuildingId = null;
-      ren.selectedTile = null;
-      sim.heroInput.moveTo = { x, y };
-      syncUI();
+
+    if (sim.phase === "wave") {
+      sim.heroInput.moveTo = { x: hit.x, y: hit.y };
+      sim.spawnDust(hit.x, hit.y, 4, "#ffe680");
+      A.tap();
     }
+    selectedBuildingId = null;
+    ren.selectedTile = null;
+    syncUI();
   }
 
-  canvas.addEventListener("pointerdown", (e) => {
-    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (activePointers.size === 1) {
-      dragStart = { x: e.clientX, y: e.clientY };
-      didDrag = false;
-      lastPinchDist = null;
-    } else if (activePointers.size === 2) {
-      didDrag = true;
-      const pts = Array.from(activePointers.values());
-      lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+  // Keyboard shortcuts
+  const keys = {};
+  window.addEventListener("keydown", (e) => {
+    keys[e.code] = true;
+    if (e.code === "Space" && sim.phase === "wave") { e.preventDefault(); sim.triggerHeroDash(); }
+    if (e.code === "Escape") {
+      closeModals();
+      selectedBuildType = null; movingBuildingId = null; targetingMeteor = false; targetingRally = false;
+      ren.placingType = null; ren.movingBuilding = null;
+      canvas.classList.remove("targeting"); syncUI();
     }
   });
-  canvas.addEventListener("pointermove", (e) => {
-    const r = canvas.getBoundingClientRect();
-    ren.hoverTile = ren.screenToGrid(e.clientX - r.left, e.clientY - r.top);
-    if (!activePointers.has(e.pointerId)) return;
-    const prev = activePointers.get(e.pointerId);
-    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  window.addEventListener("keyup", (e) => { keys[e.code] = false; });
 
-    if (activePointers.size === 2) {
-      const pts = Array.from(activePointers.values());
-      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-      if (lastPinchDist && dist > 10) ren.zoomBy(dist / lastPinchDist);
-      lastPinchDist = dist;
-    } else if (activePointers.size === 1 && dragStart && !targetingMeteor) {
-      const dx = e.clientX - prev.x;
-      const dy = e.clientY - prev.y;
-      if (Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y) > 9) didDrag = true;
-      if (didDrag) ren.panBy(dx, dy);
-    }
-  });
-  const endPtr = (e) => {
-    const wasTap = activePointers.size === 1 && !didDrag && dragStart;
-    activePointers.delete(e.pointerId);
-    if (activePointers.size < 2) lastPinchDist = null;
-    if (wasTap) handleCanvasTap(e.clientX, e.clientY);
-    if (activePointers.size === 0) { dragStart = null; didDrag = false; }
-  };
-  canvas.addEventListener("pointerup", endPtr);
-  canvas.addEventListener("pointercancel", endPtr);
-  canvas.addEventListener("pointerleave", () => { ren.hoverTile = null; });
-  canvas.addEventListener("wheel", (e) => { e.preventDefault(); ren.zoomBy(e.deltaY > 0 ? 0.9 : 1.12); }, { passive: false });
-
-  // ====== HUD & DOCK RENDERING ======
-  const BUILD_ORDER = ["mine", "archer", "cannon", "barracks", "wall"];
-  const RAID_ORDER = ["hero", "knight", "archer", "giant", "mage"];
-
-  function fmt(n) {
-    n = Math.floor(Number(n) || 0);
-    if (n < 1000) return String(n);
-    if (n < 1e6) return (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace(/\.0$/, "") + "K";
-    return (n / 1e6).toFixed(2).replace(/\.0+$/, "") + "M";
+  function updateKeys() {
+    let dx = 0, dy = 0;
+    if (keys["KeyA"] || keys["ArrowLeft"]) dx -= 1;
+    if (keys["KeyD"] || keys["ArrowRight"]) dx += 1;
+    if (keys["KeyW"] || keys["ArrowUp"]) dy -= 1;
+    if (keys["KeyS"] || keys["ArrowDown"]) dy += 1;
+    sim.heroInput.dx = dx; sim.heroInput.dy = dy;
   }
 
+  // ====== SYNC HUD ======
   function syncUI() {
+    if (!sim || !ren) return;
     $("hudGold").textContent = fmt(sim.save.gold);
     $("hudCps").textContent = `+${fmt(sim.totalCps())}/s`;
+    $("vaultCps").textContent = `+${fmt(sim.pedestalCps())}/s`;
     $("hudGems").textContent = fmt(sim.save.gems);
     $("hudTrophies").textContent = fmt(sim.save.trophies || 0);
-    $("hudWave").textContent = `W${sim.save.wave}`;
-    $("vaultCps").textContent = `+${fmt(sim.pedestalCps() * sim.goldMult())}/s`;
+    const modeTag = sim.save.gameMode === "endless" ? "∞" : (sim.save.gameMode === "boss_rush" ? "B" : (sim.save.gameMode === "challenge" ? "!" : "W"));
+    $("hudWave").textContent = `${modeTag}${sim.save.wave}`;
 
     const ev = sim.currentEvent();
-    $("eventPill").textContent = `${ev.ico} ${ev.name} • ${Math.ceil(sim.eventTimer)}s`;
+    $("eventPill").textContent = `${ev.name} • ${Math.ceil(sim.eventTimer)}s`;
 
-    // Live Boss HP Bar!
+    // Interactive Tutorial Ribbon (home build only, skip-able!)
+    const tutStep = sim.save.tutorialStep || 0;
+    const showTut = sim.mode === "home" && tutStep < 4 && $("titleOverlay").classList.contains("hidden");
+    $("tutBanner").classList.toggle("hidden", !showTut);
+    if (showTut && L.TUTORIAL_STEPS[tutStep]) {
+      $("tutTitle").textContent = `STEP ${tutStep + 1}/4 — ${L.TUTORIAL_STEPS[tutStep].title}`;
+      $("tutText").textContent = L.TUTORIAL_STEPS[tutStep].text;
+    }
+
     const boss = sim.getActiveBoss();
     $("bossBar").classList.toggle("hidden", !boss);
     if (boss) {
-      $("bossName").textContent = `${(M.ENEMIES[boss.type]?.name || "BOSS").toUpperCase()}${boss.isElite ? " ★" : ""}`;
+      $("bossName").textContent = `${boss.type === "titan_boss" ? "EMPEROR TITAN" : "WARLORD IRONFANG"} • P${boss.bossPhase || 1}`;
       $("bossHpTxt").textContent = `${Math.max(0, Math.ceil(boss.hp))}/${boss.maxHp}`;
-      $("bossHpFill").style.width = `${Math.max(0, Math.round((boss.hp / boss.maxHp) * 100))}%`;
+      $("bossHpFill").style.width = `${Math.max(0, Math.min(100, (boss.hp / boss.maxHp) * 100))}%`;
     }
 
     const isRaid = sim.mode === "raid";
@@ -204,10 +299,8 @@
     // Notification dots
     const trReady = M.TROPHY_ROAD.some((tr) => !sim.save.claimedTR[tr.id] && (sim.save.trophies || 0) >= tr.trophies);
     $("trophyDot").classList.toggle("hidden", !trReady);
-
     const qReady = M.QUESTS.some((q) => !sim.save.claimedQuests[q.id] && (sim.save.stats[q.stat] || 0) >= q.target);
     $("questDot").classList.toggle("hidden", !qReady);
-
     const freeDropReady = Date.now() >= (sim.save.freeDropAt || 0);
     const totalDrops = (freeDropReady ? 1 : 0) + (sim.save.dropStock || 0);
     $("dropBadge").classList.toggle("hidden", totalDrops === 0);
@@ -220,7 +313,7 @@
     $("btnSpeed").textContent = `${sim.speedMult}×`;
     $("btnSpeed").classList.toggle("fast", sim.speedMult > 1);
 
-    // Bottom Dock
+    // Bottom Docks
     $("buildDock").classList.toggle("hidden", isRaid || sim.phase === "wave");
     $("waveDock").classList.toggle("hidden", isRaid || sim.phase !== "wave");
     $("raidDock").classList.toggle("hidden", !isRaid);
@@ -232,11 +325,14 @@
         const d = M.BUILDINGS[id];
         const btn = document.createElement("button"); btn.type = "button";
         btn.className = `b-card ${selectedBuildType === id ? "active" : ""} ${sim.save.gold < d.cost ? "poor" : ""}`;
-        btn.innerHTML = `<span class="b-ico">${d.ico}</span><strong>${d.name.split(" ")[0]}</strong><small>🪙${d.cost}</small>`;
+        btn.innerHTML = `<span class="b-ico">${d.ico}</span><strong>${d.name.split(" ")[0]}</strong><small>${d.cost}g</small>`;
         btn.onclick = () => {
-          A.tap(); selectedBuildType = selectedBuildType === id ? null : id;
+          A.tap();
+          selectedBuildType = selectedBuildType === id ? null : id;
+          movingBuildingId = null; ren.movingBuilding = null;
+          ren.placingType = selectedBuildType;
           selectedBuildingId = null; ren.selectedTile = null;
-          if (selectedBuildType) showToast(`Tap grass to build ${d.name}!`);
+          if (selectedBuildType) showToast(`Tap grass to build ${d.name} (${d.desc})`);
           syncUI();
         };
         bc.appendChild(btn);
@@ -245,7 +341,6 @@
       const left = sim.units.filter((u) => u.team === "enemy").length + sim.spawnQueue.length;
       const hd = sim.currentHeroDef();
       $("enemiesLeft").textContent = String(left);
-      $("dashIco").textContent = hd.skillIco || "⚡";
       $("dashLabel").textContent = sim.dashCd > 0 ? `${sim.dashCd.toFixed(1)}s` : hd.skillName.split(" ")[0];
       $("btnDash").disabled = sim.dashCd > 0;
       $("meteorLabel").textContent = sim.meteorCd > 0 ? `${sim.meteorCd.toFixed(1)}s` : (targetingMeteor ? "TAP MAP!" : "METEOR");
@@ -264,266 +359,496 @@
         const btn = document.createElement("button"); btn.type = "button";
         btn.className = `b-card ${!heroSkillMode && sim.raidSelectedTroop === id ? "active" : ""} ${(!heroSkillMode && cnt <= 0) ? "poor" : ""}`;
         if (id === "hero") btn.style.borderColor = heroSkillMode && sim.dashCd <= 0 ? "#22d3ee" : "#f59e0b";
-        const sub = heroSkillMode ? (sim.dashCd > 0 ? `${sim.dashCd.toFixed(0)}s` : (hd.skillIco || "⚡") + "CAST") : `×${cnt}`;
+        const sub = heroSkillMode ? (sim.dashCd > 0 ? `${sim.dashCd.toFixed(0)}s` : "SKILL") : `×${cnt}`;
         btn.innerHTML = `<span class="b-ico">${d.ico}</span><strong>${d.name}</strong><small>${sub}</small>`;
         btn.onclick = () => {
-          A.tap(); targetingMeteor = false; canvas.classList.remove("targeting");
-          if (heroSkillMode) { sim.triggerHeroDash(); }
-          else { sim.raidSelectedTroop = id; }
+          A.tap(); targetingMeteor = false; targetingRally = false; canvas.classList.remove("targeting");
+          if (heroSkillMode) sim.triggerHeroDash();
+          else sim.raidSelectedTroop = id;
           syncUI();
         };
         rc.appendChild(btn);
       });
+      $("raidRallyLbl").textContent = targetingRally ? "TAP!" : (sim.raidRally ? `${Math.ceil(sim.raidRally.life)}s` : "TAP");
+      $("btnRaidRally").classList.toggle("active", targetingRally);
       $("raidMetLbl").textContent = sim.meteorCd > 0 ? `${sim.meteorCd.toFixed(0)}s` : (targetingMeteor ? "TAP!" : "RDY");
       $("btnRaidMeteor").classList.toggle("active", targetingMeteor);
       $("raidRagLbl").textContent = sim.rageCd > 0 ? `${sim.rageCd.toFixed(0)}s` : "RDY";
     }
 
+    // Selected Building Bar (Upgrade + Branch Specialize + Move + Sell)
     const selB = selectedBuildingId && !isRaid ? sim.buildings.find((b) => b.id === selectedBuildingId && b.hp > 0) : null;
     if (selB) {
       const def = M.BUILDINGS[selB.type];
       $("selBar").classList.remove("hidden");
-      $("selName").textContent = `${def.ico} ${def.name} Lv.${selB.lv}`;
-      const statExtra = selB.type === "mine" ? ` • +${def.cps[selB.lv - 1]}/s` : (def.dmg ? ` • DMG ${def.dmg[selB.lv - 1]}` : "");
+      $("selName").textContent = `${def.name} Lv.${selB.lv}${selB.branch ? ` • ${selB.branch.toUpperCase()}` : ""}`;
+      const statExtra = selB.type === "mine" ? ` • +${def.cps[selB.lv - 1]}/s` : (def.dmg ? ` • ${def.dmg[selB.lv - 1]} ${def.dmgType || ""}` : "");
       $("selStats").textContent = `HP ${Math.ceil(selB.hp)}/${selB.maxHp}${statExtra}`;
       const canUp = selB.lv < def.maxLv;
-      $("btnSelUp").textContent = canUp ? `UP 🪙${def.upCost[selB.lv]}` : "MAX";
+      $("btnSelUp").textContent = canUp ? `UP ${def.upCost[selB.lv]}g` : "MAX";
       $("btnSelUp").disabled = !canUp || sim.save.gold < def.upCost[selB.lv];
+      const hasBranchOpts = !!(L.TOWER_BRANCHES[selB.type] && selB.lv >= 3 && !selB.branch);
+      $("btnSelBranch").classList.toggle("hidden", !hasBranchOpts);
+      $("btnSelMove").classList.toggle("hidden", selB.type === "keep" || sim.phase !== "build");
       $("btnSelSell").classList.toggle("hidden", selB.type === "keep");
     } else {
       $("selBar").classList.add("hidden");
     }
   }
 
-  // ====== MODALS ======
-  function closeModals() {
-    ["raidModal", "armyModal", "vaultModal", "dropModal", "dropOpenModal", "trophyModal", "questModal", "perkModal", "resultModal"].forEach((id) => {
-      const el = $(id); if (el) el.classList.remove("open");
-    });
-  }
-
-  function openRaidModal() {
+  // ====== 1. ARCHIPELAGO WORLD MAP + PRE-BATTLE SCOUT + CUSTOM LOADOUT ======
+  function openWorldMap() {
     A.tap();
-    const list = $("raidList"); list.innerHTML = "";
-    M.RAID_BASES.forEach((b) => {
-      const st = sim.save.raidStars[b.id] || 0;
-      const g = sim.guardianDef(b.stealGuardian);
-      const rar = g ? M.RARITIES[g.rar] : M.RARITIES.common;
-      const el = document.createElement("div"); el.className = "item-card";
-      el.innerHTML = `<span class="diff-tag ${b.diff.toLowerCase()}">${b.diff}</span><h3>${b.name}</h3><div class="stars-badge">${"★".repeat(st)}${"☆".repeat(3 - st)}</div>${g ? `<div class="steal-chip" style="border-color:${rar.color};color:${rar.color};">Steal: ${g.ico} ${g.name}</div>` : ""}<p>🪙${b.rewardGold}+ • 💎${b.rewardGems} • 🏆+${b.rewardTrophies || 54}</p><button class="btn-red-sm" style="width:100%;padding:9px;" type="button">ATTACK</button>`;
-      el.querySelector("button").onclick = () => {
-        closeModals(); selectedBuildType = null; selectedBuildingId = null; targetingMeteor = false; ren.selectedTile = null;
-        sim.startRaid(b.id); ren.resize(true);
-        showToast("Drop your SUPER-HERO & army on the blue rim!");
-      };
-      list.appendChild(el);
+    $("mapView").classList.remove("hidden");
+    $("scoutView").classList.add("hidden");
+    const nodes = $("mapNodes"); nodes.innerHTML = "";
+    L.REGIONS.forEach((reg) => {
+      const st = sim.save.raidStars[reg.raidId] || 0;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `map-node ${st >= 1 ? "cleared" : ""}`;
+      btn.style.left = `${reg.mapX}%`;
+      btn.style.top = `${reg.mapY}%`;
+      btn.innerHTML = `<small>${reg.badge}</small><strong>${reg.name}</strong><div class="stars-badge" style="font-size:11px;">${"★".repeat(st)}${"☆".repeat(3 - st)}</div>`;
+      btn.onclick = () => openScoutScreen(reg);
+      nodes.appendChild(btn);
     });
     $("raidModal").classList.add("open");
   }
 
+  function paintScoutPreview(base) {
+    const cv = $("scoutCanvas");
+    const ctx = cv.getContext("2d");
+    const w = cv.width, h = cv.height;
+    ctx.fillStyle = "#125c7d";
+    ctx.fillRect(0, 0, w, h);
+    const tw = w / M.COLS, th = h / M.ROWS;
+    for (let gy = 0; gy < M.ROWS; gy++) {
+      for (let gx = 0; gx < M.COLS; gx++) {
+        const ch = base.grid[gy][gx];
+        if (ch === "W") continue;
+        ctx.fillStyle = ch === "R" ? "#d9bc82" : "#69b747";
+        ctx.fillRect(gx * tw, gy * th, tw + 0.5, th + 0.5);
+      }
+    }
+    base.buildings.forEach((b) => {
+      ctx.fillStyle = b.type === "keep" ? "#f43f5e" : (b.type === "cannon" ? "#334155" : (b.type === "archer" ? "#fbbf24" : (b.type === "wall" ? "#94a3b8" : "#f59e0b")));
+      ctx.fillRect(b.x * tw + 2, b.y * th + 2, tw - 4, th - 4);
+    });
+    base.guards.forEach((g) => {
+      ctx.fillStyle = g.type === "titan_boss" || g.type === "boss" ? "#f43f5e" : "#7e22ce";
+      ctx.beginPath(); ctx.arc((g.x + 0.5) * tw, (g.y + 0.5) * th, 5, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  function renderLoadoutUI() {
+    const cap = sim.armyCapacity();
+    const used = customLoadout.knight + customLoadout.archer + customLoadout.giant * 2 + customLoadout.mage * 2;
+    $("loadoutCap").textContent = `Capacity ${used} / ${cap}`;
+    const row = $("loadoutControls"); row.innerHTML = "";
+    const specs = [
+      { id: "knight", name: "Knight", wt: 1 },
+      { id: "archer", name: "Archer", wt: 1 },
+      { id: "giant",  name: "Golem",  wt: 2 },
+      { id: "mage",   name: "Pyromage", wt: 2 }
+    ];
+    specs.forEach((sp) => {
+      const card = document.createElement("div"); card.className = "lo-card";
+      card.innerHTML = `<strong>${sp.name}</strong><div style="font-size:9px;color:#94a3b8;">Cost ${sp.wt}</div><div class="lo-btns"><button data-d="-1" type="button">−</button><span>${customLoadout[sp.id]}</span><button data-d="1" type="button">+</button></div>`;
+      card.querySelector('[data-d="-1"]').onclick = () => { if (customLoadout[sp.id] > 0) { customLoadout[sp.id] -= 1; renderLoadoutUI(); } };
+      card.querySelector('[data-d="1"]').onclick = () => { if (used + sp.wt <= cap) { customLoadout[sp.id] += 1; renderLoadoutUI(); } };
+      row.appendChild(card);
+    });
+  }
+
+  function openScoutScreen(reg) {
+    A.tap();
+    scoutRegion = reg;
+    const base = M.RAID_BASES.find((b) => b.id === reg.raidId) || M.RAID_BASES[0];
+    $("mapView").classList.add("hidden");
+    $("scoutView").classList.remove("hidden");
+    $("scoutDiff").className = `diff-tag ${base.diff.toLowerCase()}`;
+    $("scoutDiff").textContent = base.diff;
+    $("scoutName").textContent = `${base.name} — ${reg.faction}`;
+    $("scoutLore").textContent = reg.lore;
+    const g = sim.guardianDef(base.stealGuardian);
+    const rar = g ? M.RARITIES[g.rar] : M.RARITIES.common;
+    $("scoutGuardianChip").textContent = g ? `PRIZE: ${g.name} (${rar.label})` : "";
+    $("scoutGuardianChip").style.borderColor = rar.color;
+    $("scoutStats").innerHTML = `
+      <div class="intel-item"><strong>Terrain:</strong> ${reg.terrainNote}</div>
+      <div class="intel-item"><strong>Threats:</strong> ${reg.threat}</div>
+      <div class="intel-item"><strong>Weakness:</strong> ${reg.weakness}</div>
+      <div class="intel-item"><strong>Reward:</strong> ${base.rewardGold}+ Gold • ${base.rewardGems} Gems • +${base.rewardTrophies} Trophies</div>
+      <div class="intel-item"><strong>Recommended Power:</strong> ${reg.recommendedPower} (Defenses: ${base.buildings.length})</div>
+    `;
+    paintScoutPreview(base);
+    // Keep default loadout within capacity
+    const cap = sim.armyCapacity();
+    customLoadout = { knight: Math.min(5, Math.floor(cap * 0.35)), archer: Math.min(4, Math.floor(cap * 0.28)), giant: 1, mage: 1 };
+    renderLoadoutUI();
+  }
+
+  // ====== 2. TOWER BRANCH SPECIALIZATION ======
+  function openBranchModal() {
+    const b = sim.buildings.find((x) => x.id === selectedBuildingId && x.hp > 0);
+    if (!b || !L.TOWER_BRANCHES[b.type]) return;
+    const grid = $("branchGrid"); grid.innerHTML = "";
+    L.TOWER_BRANCHES[b.type].forEach((br) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "perk-card";
+      card.innerHTML = `<span class="diff-tag">${br.tag}</span><strong>${br.name}</strong><small>${br.desc}</small><small style="color:#7dd3fc;">${br.statHint}</small><span class="rew-chip">${br.cost}g</span>`;
+      card.disabled = sim.save.gold < br.cost;
+      card.onclick = () => {
+        if (sim.chooseBranch(b.id, br.id)) {
+          closeModals();
+          showToast(`Specialized into ${br.name}!`);
+        }
+      };
+      grid.appendChild(card);
+    });
+    $("branchModal").classList.add("open");
+  }
+
+  // ====== 3. ROYAL HERO HALL, TRAINING GROUND, FORGE & ARMORY ======
   function openArmyModal() {
     A.tap();
+    const box = $("armyModalBox");
+    box.className = `modal-box ${gearTab === "weapons" ? "theme-forge" : "theme-royal"}`;
+    $("armyModalTitle").textContent = gearTab === "heroes" ? "ROYAL HERO HALL" : (gearTab === "weapons" ? "BLACKSMITH FORGE" : (gearTab === "squad" ? "TRAINING GROUND" : "ROYAL ARMORY"));
     $("gearTabs").querySelectorAll(".tab-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.gt === gearTab);
       b.onclick = () => { gearTab = b.dataset.gt; openArmyModal(); };
     });
     const list = $("armyList"); list.innerHTML = "";
+    const sc = $("heroShowcase");
 
     if (gearTab === "heroes") {
+      const hd = sim.currentHeroDef();
+      const lore = L.HERO_LORE[hd.id] || {};
+      sc.classList.remove("hidden");
+      sc.innerHTML = `<canvas id="activeHeroCv" width="120" height="120" class="portrait-cv"></canvas><div style="flex:1;text-align:left;"><div class="diff-tag">${hd.tag} • LV.${sim.heroLevel(hd.id)}</div><h3 style="font-family:var(--font-display);font-size:19px;margin:2px 0;color:#fef3c7;">${hd.name}</h3><div style="font-size:11px;color:#7dd3fc;margin-bottom:4px;">${lore.title || ""} — ${lore.style || ""}</div><p class="muted-lore">${lore.story || ""}</p><p style="font-size:11px;color:#fde047;margin-top:4px;"><strong>Passive:</strong> ${lore.passive || ""}</p><p style="font-size:11px;color:#6ee7b7;"><strong>Skill:</strong> ${hd.skillName} — ${hd.skillDesc}</p></div>`;
+      SP.paintPortraitCanvas($("activeHeroCv"), "hero", hd.id, { bg: "#0c192c", bgHi: "#1d4ed8", cape: sim.currentSkin().cape, weapon: sim.currentWeapon().color });
+
       M.HEROES.forEach((h) => {
         const owned = sim.save.unlockedHeroes.includes(h.id);
-        const eq = sim.save.activeHeroId === h.id;
+        const active = sim.save.activeHeroId === h.id;
         const lv = sim.heroLevel(h.id);
         const upCost = Math.round(70 * Math.pow(1.42, lv - 1));
-        const c = document.createElement("div"); c.className = "item-card";
-        if (eq) c.style.borderColor = "#f59e0b";
-        const unlockLine = h.unlockType === "trophy"
-          ? `<button class="btn-gold" style="width:100%;font-size:11px;" data-ut="1" ${(sim.save.trophies || 0) < h.cost ? "disabled" : ""}>🏆 ${h.cost}</button>`
-          : `<button class="btn-green" style="width:100%;font-size:11px;" data-ug="1" ${sim.save.gold < h.cost ? "disabled" : ""}>🪙 ${fmt(h.cost)}</button>`;
-        const gemBtn = h.costGems ? `<button class="btn-purple-sm" style="width:100%;margin-top:3px;" data-um="1" ${sim.save.gems < h.costGems ? "disabled" : ""}>💎 ${h.costGems}</button>` : "";
-        c.innerHTML = `
-          <span class="diff-tag" style="background:${h.color};color:#fff;">${h.tag}</span>
-          <div class="ic-ico">${h.ico}</div>
-          <h3>${h.name}</h3>
-          <p>${h.skillIco} <strong>${h.skillName}</strong>: ${h.skillDesc}<br/>HP ${Math.round(h.hp * (1 + (lv - 1) * 0.24))} • DMG ${Math.round(h.dmg * (1 + (lv - 1) * 0.24))}${h.flying ? " • 🪽FLY" : ""}</p>
-          ${owned ? `
-            <button class="${eq ? "btn-gold" : "btn-green"}" style="width:100%;" data-eq="1">${eq ? `ACTIVE • LV.${lv}` : `SELECT LV.${lv}`}</button>
-            ${lv < 15 ? `<button class="btn-purple-sm" style="width:100%;margin-top:3px;" data-up="1" ${sim.save.gold < upCost ? "disabled" : ""}>UP 🪙${fmt(upCost)}</button>` : `<span class="diff-tag">MAX LV</span>`}
-          ` : `${unlockLine}${gemBtn}`}
-        `;
-        const bEq = c.querySelector("[data-eq]"); if (bEq) bEq.onclick = () => { sim.selectHero(h.id); openArmyModal(); };
-        const bUp = c.querySelector("[data-up]"); if (bUp) bUp.onclick = () => { sim.save.activeHeroId = h.id; if (sim.upgradeHero()) openArmyModal(); };
-        const bUg = c.querySelector("[data-ug]"); if (bUg) bUg.onclick = () => { if (sim.unlockHero(h.id, false)) { showToast(`Unlocked ${h.name}!`); openArmyModal(); } };
-        const bUt = c.querySelector("[data-ut]"); if (bUt) bUt.onclick = () => { if (sim.unlockHero(h.id, false)) { showToast(`Unlocked ${h.name}!`); openArmyModal(); } };
-        const bUm = c.querySelector("[data-um]"); if (bUm) bUm.onclick = () => { if (sim.unlockHero(h.id, true)) { showToast(`Unlocked ${h.name}!`); openArmyModal(); } };
-        list.appendChild(c);
-      });
-    } else if (gearTab === "squad") {
-      ["knight", "archer", "giant", "mage"].forEach((id) => {
-        const d = M.UNITS[id], lv = sim.save.unitLvs[id] || 1;
-        const cost = Math.round(65 * Math.pow(1.48, lv - 1));
-        const c = document.createElement("div"); c.className = "item-card";
-        c.innerHTML = `<div class="ic-ico">${d.ico}</div><h3>${d.name}</h3><p>LV.${lv}/6 • HP ${Math.round(d.hp * (1 + (lv - 1) * 0.22))} • DMG ${Math.round(d.dmg * (1 + (lv - 1) * 0.22))}</p><button class="btn-green" style="width:100%" type="button" ${lv >= 6 || sim.save.gold < cost ? "disabled" : ""}>${lv >= 6 ? "MAX LV" : `UP 🪙${fmt(cost)}`}</button>`;
-        c.querySelector("button").onclick = () => { if (sim.upgradeUnitType(id)) openArmyModal(); };
-        list.appendChild(c);
-      });
-    } else if (gearTab === "weapons") {
-      M.WEAPONS.forEach((w, i) => {
-        const owned = i <= (sim.save.weaponTier || 0);
-        const isNext = i === (sim.save.weaponTier || 0) + 1;
-        const c = document.createElement("div"); c.className = "item-card";
-        if (i === (sim.save.weaponTier || 0)) c.style.borderColor = w.color;
-        c.innerHTML = `<div class="ic-ico">${w.ico}</div><h3>${w.name}</h3><p>${w.desc}</p><button class="${owned ? "btn-gold" : "btn-green"}" style="width:100%" type="button" ${!isNext || sim.save.gold < w.cost ? "disabled" : ""}>${owned ? (i === sim.save.weaponTier ? "EQUIPPED" : "UNLOCKED") : (isNext ? `EVOLVE 🪙${fmt(w.cost)}` : "LOCKED")}</button>`;
-        if (isNext) c.querySelector("button").onclick = () => { if (sim.upgradeWeapon()) openArmyModal(); };
-        list.appendChild(c);
+        const el = document.createElement("div"); el.className = "item-card";
+        if (active) el.style.borderColor = "#facc15";
+        const cv = document.createElement("canvas"); cv.width = 90; cv.height = 84; cv.className = "portrait-cv";
+        SP.paintPortraitCanvas(cv, "hero", h.id, { bg: "#0f172a", bgHi: "#1e3a8a" });
+        const meta = document.createElement("div");
+        meta.style.width = "100%";
+        meta.innerHTML = `<span class="diff-tag">${h.tag}</span><h3>${h.name}</h3><p>HP ${Math.round(h.hp * (1 + (lv - 1) * 0.24))} • DMG ${Math.round(h.dmg * (1 + (lv - 1) * 0.24))}${h.flying ? " • AIR" : ""}</p>`;
+        const btns = document.createElement("div");
+        btns.style.cssText = "display:flex;gap:4px;width:100%;margin-top:5px;";
+        if (owned) {
+          btns.innerHTML = active
+            ? `<button class="btn-green" style="width:100%;" data-up="1" ${lv >= 15 || sim.save.gold < upCost ? "disabled" : ""}>${lv >= 15 ? "MAX" : `UP ${upCost}g`}</button>`
+            : `<button class="btn-gold" style="width:100%;font-size:11px;" data-eq="1">SELECT</button>`;
+        } else {
+          btns.innerHTML = h.unlockType === "trophy"
+            ? `<button class="btn-gold" style="width:100%;font-size:11px;" data-ut="1" ${(sim.save.trophies || 0) < h.cost ? "disabled" : ""}>${h.cost} Trophies</button>`
+            : `<button class="btn-gold" style="flex:1;font-size:10.5px;" data-ug="1" ${sim.save.gold < h.cost ? "disabled" : ""}>${fmt(h.cost)}g</button>${h.costGems ? `<button class="btn-purple-sm" style="flex:1;" data-um="1" ${sim.save.gems < h.costGems ? "disabled" : ""}>${h.costGems} Gem</button>` : ""}`;
+        }
+        el.appendChild(cv); el.appendChild(meta); el.appendChild(btns);
+        const eq = btns.querySelector("[data-eq]"), up = btns.querySelector("[data-up]"), ug = btns.querySelector("[data-ug]"), ut = btns.querySelector("[data-ut]"), um = btns.querySelector("[data-um]");
+        if (eq) eq.onclick = () => { sim.selectHero(h.id); openArmyModal(); };
+        if (up) up.onclick = () => { sim.upgradeHero(); openArmyModal(); };
+        if (ug) ug.onclick = () => { if (sim.unlockHero(h.id, false)) openArmyModal(); };
+        if (ut) ut.onclick = () => { if (sim.unlockHero(h.id, false)) openArmyModal(); };
+        if (um) um.onclick = () => { if (sim.unlockHero(h.id, true)) openArmyModal(); };
+        list.appendChild(el);
       });
     } else {
-      M.SKINS.forEach((sk) => {
-        const owned = sim.save.ownedSkins.includes(sk.id), eq = sim.save.skinId === sk.id;
-        const c = document.createElement("div"); c.className = "item-card";
-        if (eq) c.style.borderColor = "#2d7ff9";
-        c.innerHTML = `<div style="width:42px;height:42px;border-radius:50%;background:${sk.body};border:4px solid ${sk.cape};"></div><h3>${sk.name}</h3><p>${sk.bonus}</p><button class="${eq ? "btn-gold" : (owned ? "btn-green" : "btn-purple-sm")}" style="width:100%" type="button" ${eq || (!owned && sim.save.gems < sk.costGems) ? "disabled" : ""}>${eq ? "EQUIPPED" : (owned ? "EQUIP" : `BUY 💎${sk.costGems}`)}</button>`;
-        c.querySelector("button").onclick = () => { if (sim.buyOrEquipSkin(sk.id)) openArmyModal(); };
-        list.appendChild(c);
-      });
+      sc.classList.add("hidden");
+      if (gearTab === "squad") {
+        const counters = { knight: "Frontline blocker vs Raiders", archer: "Anti-air & long range", giant: "Siege tank vs Walls & Cannons", mage: "Splash burst vs Shieldwalls" };
+        ["knight", "archer", "giant", "mage"].forEach((t) => {
+          const u = M.UNITS[t], lv = sim.save.unitLvs[t] || 1, cost = Math.round(65 * Math.pow(1.48, lv - 1));
+          const el = document.createElement("div"); el.className = "item-card";
+          el.innerHTML = `<span class="diff-tag">LV.${lv}</span><h3>${u.name}</h3><p>${counters[t]}</p><p>HP ${Math.round(u.hp * (1 + (lv - 1) * 0.24))} • DMG ${Math.round(u.dmg * (1 + (lv - 1) * 0.24))}</p><button class="btn-green" style="width:100%;" ${lv >= 6 || sim.save.gold < cost ? "disabled" : ""}>${lv >= 6 ? "MAX" : `TRAIN ${cost}g`}</button>`;
+          el.querySelector("button").onclick = () => { sim.upgradeUnitType(t); openArmyModal(); };
+          list.appendChild(el);
+        });
+      } else if (gearTab === "weapons") {
+        const cur = sim.save.weaponTier || 0;
+        M.WEAPONS.forEach((w, idx) => {
+          const el = document.createElement("div"); el.className = "item-card";
+          el.style.borderColor = idx === cur ? "#f97316" : "rgba(255,255,255,0.16)";
+          const act = idx <= cur ? (idx === cur ? "EQUIPPED" : "FORGED") : (idx === cur + 1 ? `FORGE ${w.cost}g` : "LOCKED");
+          el.innerHTML = `<span class="diff-tag">TIER ${idx + 1}</span><h3>${w.name}</h3><p>${w.desc}</p><button class="${idx === cur + 1 ? "btn-gold" : "btn-ghost-sm"}" style="width:100%;" ${idx !== cur + 1 || sim.save.gold < w.cost ? "disabled" : ""}>${act}</button>`;
+          if (idx === cur + 1) el.querySelector("button").onclick = () => { sim.upgradeWeapon(); openArmyModal(); };
+          list.appendChild(el);
+        });
+      } else {
+        M.SKINS.forEach((sk) => {
+          const owned = sim.save.ownedSkins.includes(sk.id), eq = sim.save.skinId === sk.id;
+          const el = document.createElement("div"); el.className = "item-card";
+          const cv = document.createElement("canvas"); cv.width = 88; cv.height = 80; cv.className = "portrait-cv";
+          SP.paintPortraitCanvas(cv, "hero", sim.save.activeHeroId, { bg: "#111827", body: sk.body, cape: sk.cape });
+          const info = document.createElement("div"); info.style.width = "100%";
+          info.innerHTML = `<h3>${sk.name}</h3><p>${sk.bonus}</p><button class="${eq ? "btn-ghost-sm" : (owned ? "btn-green" : "btn-purple-sm")}" style="width:100%;margin-top:6px;" ${eq || (!owned && sim.save.gems < sk.costGems) ? "disabled" : ""}>${eq ? "EQUIPPED" : (owned ? "EQUIP" : `${sk.costGems} Gems`)}</button>`;
+          info.querySelector("button").onclick = () => { sim.buyOrEquipSkin(sk.id); openArmyModal(); };
+          el.appendChild(cv); el.appendChild(info); list.appendChild(el);
+        });
+      }
     }
     $("armyModal").classList.add("open");
   }
 
-  function openQuestsModal() {
+  // ====== 4. ROYAL ACADEMY RESEARCH TREE ======
+  function openResearchModal() {
     A.tap();
-    const list = $("questList"); list.innerHTML = "";
-    M.QUESTS.forEach((q) => {
-      const done = !!sim.save.claimedQuests[q.id];
-      const cur = Math.min(q.target, sim.save.stats[q.stat] || 0);
-      const ok = !done && cur >= q.target;
-      const c = document.createElement("div"); c.className = "item-card";
-      if (ok) c.style.borderColor = "#22c55e";
-      c.innerHTML = `<span class="diff-tag">${cur}/${q.target}</span><h3>${q.title}</h3><p>🪙${q.gold} • 💎${q.gems} • 🎁+1 Drop</p><button class="${done ? "btn-ghost-sm" : (ok ? "btn-green" : "btn-ghost-sm")}" style="width:100%" type="button" ${!ok ? "disabled" : ""}>${done ? "CLAIMED" : (ok ? "CLAIM!" : "IN PROGRESS")}</button>`;
-      c.querySelector("button").onclick = () => { if (sim.claimQuest(q.id)) { showToast(`Quest claimed: +${q.gold}g +${q.gems}💎 +Drop!`); openQuestsModal(); } };
-      list.appendChild(c);
+    const grid = $("researchGrid"); grid.innerHTML = "";
+    const branches = [
+      { id: "kingdom", name: "KINGDOM" },
+      { id: "warfare", name: "WARFARE" },
+      { id: "arcana",  name: "ARCANA" }
+    ];
+    branches.forEach((br) => {
+      const col = document.createElement("div"); col.className = "res-col";
+      col.innerHTML = `<h3>${br.name}</h3>`;
+      L.RESEARCH.filter((r) => r.branch === br.id).forEach((tech) => {
+        const done = sim.hasResearch(tech.id);
+        const locked = tech.req && !sim.hasResearch(tech.req);
+        const node = document.createElement("div");
+        node.className = `tech-node ${done ? "done" : ""}`;
+        node.innerHTML = `<strong style="font-size:12.5px;color:#fef3c7;">${tech.name}</strong><p style="font-size:10px;color:#cbd5e1;">${tech.desc}</p><button class="${done ? "btn-ghost-sm" : "btn-green"}" style="width:100%;margin-top:3px;" ${done || locked || sim.save.gold < tech.cost ? "disabled" : ""}>${done ? "RESEARCHED" : (locked ? "REQUIRES PRIOR" : `${tech.cost}g`)}</button>`;
+        if (!done && !locked) node.querySelector("button").onclick = () => { if (sim.buyResearch(tech.id)) { showToast(`Researched ${tech.name}!`); openResearchModal(); } };
+        col.appendChild(node);
+      });
+      grid.appendChild(col);
     });
-    $("questModal").classList.add("open");
+    $("researchModal").classList.add("open");
   }
 
+  // ====== 5. GUARDIAN SANCTUARY (LIVE PORTRAITS, HABITATS, EVOLUTION & EXPEDITIONS) ======
   function openVaultModal() {
     A.tap();
-    const pg = $("pedestalGrid"); pg.innerHTML = "";
-    sim.save.pedestals.forEach((gid, slotIdx) => {
-      const g = gid ? sim.guardianDef(gid) : null;
-      const rar = g ? M.RARITIES[g.rar] : null;
-      const c = document.createElement("div"); c.className = "item-card";
-      if (rar) c.style.borderColor = rar.color;
-      c.innerHTML = g ? `<span class="rar-pill" style="background:${rar.color}">${rar.label}</span><div class="ic-ico">${g.ico}</div><h3>${g.name}</h3><p style="color:#1c9c4e;">🪙 +${g.cps}/s</p>` : `<div class="ic-ico">＋</div><h3>Slot ${slotIdx + 1}</h3><p>Open Drops or Raid to fill!</p>`;
-      pg.appendChild(c);
+    const ownedSet = new Set([...(sim.save.pedestals || []).filter(Boolean), ...(sim.save.vault || [])]);
+    $("codexCount").textContent = `${ownedSet.size}/${M.GUARDIANS.length}`;
+    $("sancTabs").querySelectorAll(".tab-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.st === sancTab);
+      b.onclick = () => { sancTab = b.dataset.st; openVaultModal(); };
     });
-    const vl = $("vaultList"); vl.innerHTML = "";
-    if (!sim.save.vault.length) {
-      vl.innerHTML = `<div class="item-card" style="grid-column:1/-1;"><p>Collect 3 extra Guardians of the same rarity to <strong>FUSE → NEXT TIER!</strong></p></div>`;
-    } else {
+    $("sancPedView").classList.toggle("hidden", sancTab !== "pedestals");
+    $("sancExpView").classList.toggle("hidden", sancTab !== "expeditions");
+    $("sancCodexView").classList.toggle("hidden", sancTab !== "codex");
+
+    if (sancTab === "pedestals") {
+      const pg = $("pedestalGrid"); pg.innerHTML = "";
+      sim.save.pedestals.forEach((gid, slotIdx) => {
+        const g = gid ? sim.guardianDef(gid) : null;
+        const rar = g ? M.RARITIES[g.rar] : null;
+        const meta = g ? L.GUARDIAN_META[g.id] : null;
+        const hab = meta ? L.HABITATS[meta.habitat] : null;
+        const evo = gid ? sim.guardianEvo(gid) : 1;
+        const el = document.createElement("div"); el.className = "item-card";
+        if (g) {
+          el.style.borderColor = rar.color;
+          const cv = document.createElement("canvas"); cv.width = 96; cv.height = 84; cv.className = "portrait-cv";
+          SP.paintPortraitCanvas(cv, "guardian", g.id, { bg: hab.bg, bgHi: hab.accent + "55", evo });
+          const txt = document.createElement("div");
+          txt.innerHTML = `<span class="rar-pill" style="background:${rar.color};">${rar.label} • S${evo}</span><h3>${g.name}</h3><p>+${Math.round(g.cps * (1 + (evo - 1) * 0.45))}/s • ${meta ? meta.synergyText : ""}</p>`;
+          el.appendChild(cv); el.appendChild(txt);
+        } else {
+          el.innerHTML = `<div style="height:84px;display:flex;align-items:center;font-size:28px;color:#475569;">+</div><h3>Pedestal ${slotIdx + 1}</h3><p>Equip from reserve below</p>`;
+        }
+        pg.appendChild(el);
+      });
+
+      const vl = $("vaultList"); vl.innerHTML = "";
+      if (!sim.save.vault.length) vl.innerHTML = `<p class="muted-lore" style="grid-column:1/-1;">No reserve Guardians yet — open Mystery Relics or raid rival fortresses!</p>`;
       sim.save.vault.forEach((gid, idx) => {
         const g = sim.guardianDef(gid); if (!g) return;
         const rar = M.RARITIES[g.rar];
-        const c = document.createElement("div"); c.className = "item-card"; c.style.borderColor = rar.color;
-        c.innerHTML = `<span class="rar-pill" style="background:${rar.color}">${rar.label}</span><div class="ic-ico">${g.ico}</div><h3>${g.name}</h3><p>🪙 +${g.cps}/s</p><div style="display:flex;gap:4px;width:100%;"><button class="btn-green" style="flex:1;padding:6px 4px;font-size:10px;" data-eq="${idx}">EQUIP</button><button class="btn-red-sm" style="padding:6px 7px;" data-sl="${idx}">+${rar.sell}g</button></div>`;
-        c.querySelector("[data-eq]").onclick = () => {
-          let worst = 0, wCps = Infinity;
-          sim.save.pedestals.forEach((pid, si) => { const pgd = pid ? sim.guardianDef(pid) : null; const val = pgd ? pgd.cps : -1; if (val < wCps) { wCps = val; worst = si; } });
-          sim.equipGuardianToSlot(idx, worst); openVaultModal();
+        const evo = sim.guardianEvo(gid);
+        const dupes = sim.save.vault.filter((x) => x === gid).length;
+        const need = evo === 1 ? 2 : 3;
+        const el = document.createElement("div"); el.className = "item-card";
+        el.style.borderColor = rar.color;
+        const cv = document.createElement("canvas"); cv.width = 76; cv.height = 68; cv.className = "portrait-cv";
+        SP.paintPortraitCanvas(cv, "guardian", g.id, { bg: "#062520", evo });
+        const box = document.createElement("div"); box.style.width = "100%";
+        box.innerHTML = `<span class="rar-pill" style="background:${rar.color};">${rar.label}</span><h3>${g.name}</h3><p>+${g.cps}/s • Dupes ${dupes}</p><div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:4px;"><button class="btn-green" style="padding:5px 7px;font-size:10px;" data-eq="1">EQUIP</button>${evo < 3 ? `<button class="btn-arcane" style="padding:5px 7px;font-size:10px;" data-ev="1" ${dupes < need ? "disabled" : ""}>EVO</button>` : ""}<button class="btn-gold" style="padding:5px 7px;font-size:10px;" data-ex="1">SCOUT</button><button class="btn-red-sm" style="padding:5px 7px;font-size:10px;" data-sl="1">${rar.sell}g</button></div>`;
+        box.querySelector("[data-eq]").onclick = () => {
+          const empty = sim.save.pedestals.findIndex((x) => !x);
+          sim.equipGuardianToSlot(idx, empty >= 0 ? empty : 0); openVaultModal();
         };
-        c.querySelector("[data-sl]").onclick = () => { sim.sellVaultGuardian(idx); openVaultModal(); };
-        vl.appendChild(c);
+        const evBtn = box.querySelector("[data-ev]");
+        if (evBtn) evBtn.onclick = () => { const st = sim.evolveGuardian(gid); if (st) { showToast(`${g.name} evolved to Stage ${st}!`); openVaultModal(); } };
+        box.querySelector("[data-ex]").onclick = () => { if (sim.startExpedition(idx)) { showToast(`${g.name} departed on expedition!`); sancTab = "expeditions"; openVaultModal(); } else showToast("Max 2 active expeditions!"); };
+        box.querySelector("[data-sl]").onclick = () => { sim.sellVaultGuardian(idx); openVaultModal(); };
+        el.appendChild(cv); el.appendChild(box); vl.appendChild(el);
       });
+    } else if (sancTab === "expeditions") {
+      const ev = $("sancExpView"); ev.innerHTML = "";
+      if (!sim.save.expeditions.length) ev.innerHTML = `<p class="muted-lore">Send reserve Guardians from the Habitats tab to scout reefs for extra Gems, Gold &amp; Mystery Relics!</p>`;
+      const grid = document.createElement("div"); grid.className = "card-grid";
+      sim.save.expeditions.forEach((exp) => {
+        const g = sim.guardianDef(exp.gid);
+        const rem = Math.max(0, Math.ceil((exp.endAt - Date.now()) / 1000));
+        const el = document.createElement("div"); el.className = "item-card";
+        const cv = document.createElement("canvas"); cv.width = 80; cv.height = 70; cv.className = "portrait-cv";
+        if (g) SP.paintPortraitCanvas(cv, "guardian", g.id, { bg: "#062520" });
+        const body = document.createElement("div"); body.style.width = "100%";
+        body.innerHTML = `<h3>${g ? g.name : "Guardian"}</h3><p>Reward: ${exp.rewardGold}g • ${exp.rewardGems} Gems • 1 Relic</p><button class="${rem === 0 ? "btn-green" : "btn-ghost-sm"}" style="width:100%;margin-top:6px;" ${rem > 0 ? "disabled" : ""}>${rem === 0 ? "CLAIM LOOT" : `${rem}s left`}</button>`;
+        if (rem === 0) body.querySelector("button").onclick = () => { sim.claimExpedition(exp.id); showToast("Expedition returned with treasure!"); openVaultModal(); };
+        el.appendChild(cv); el.appendChild(body); grid.appendChild(el);
+      });
+      ev.appendChild(grid);
+    } else {
+      const cd = $("sancCodexView"); cd.innerHTML = "";
+      const grid = document.createElement("div"); grid.className = "card-grid";
+      M.GUARDIANS.forEach((g) => {
+        const found = ownedSet.has(g.id);
+        const rar = M.RARITIES[g.rar];
+        const meta = L.GUARDIAN_META[g.id];
+        const el = document.createElement("div"); el.className = "item-card";
+        const cv = document.createElement("canvas"); cv.width = 78; cv.height = 68; cv.className = "portrait-cv";
+        if (found) SP.paintPortraitCanvas(cv, "guardian", g.id, { bg: "#062520", evo: sim.guardianEvo(g.id) });
+        const info = document.createElement("div");
+        info.innerHTML = `<span class="rar-pill" style="background:${found ? rar.color : "#475569"};">${rar.label}</span><h3>${found ? g.name : "Undiscovered"}</h3><p>${found ? meta.lore : "Raid fortresses or awaken Relics to discover."}</p>`;
+        el.appendChild(cv); el.appendChild(info); grid.appendChild(el);
+      });
+      cd.appendChild(grid);
     }
     $("vaultModal").classList.add("open");
   }
 
-  let activeDrop = null;
+  // ====== 6. MISSIONS & GAME MODES ======
+  function openQuestsModal() {
+    A.tap();
+    $("questTabs").querySelectorAll(".tab-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.qt === questTab);
+      b.onclick = () => { questTab = b.dataset.qt; openQuestsModal(); };
+    });
+    $("questList").classList.toggle("hidden", questTab !== "missions");
+    $("modeList").classList.toggle("hidden", questTab !== "modes");
+    if (questTab === "missions") {
+      const ql = $("questList"); ql.innerHTML = "";
+      M.QUESTS.forEach((q) => {
+        const prog = Math.min(q.target, sim.save.stats[q.stat] || 0);
+        const done = !!sim.save.claimedQuests[q.id];
+        const ready = !done && prog >= q.target;
+        const el = document.createElement("div"); el.className = "item-card";
+        el.innerHTML = `<span class="diff-tag">${prog}/${q.target}</span><h3>${q.title}</h3><p>${q.gold}g • ${q.gems} Gems • 1 Relic</p><button class="${ready ? "btn-green" : "btn-ghost-sm"}" style="width:100%;" ${!ready ? "disabled" : ""}>${done ? "CLAIMED" : (ready ? "CLAIM" : "IN PROGRESS")}</button>`;
+        el.querySelector("button").onclick = () => { if (sim.claimQuest(q.id)) { showToast("Mission Reward Claimed!"); openQuestsModal(); } };
+        ql.appendChild(el);
+      });
+    } else {
+      const ml = $("modeList"); ml.innerHTML = "";
+      L.GAME_MODES.forEach((gm) => {
+        const active = sim.save.gameMode === gm.id;
+        const el = document.createElement("div"); el.className = "item-card";
+        el.style.borderColor = active ? "#facc15" : "rgba(255,255,255,0.16)";
+        el.innerHTML = `<span class="diff-tag">${active ? "ACTIVE" : "MODE"}</span><h3>${gm.name}</h3><p>${gm.desc}</p><button class="${active ? "btn-ghost-sm" : "btn-gold"}" style="width:100%;" ${active ? "disabled" : ""}>${active ? "SELECTED" : "SELECT MODE"}</button>`;
+        el.querySelector("button").onclick = () => { sim.setGameMode(gm.id); showToast(`Mode: ${gm.name}`); openQuestsModal(); };
+        ml.appendChild(el);
+      });
+    }
+    $("questModal").classList.add("open");
+  }
+
+  // ====== 7. MYSTERY RELIC CHESTS & TRANSPARENT ODDS ======
   function openDropShop() {
     A.tap();
-    const shop = $("dropShop"); shop.innerHTML = "";
-    const left = Math.max(0, Math.ceil(((sim.save.freeDropAt || 0) - Date.now()) / 1000));
-    const hasStock = (sim.save.dropStock || 0) > 0, freeReady = left === 0;
-    const freeCard = document.createElement("div"); freeCard.className = "item-card"; freeCard.style.borderColor = "#4ade80";
-    freeCard.innerHTML = `<div class="ic-ico">🎁</div><h3>${hasStock ? `Saved Drop (×${sim.save.dropStock})` : "Free Drop"}</h3><p>Every 45s • Random Rarity Guardian!</p><button class="btn-green" style="width:100%" type="button" ${!hasStock && !freeReady ? "disabled" : ""}>${hasStock ? "OPEN FREE!" : (freeReady ? "CLAIM FREE!" : `${left}s`)}</button>`;
-    freeCard.querySelector("button").onclick = () => {
-      if (hasStock) sim.save.dropStock -= 1;
-      else if (freeReady) sim.save.freeDropAt = Date.now() + 45000;
-      else return;
-      startDropOpen(null);
-    };
-    shop.appendChild(freeCard);
-
-    const gCard = document.createElement("div"); gCard.className = "item-card"; gCard.style.borderColor = "#38bdf8";
-    gCard.innerHTML = `<div class="ic-ico">📦</div><h3>Rare Drop</h3><p>Guaranteed Rare+ Guardian &amp; Gold!</p><button class="btn-gold" style="width:100%" type="button" ${sim.save.gold < 140 ? "disabled" : ""}>🪙 140</button>`;
-    gCard.querySelector("button").onclick = () => { if (sim.save.gold < 140) return; sim.save.gold -= 140; startDropOpen("rare"); };
-    shop.appendChild(gCard);
-
-    const pCard = document.createElement("div"); pCard.className = "item-card"; pCard.style.borderColor = "#22d3ee";
-    pCard.innerHTML = `<div class="ic-ico">💎</div><h3>Crystal Drop</h3><p>Guaranteed Crystal / Mythic / Prismatic!</p><button class="btn-purple-sm" style="width:100%;padding:9px;" type="button" ${sim.save.gems < 22 ? "disabled" : ""}>💎 22</button>`;
-    pCard.querySelector("button").onclick = () => { if (sim.save.gems < 22) return; sim.save.gems -= 22; startDropOpen("crystal"); };
-    shop.appendChild(pCard);
+    const s = $("dropShop"); s.innerHTML = "";
+    const freeReady = Date.now() >= (sim.save.freeDropAt || 0);
+    const remS = Math.max(0, Math.ceil(((sim.save.freeDropAt || 0) - Date.now()) / 1000));
+    const stock = sim.save.dropStock || 0;
+    const opts = [
+      { title: "Free Relic", desc: freeReady ? "Timer ready!" : `Next in ${remS}s`, lbl: freeReady ? "OPEN FREE" : `${remS}s`, ok: freeReady, fn: () => { sim.save.freeDropAt = Date.now() + 60000; launchDrop(null); } },
+      { title: `Earned Relics (${stock})`, desc: "From waves, raids & missions.", lbl: stock > 0 ? "OPEN" : "EMPTY", ok: stock > 0, fn: () => { sim.save.dropStock -= 1; launchDrop(null); } },
+      { title: "Rare Relic", desc: "Guaranteed Rare+ Guardian", lbl: "22 Gems", ok: sim.save.gems >= 22, fn: () => { sim.save.gems -= 22; launchDrop("rare"); } },
+      { title: "Crystal Relic", desc: "Guaranteed Crystal+ Guardian", lbl: "55 Gems", ok: sim.save.gems >= 55, fn: () => { sim.save.gems -= 55; launchDrop("crystal"); } }
+    ];
+    opts.forEach((o) => {
+      const c = document.createElement("div"); c.className = "item-card";
+      c.innerHTML = `<h3>${o.title}</h3><p>${o.desc}</p><button class="${o.ok ? "btn-gold" : "btn-ghost-sm"}" style="width:100%;" ${!o.ok ? "disabled" : ""}>${o.lbl}</button>`;
+      c.querySelector("button").onclick = () => { o.fn(); sim.persist(); syncUI(); };
+      s.appendChild(c);
+    });
+    const totW = Object.values(M.RARITIES).reduce((a, r) => a + r.weight, 0);
+    $("dropOdds").innerHTML = `<strong>Transparent Odds:</strong> ${Object.values(M.RARITIES).map((r) => `${r.label} ${((r.weight / totW) * 100).toFixed(1)}%`).join(" • ")}<br/>${L.DROP_ODDS_NOTE}`;
     $("dropModal").classList.add("open");
   }
 
-  function startDropOpen(minRar) {
+  function launchDrop(minRar) {
     closeModals();
-    const res = sim.rollDrop(minRar);
-    activeDrop = { res, taps: 3, opened: false };
-    const rar = M.RARITIES[res.rar];
-    $("dropRarTag").textContent = "MYSTERY DROP";
+    const reward = sim.rollDrop(minRar);
+    dropSession = { reward, taps: 0 };
+    $("dropRarTag").textContent = "MYSTERY RELIC";
     $("dropRarTag").style.background = "#64748b";
-    $("dropBigIcon").textContent = "🎁";
-    $("dropHint").textContent = "TAP 3× TO CRACK!";
-    $("dropStageBtn").style.background = `radial-gradient(circle, #fff3b0, ${rar.color})`;
+    $("dropHint").textContent = "TAP 3× TO AWAKEN";
     $("dropLoot").classList.add("hidden");
     $("btnClaimDrop").classList.add("hidden");
+    const cv = $("dropRevealCanvas"), ctx = cv.getContext("2d");
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = "#a855f7"; ctx.fillRect(38, 42, 64, 48);
+    ctx.strokeStyle = "#fde047"; ctx.lineWidth = 4; ctx.strokeRect(38, 42, 64, 48);
     $("dropOpenModal").classList.add("open");
   }
 
   function tapDropStage() {
-    if (!activeDrop || activeDrop.opened) return;
+    if (!dropSession || dropSession.taps >= 3) return;
+    dropSession.taps += 1;
     const btn = $("dropStageBtn");
     btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake");
-    activeDrop.taps -= 1; A.hit();
-    if (activeDrop.taps > 0) { $("dropHint").textContent = `TAP ${activeDrop.taps}× MORE!`; return; }
-    activeDrop.opened = true;
-    sim.save.stats.dropsOpened = (sim.save.stats.dropsOpened || 0) + 1;
-    const { res } = activeDrop, rar = M.RARITIES[res.rar];
-    sim.save.gold += res.gold; sim.save.gems += res.gems;
-    sim.addGuardian(res.guardian.id); sim.persist();
+    if (dropSession.taps < 3) {
+      A.tap();
+      $("dropHint").textContent = `TAP ${3 - dropSession.taps}× MORE`;
+      return;
+    }
+    const { guardian, rar, gold, gems } = dropSession.reward;
+    const tierIdx = ["common", "rare", "epic", "crystal", "mythic", "prismatic"].indexOf(rar.id);
+    A.reveal(tierIdx);
+    sim.addGuardian(guardian.id);
+    sim.save.gold += gold; sim.save.gems += gems;
+    sim.advanceTutorial(3);
+    sim.persist(); syncUI();
     $("dropRarTag").textContent = rar.label;
     $("dropRarTag").style.background = rar.color;
-    $("dropBigIcon").textContent = res.guardian.ico;
-    $("dropHint").textContent = res.guardian.name;
-    $("dropLoot").innerHTML = `<div class="rew-chip">${res.guardian.ico} +${res.guardian.cps}/s</div><div class="rew-chip">🪙 +${res.gold}</div>${res.gems ? `<div class="rew-chip">💎 +${res.gems}</div>` : ""}`;
-    $("dropLoot").classList.remove("hidden"); $("btnClaimDrop").classList.remove("hidden");
-    A.win(); syncUI();
+    SP.paintPortraitCanvas($("dropRevealCanvas"), "guardian", guardian.id, { bg: "#1e0b36", bgHi: rar.color + "66" });
+    $("dropHint").textContent = guardian.name;
+    $("dropLoot").innerHTML = `<div class="rew-chip">+${gold}g</div><div class="rew-chip">+${gems} Gems</div><div class="rew-chip" style="border-color:${rar.color};">+${guardian.cps}/s</div>`;
+    $("dropLoot").classList.remove("hidden");
+    $("btnClaimDrop").classList.remove("hidden");
   }
 
+  // ====== 8. KINGDOM JOURNEY (TROPHY ROAD) ======
   function openTrophyModal() {
     A.tap();
     $("trCount").textContent = fmt(sim.save.trophies || 0);
-    const list = $("trophyList"); list.innerHTML = "";
+    const l = $("trophyList"); l.innerHTML = "";
     M.TROPHY_ROAD.forEach((tr) => {
       const done = !!sim.save.claimedTR[tr.id], ok = !done && (sim.save.trophies || 0) >= tr.trophies;
       const c = document.createElement("div"); c.className = "item-card";
-      if (ok) c.style.borderColor = "#22c55e";
-      c.innerHTML = `<span class="diff-tag">🏆 ${tr.trophies}</span><div class="ic-ico">${tr.ico}</div><h3>${tr.label}</h3><button class="${done ? "btn-ghost-sm" : (ok ? "btn-green" : "btn-ghost-sm")}" style="width:100%" type="button" ${!ok ? "disabled" : ""}>${done ? "CLAIMED" : (ok ? "CLAIM!" : "LOCKED")}</button>`;
-      c.querySelector("button").onclick = () => { const cl = sim.claimTrophy(tr.id); if (cl) { showToast(`Claimed ${cl.label}!`); openTrophyModal(); } };
-      list.appendChild(c);
+      if (done) c.style.opacity = "0.62";
+      c.innerHTML = `<span class="diff-tag">${tr.trophies} Trophies</span><h3>${tr.label}</h3><button class="${done ? "btn-ghost-sm" : (ok ? "btn-green" : "btn-ghost-sm")}" style="width:100%;" ${!ok ? "disabled" : ""}>${done ? "CLAIMED" : (ok ? "CLAIM" : "LOCKED")}</button>`;
+      c.querySelector("button").onclick = () => {
+        const res = sim.claimTrophyReward(tr.id);
+        if (res) { showToast(`Claimed ${res.label}!`); if (res.drop) launchDrop(res.minRar || null); else openTrophyModal(); }
+      };
+      l.appendChild(c);
     });
     $("trophyModal").classList.add("open");
   }
 
-  function openPerkDraft(waveNum, bonusGold) {
-    $("perkSub").textContent = `Wave ${waveNum} cleared! +${bonusGold}g + Free Drop!`;
-    const box = $("perkList"); box.innerHTML = "";
-    M.PERKS.slice().sort(() => Math.random() - 0.5).slice(0, 3).forEach((pk) => {
-      const b = document.createElement("button"); b.type = "button"; b.className = "perk-card";
-      b.innerHTML = `<span class="p-ico">${pk.ico}</span><strong>${pk.name}</strong><small>${pk.desc}</small>`;
-      b.onclick = () => { sim.applyPerk(pk.id); closeModals(); showToast(`${pk.ico} ${pk.name} active!`); };
-      box.appendChild(b);
+  // ====== 9. PERKS, BATTLE REPORT & GAME OVER ======
+  function openPerkDraft(waveNum, bonus) {
+    $("perkSub").textContent = `Wave ${waveNum} cleared! Earned +${bonus}g & 1 Mystery Relic!`;
+    const pool = [...M.PERKS].sort(() => Math.random() - 0.5).slice(0, 3);
+    const grid = $("perkList"); grid.innerHTML = "";
+    pool.forEach((p) => {
+      const el = document.createElement("button"); el.type = "button"; el.className = "perk-card";
+      el.innerHTML = `<strong>${p.name}</strong><small>${p.desc}</small>`;
+      el.onclick = () => { sim.applyPerk(p.id); closeModals(); showToast(`Blessing: ${p.name}!`); };
+      grid.appendChild(el);
     });
     $("perkModal").classList.add("open");
   }
@@ -531,30 +856,88 @@
   function openRaidResult(res) {
     $("resStars").textContent = "★".repeat(res.stars) + "☆".repeat(3 - res.stars);
     $("resTitle").textContent = res.stars >= 1 ? "VICTORY!" : "DEFEAT";
-    $("resSub").textContent = `${res.base.name} — ${res.pct}% destroyed`;
-    $("resRewards").innerHTML = `<div class="rew-chip">🪙 +${res.gold}</div><div class="rew-chip">💎 +${res.gems}</div><div class="rew-chip">🏆 +${res.trophies}</div>${res.stolen ? `<div class="rew-chip" style="border-color:#a855f7;">STOLE ${res.stolen.ico} ${res.stolen.name}!</div>` : ""}`;
+    $("resSub").textContent = `${res.base.name} — ${res.pct}% • ${res.duration}s • Lost ${res.troopsLost}/${res.troopsTotal} troops`;
+    $("resRewards").innerHTML = `<div class="rew-chip">+${res.gold}g</div><div class="rew-chip">+${res.gems} Gems</div><div class="rew-chip">+${res.trophies} Trophies</div>${res.stolen ? `<div class="rew-chip" style="border-color:#c084fc;">STOLE ${res.stolen.name}!</div>` : ""}`;
+    const rep = $("resReport");
+    if (res.events && res.events.length) {
+      rep.classList.remove("hidden");
+      rep.innerHTML = `<strong>Battle Log:</strong><br/>` + res.events.map((e) => `[${e.t}s] ${e.txt}`).join("<br/>");
+    } else rep.classList.add("hidden");
     $("btnResHome").onclick = () => { closeModals(); sim.returnHome(); ren.resize(true); };
     const idx = M.RAID_BASES.findIndex((x) => x.id === res.base.id);
     const next = M.RAID_BASES[idx + 1] || M.RAID_BASES[0];
-    $("btnResAction").textContent = res.stars >= 1 ? (idx < M.RAID_BASES.length - 1 ? "NEXT RAID" : "PLAY AGAIN") : "RETRY";
+    $("btnResAction").textContent = res.stars >= 1 ? (idx < M.RAID_BASES.length - 1 ? "NEXT RAID" : "RAID AGAIN") : "RETRY";
     $("btnResAction").onclick = () => { closeModals(); sim.startRaid(res.stars >= 1 ? next.id : res.base.id); ren.resize(true); };
     $("resultModal").classList.add("open");
   }
 
   function openGameOver() {
-    $("resStars").textContent = "💀";
+    $("resStars").textContent = "DEFEAT";
     $("resTitle").textContent = "KEEP FALLEN";
-    $("resSub").textContent = `Reached Wave ${sim.save.wave} • Progress saved!`;
-    $("resRewards").innerHTML = `<div class="rew-chip">Best: Wave ${sim.save.bestWave}</div>`;
+    $("resSub").textContent = `Reached Wave ${sim.save.wave} • Your kingdom & Guardians are safe.`;
+    $("resRewards").innerHTML = `<div class="rew-chip">Best Wave: ${sim.save.bestWave}</div>`;
+    $("resReport").classList.add("hidden");
     $("btnResHome").onclick = () => { closeModals(); sim.initHome(); };
-    $("btnResAction").textContent = "RETRY WAVE";
+    $("btnResAction").textContent = "REBUILD & RETRY";
     $("btnResAction").onclick = () => { closeModals(); sim.initHome(); };
     $("resultModal").classList.add("open");
   }
 
-  // ====== WIRE BUTTONS ======
+  // ====== 10. SETTINGS & ACCESSIBILITY ======
+  function openSettingsModal() {
+    const st = sim.save.settings || {};
+    $("setSfx").value = st.sfx ?? 0.8;
+    $("setMusic").value = st.music ?? 0.35;
+    $("setAmb").value = st.ambience ?? 0.28;
+    $("setDay").value = st.dayCycle || "auto";
+    $("setQual").value = st.quality || "high";
+    $("setScale").value = st.uiScale || 1;
+    $("setLarge").checked = !!st.largeText;
+    $("setReduced").checked = !!st.reducedMotion;
+    $("setCB").checked = !!st.colorblind;
+    $("resetConfirmBox").classList.add("hidden");
+    $("settingsModal").classList.add("open");
+  }
+
+  function wireSettings() {
+    const upd = () => {
+      sim.applySettings({
+        sfx: Number($("setSfx").value),
+        music: Number($("setMusic").value),
+        ambience: Number($("setAmb").value),
+        dayCycle: $("setDay").value,
+        quality: $("setQual").value,
+        uiScale: Number($("setScale").value),
+        largeText: $("setLarge").checked,
+        reducedMotion: $("setReduced").checked,
+        colorblind: $("setCB").checked
+      });
+      applyDOMAccessibility();
+      ren.resize(false);
+    };
+    ["setSfx", "setMusic", "setAmb", "setDay", "setQual", "setScale", "setLarge", "setReduced", "setCB"].forEach((id) => {
+      $(id).addEventListener("input", upd);
+      $(id).addEventListener("change", upd);
+    });
+    $("btnReplayTut").onclick = () => { sim.save.tutorialStep = 0; sim.persist(); closeModals(); syncUI(); showToast("Tutorial restarted!"); };
+    $("btnExportSave").onclick = () => {
+      const json = sim.exportSaveJSON();
+      try { navigator.clipboard.writeText(json); showToast("Backup copied to clipboard!"); }
+      catch (_) { prompt("Copy your Crownvale save JSON:", json); }
+    };
+    $("btnImportSave").onclick = () => {
+      const txt = prompt("Paste Crownvale backup JSON:");
+      if (txt && sim.importSaveJSON(txt)) { closeModals(); ren.resize(true); showToast("Backup restored!"); }
+      else if (txt) showToast("Invalid backup JSON.");
+    };
+    $("btnDangerReset").onclick = () => $("resetConfirmBox").classList.remove("hidden");
+    $("btnCancelReset").onclick = () => $("resetConfirmBox").classList.add("hidden");
+    $("btnConfirmReset").onclick = () => { sim.resetAll(); closeModals(); ren.resize(true); showToast("Kingdom reset cleanly."); };
+  }
+
+  // ====== WIRE ALL BUTTONS ======
   $("btnPlayGame").onclick = () => {
-    A.horn();
+    A.unlock(); A.horn();
     $("titleOverlay").classList.add("hidden");
     $("hudTop").classList.remove("hidden");
     $("hudBottom").classList.remove("hidden");
@@ -562,50 +945,71 @@
     $("camControls").classList.remove("hidden");
     ren.resize(true);
     syncUI();
-    if (sim.repairedOnLoad) {
-      sim.repairedOnLoad = false;
-      showToast("Realm repaired! Buildings snapped to grass.");
-    } else {
-      showToast("Drag/pinch to explore! Open 🎁 DROP or unlock 6 HEROES!");
-    }
+    if (sim.repairedOnLoad) { sim.repairedOnLoad = false; showToast("Realm repaired! Buildings snapped to grass."); }
+    else showToast("Welcome back to Crownvale!");
   };
+  $("btnSkipTut").onclick = () => sim.advanceTutorial(4);
   $("btnZoomIn").onclick = () => ren.zoomBy(1.22);
   $("btnZoomOut").onclick = () => ren.zoomBy(0.82);
   $("btnRecenter").onclick = () => ren.recenter();
-  $("btnStartWave").onclick = () => { selectedBuildType = null; selectedBuildingId = null; ren.selectedTile = null; sim.startWave(); };
+  $("btnStartWave").onclick = () => { selectedBuildType = null; movingBuildingId = null; ren.placingType = null; ren.movingBuilding = null; selectedBuildingId = null; ren.selectedTile = null; sim.startWave(); };
   $("btnDash").onclick = () => sim.triggerHeroDash();
-  $("btnMeteor").onclick = () => { if (sim.meteorCd > 0) return; targetingMeteor = !targetingMeteor; canvas.classList.toggle("targeting", targetingMeteor); if (targetingMeteor) showToast("Tap ANYWHERE for METEOR!"); syncUI(); };
-  $("btnRaidMeteor").onclick = () => { if (sim.meteorCd > 0) return; targetingMeteor = !targetingMeteor; canvas.classList.toggle("targeting", targetingMeteor); if (targetingMeteor) showToast("Tap fortress for METEOR!"); syncUI(); };
+  $("btnMeteor").onclick = () => { if (sim.meteorCd > 0) return; targetingMeteor = !targetingMeteor; canvas.classList.toggle("targeting", targetingMeteor); if (targetingMeteor) showToast("Tap map for METEOR!"); syncUI(); };
+  $("btnRaidMeteor").onclick = () => { if (sim.meteorCd > 0) return; targetingMeteor = !targetingMeteor; targetingRally = false; canvas.classList.toggle("targeting", targetingMeteor); if (targetingMeteor) showToast("Tap fortress for METEOR!"); syncUI(); };
+  $("btnRaidRally").onclick = () => { targetingRally = !targetingRally; targetingMeteor = false; canvas.classList.toggle("targeting", targetingRally); if (targetingRally) showToast("Tap fortress to Rally troops!"); syncUI(); };
   $("btnRage").onclick = () => sim.castRage();
   $("btnRaidRage").onclick = () => sim.castRage();
-  $("btnSpeed").onclick = () => { A.tap(); sim.speedMult = sim.speedMult === 1 ? 2 : 1; showToast(`Combat Speed: ${sim.speedMult}×`); syncUI(); };
-  $("btnOpenRaid").onclick = openRaidModal; $("btnCloseRaid").onclick = closeModals;
+  $("btnSpeed").onclick = () => { A.tap(); sim.speedMult = sim.speedMult === 1 ? 2 : 1; showToast(`Speed: ${sim.speedMult}×`); syncUI(); };
+  $("btnOpenRaid").onclick = openWorldMap; $("btnCloseRaid").onclick = closeModals;
+  $("btnBackToMap").onclick = () => { $("scoutView").classList.add("hidden"); $("mapView").classList.remove("hidden"); };
+  $("btnLaunchRaid").onclick = () => {
+    if (!scoutRegion) return;
+    closeModals(); selectedBuildType = null; selectedBuildingId = null; targetingMeteor = false; targetingRally = false; ren.selectedTile = null;
+    sim.startRaid(scoutRegion.raidId, customLoadout);
+    ren.resize(true);
+    showToast("Deploy Hero & army along the cyan rim!");
+  };
   $("btnOpenArmy").onclick = openArmyModal; $("btnCloseArmy").onclick = closeModals;
-  $("btnQuests").onclick = openQuestsModal; $("btnCloseQuests").onclick = closeModals;
+  $("btnOpenResearch").onclick = openResearchModal; $("btnCloseResearch").onclick = closeModals;
+  $("btnQuests").onclick = openQuestsModal; $("hudWavePill").onclick = () => { questTab = "modes"; openQuestsModal(); }; $("btnCloseQuests").onclick = closeModals;
   $("btnOpenVault").onclick = openVaultModal; $("btnCloseVault").onclick = closeModals;
   $("btnFuse").onclick = () => {
     const r = sim.fuseGuardians();
-    if (r) { showToast(`FUSED → ${r.ico} ${r.name}!`); openVaultModal(); }
-    else showToast("Need 3 extra Guardians of same rarity in Backpack!");
+    if (r) { showToast(`FUSED → ${r.name}!`); openVaultModal(); }
+    else showToast("Need 3 reserve Guardians of same rarity!");
   };
   $("btnOpenDrop").onclick = openDropShop; $("btnCloseDrop").onclick = closeModals;
   $("dropStageBtn").onclick = tapDropStage; $("btnClaimDrop").onclick = () => { closeModals(); syncUI(); };
   $("btnTrophy").onclick = openTrophyModal; $("btnCloseTrophy").onclick = closeModals;
+  $("btnCloseBranch").onclick = closeModals;
+  $("btnSettings").onclick = openSettingsModal; $("btnCloseSettings").onclick = closeModals;
   $("btnExitRaid").onclick = () => { sim.returnHome(); ren.resize(true); };
   $("btnSelUp").onclick = () => { if (selectedBuildingId) sim.upgradeBuilding(selectedBuildingId); };
+  $("btnSelBranch").onclick = openBranchModal;
+  $("btnSelMove").onclick = () => {
+    const b = sim.buildings.find((x) => x.id === selectedBuildingId);
+    if (!b) return;
+    movingBuildingId = b.id; ren.movingBuilding = b;
+    selectedBuildType = null; ren.placingType = null;
+    showToast(`Tap an empty grass tile to move ${M.BUILDINGS[b.type].name}!`);
+    syncUI();
+  };
   $("btnSelSell").onclick = () => { if (selectedBuildingId) { sim.sellBuilding(selectedBuildingId); selectedBuildingId = null; ren.selectedTile = null; syncUI(); } };
-  $("btnSelClose").onclick = () => { selectedBuildingId = null; ren.selectedTile = null; syncUI(); };
-  $("btnMute").onclick = () => { const m = !A.isMuted(); A.setMuted(m); $("btnMute").textContent = m ? "🔇" : "🔊"; };
-  $("btnReset").onclick = () => { if (confirm("Restart Crownvale from scratch?")) { sim.resetAll(); selectedBuildType = null; selectedBuildingId = null; ren.selectedTile = null; ren.resize(true); syncUI(); } };
+  $("btnSelClose").onclick = () => { selectedBuildingId = null; movingBuildingId = null; ren.movingBuilding = null; ren.selectedTile = null; syncUI(); };
+  wireSettings();
 
-  // ====== 60FPS LOOP ======
-  let last = performance.now(), uiTick = 0;
+  window.addEventListener("resize", () => ren.resize(false));
+
+  // ====== MAIN LOOP ======
+  let lastT = performance.now(), uiAcc = 0;
   function frame(now) {
-    const dt = (now - last) / 1000; last = now;
+    const dt = (now - lastT) / 1000;
+    lastT = now;
+    updateKeys();
     sim.tick(dt);
     ren.render();
-    uiTick += dt;
-    if (uiTick >= 0.14) { uiTick = 0; syncUI(); }
+    uiAcc += dt;
+    if (uiAcc >= 0.14) { uiAcc = 0; syncUI(); }
     requestAnimationFrame(frame);
   }
   syncUI();

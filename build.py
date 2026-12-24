@@ -3,10 +3,13 @@ root = Path(__file__).resolve().parent
 src = root / "src"
 css = (src / "ui.css").read_text(encoding="utf-8")
 data_files = [
+    "icons.js",
+    "lore.js",
     "pathfinding.js",
     "fsm.js",
     "audio.js",
     "maps.js",
+    "sprites.js",
     "simulation.js",
     "renderer.js",
 ]

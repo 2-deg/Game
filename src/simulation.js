@@ -8,19 +8,37 @@
   const P = root.CV_PATH;
   const F = root.CV_FSM;
   const A = root.CV_AUDIO;
+  const L = root.CV_LORE;
   const SAVE_KEY = "crownvale_rts_v1";
 
   let nextId = 1;
   const uid = (p) => `${p}_${nextId++}`;
 
+  function defaultSettings() {
+    return {
+      sfx: 0.8,
+      music: 0.35,
+      ambience: 0.28,
+      muted: false,
+      dayCycle: "auto", // auto | day | dusk | night
+      quality: "high",  // high | balanced
+      reducedMotion: false,
+      largeText: false,
+      uiScale: 1,
+      colorblind: false
+    };
+  }
+
   function defaultSave() {
     return {
-      gold: 160,
+      saveVersion: 2,
+      gold: 180,
       gems: 35,
       trophies: 0,
       claimedTR: {},
       wave: 1,
       bestWave: 1,
+      gameMode: "campaign",
       heroLv: 1,
       activeHeroId: "commander",
       unlockedHeroes: ["commander"],
@@ -30,18 +48,24 @@
       ownedSkins: ["royal"],
       pedestals: ["slime_gold", null, null, null],
       vault: [], // extra collected guardian IDs
-      freeDropAt: Date.now() - 1000, // 1st Mystery Drop READY right away!
+      guardianEvos: {}, // guardianId -> stage 1..3
+      expeditions: [],  // active timed guardian expeditions
+      research: {},     // researchId -> true
+      tutorialStep: 0,  // 0..4 (4 = done)
+      freeDropAt: Date.now() - 1000,
       dropStock: 0,
-      stats: { wavesCleared: 0, raidsWon: 0, kills: 0, dropsOpened: 0, bossKills: 0, heroesUnlocked: 0 },
+      stats: { wavesCleared: 0, raidsWon: 0, kills: 0, dropsOpened: 0, bossKills: 0, heroesUnlocked: 0, evolutions: 0 },
       claimedQuests: {},
       unitLvs: { knight: 1, archer: 1, giant: 1, mage: 1 },
       perks: [],
       raidStars: {}, // baseId -> 1..3
+      lastBattleReport: null,
+      settings: defaultSettings(),
       buildings: [
-        { id: "keep_0", type: "keep",   x: 7, y: 4, lv: 1 },
-        { id: "mine_1", type: "mine",   x: 5, y: 3, lv: 1 },
-        { id: "arch_1", type: "archer", x: 9, y: 3, lv: 1 },
-        { id: "wall_1", type: "wall",   x: 6, y: 5, lv: 1 }
+        { id: "keep_0", type: "keep",   x: 7, y: 4, lv: 1, branch: null },
+        { id: "mine_1", type: "mine",   x: 5, y: 3, lv: 1, branch: null },
+        { id: "arch_1", type: "archer", x: 9, y: 3, lv: 1, branch: null },
+        { id: "wall_1", type: "wall",   x: 6, y: 5, lv: 1, branch: null }
       ],
       lastTs: Date.now()
     };
@@ -53,8 +77,9 @@
       if (!raw) return defaultSave();
       const s = JSON.parse(raw);
       const b = defaultSave();
-      return {
+      const merged = {
         ...b, ...s,
+        saveVersion: 2,
         unitLvs: { ...b.unitLvs, ...(s.unitLvs || {}) },
         heroLvs: { ...b.heroLvs, ...(s.heroLvs || {}), commander: (s.heroLvs && s.heroLvs.commander) || s.heroLv || 1 },
         unlockedHeroes: Array.isArray(s.unlockedHeroes) && s.unlockedHeroes.length ? s.unlockedHeroes : ["commander"],
@@ -65,9 +90,18 @@
         ownedSkins: Array.isArray(s.ownedSkins) ? s.ownedSkins : ["royal"],
         pedestals: Array.isArray(s.pedestals) && s.pedestals.length === 4 ? s.pedestals : b.pedestals,
         vault: Array.isArray(s.vault) ? s.vault : [],
+        guardianEvos: s.guardianEvos || {},
+        expeditions: Array.isArray(s.expeditions) ? s.expeditions : [],
+        research: s.research || {},
         raidStars: s.raidStars || {},
+        settings: { ...defaultSettings(), ...(s.settings || {}) },
         buildings: Array.isArray(s.buildings) && s.buildings.length ? s.buildings : b.buildings
       };
+      // Returning v1 players skip the beginner tutorial automatically!
+      if (!s.saveVersion && (merged.wave > 1 || Object.keys(merged.raidStars).length > 0)) {
+        merged.tutorialStep = 4;
+      }
+      return merged;
     } catch (_) { return defaultSave(); }
   }
 
@@ -87,13 +121,22 @@
       this.coins = [];
       this.particles = [];
       this.floats = [];
+      this.telegraphs = [];   // Boss ground warning rings!
+      this.fxArcs = [];       // Chain lightning / arcane beams / heal pulses!
       this.previewPaths = [];
       this.spawnQueue = [];
       this.waveTimer = 0;
+      this.waveTheme = "";
       this.passiveAcc = 0;
       this.shake = 0;
       this.hitstop = 0;
       this.time = 0;
+      this.dayTime = 0.14;    // 0..1 sunlit cycle (starts warm morning!)
+      this.weather = "clear"; // clear | petals | rain
+      this.weatherTimer = 110;
+      this.villagers = [];
+      this.birds = [];
+      this.weatherParts = [];
 
       // Raid state
       this.raidBase = null;
@@ -105,6 +148,10 @@
       this.raidTimer = 0;
       this.raidStarsEarned = 0;
       this.raidGoldLooted = 0;
+      this.raidRally = null;
+      this.battleEvents = [];
+      this.raidInitialTroops = 0;
+      this.raidTroopsLost = 0;
 
       // Input state for Hero movement + Spells + Live Event + 2x Speed
       this.heroInput = { dx: 0, dy: 0, moveTo: null };
@@ -112,12 +159,41 @@
       this.meteorCd = 0;
       this.rageCd = 0;
       this.rageTimer = 0;
-      this.speedMult = 1; // 1x or 2x combat speed!
+      this.speedMult = 1;
       this.eventIdx = 0;
       this.eventTimer = 90;
 
+      // Sync audio settings from save
+      A.setVolumes(this.save.settings);
+      A.setMuted(!!this.save.settings.muted);
+
+      this.initLivingWorld();
       this.initHome();
       this.checkOffline();
+    }
+
+    initLivingWorld() {
+      this.villagers = [];
+      for (let i = 0; i < 6; i++) {
+        this.villagers.push({
+          x: 6 + Math.random() * 4, y: 3 + Math.random() * 4,
+          tx: 7.5, ty: 4.5,
+          role: i % 3 === 0 ? "carrier" : (i % 3 === 1 ? "mason" : "lantern"),
+          color: ["#d97706", "#2563eb", "#16a34a", "#b45309", "#0891b2", "#be123c"][i],
+          phase: Math.random() * Math.PI * 2,
+          wait: Math.random() * 2
+        });
+      }
+      this.birds = [];
+      for (let b = 0; b < 5; b++) {
+        this.birds.push({
+          x: Math.random() * this.cols,
+          y: 0.8 + Math.random() * (this.rows - 1.6),
+          vx: 0.7 + Math.random() * 0.45,
+          vy: (Math.random() - 0.5) * 0.12,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
     }
 
     currentEvent() { return M.EVENTS[this.eventIdx % M.EVENTS.length]; }
@@ -126,11 +202,28 @@
     currentHeroDef() { return M.HEROES.find((h) => h.id === this.save.activeHeroId) || M.HEROES[0]; }
     heroLevel(id = this.save.activeHeroId) { return (this.save.heroLvs && this.save.heroLvs[id]) || 1; }
     guardianDef(id) { return M.GUARDIANS.find((g) => g.id === id) || null; }
-
+    guardianEvo(id) { return Math.max(1, Math.min(3, (this.save.guardianEvos && this.save.guardianEvos[id]) || 1)); }
+    hasResearch(id) { return !!(this.save.research && this.save.research[id]); }
     hasPerk(id) { return this.save.perks.includes(id); }
+
+    guardianBonus(key) {
+      let sum = 0;
+      const mult = this.hasResearch("arc_bond") ? 1.25 : 1.0;
+      (this.save.pedestals || []).forEach((gid) => {
+        if (!gid) return;
+        const meta = L && L.GUARDIAN_META && L.GUARDIAN_META[gid];
+        if (meta && meta.bonus && meta.bonus[key]) {
+          const evoMult = 1 + (this.guardianEvo(gid) - 1) * 0.35;
+          sum += meta.bonus[key] * evoMult * mult;
+        }
+      });
+      return sum;
+    }
 
     goldMult() {
       let m = this.hasPerk("mine_boost") ? 1.4 : 1.0;
+      if (this.hasResearch("eco_carts")) m *= 1.18;
+      m += this.guardianBonus("goldMult");
       const sk = this.currentSkin();
       if (sk.goldMult) m += sk.goldMult;
       if (this.currentEvent().id === "gold_rush") m *= 2.0;
@@ -138,6 +231,7 @@
     }
     dmgMult() {
       let m = this.hasPerk("crit_blade") ? 1.3 : 1.0;
+      m += this.guardianBonus("allyDmg");
       const sk = this.currentSkin();
       if (sk.dmgMult) m += sk.dmgMult;
       if (this.rageTimer > 0) m *= 1.5;
@@ -145,21 +239,35 @@
     }
     spdMult() {
       let m = this.hasPerk("swift_army") ? 1.25 : 1.0;
+      if (this.hasResearch("war_drills")) m *= 1.15;
       if (this.currentEvent().id === "battle_fury") m *= 1.35;
       if (this.rageTimer > 0) m *= 1.4;
       return m;
     }
-    keepBonusHp() { return this.save.perks.filter((p) => p === "iron_keep").length * 120; }
-
+    spellCdMult() {
+      let m = this.hasResearch("arc_focus") ? 0.82 : 1.0;
+      m = Math.max(0.55, m - this.guardianBonus("spellCd"));
+      return m;
+    }
+    keepBonusHp() {
+      return this.save.perks.filter((p) => p === "iron_keep").length * 120;
+    }
+    academyBonusRange() {
+      let r = 0;
+      this.buildings.forEach((b) => { if (b.type === "academy" && b.hp > 0) r += 0.25 + b.lv * 0.1; });
+      return Math.min(1.0, r);
+    }
+    armyCapacity() {
+      return 14 + Math.floor(this.heroLevel() / 2) + (this.hasResearch("war_cap") ? 4 : 0);
+    }
     pedestalCps() {
       let p = 0;
       (this.save.pedestals || []).forEach((gid) => {
         const g = gid ? this.guardianDef(gid) : null;
-        if (g) p += g.cps;
+        if (g) p += g.cps * (1 + (this.guardianEvo(gid) - 1) * 0.45);
       });
       return p;
     }
-
     totalCps() {
       let c = this.pedestalCps();
       this.buildings.forEach((b) => {
@@ -177,7 +285,8 @@
           type: b.type,
           x: Math.floor(b.gx),
           y: Math.floor(b.gy),
-          lv: b.lv
+          lv: b.lv,
+          branch: b.branch || null
         }));
       }
       this.save.lastTs = Date.now();
@@ -188,7 +297,8 @@
       const away = Math.floor((Date.now() - (this.save.lastTs || Date.now())) / 1000);
       const cps = this.totalCps();
       if (away >= 30 && cps > 0) {
-        const gain = Math.floor(Math.min(away, 6 * 3600) * cps * 0.65);
+        const resBoost = this.hasResearch("eco_tithe") ? 1.25 : 1.0;
+        const gain = Math.floor(Math.min(away, 6 * 3600) * cps * 0.65 * resBoost);
         if (gain >= 15) {
           this.save.gold += gain;
           this.addFloat(7.5, 3.6, `Welcome back! +${gain}g`, "#ffd84d", 1.35);
@@ -198,9 +308,11 @@
     }
 
     makeBuildingEntity(spec, team) {
-      const def = M.BUILDINGS[spec.type];
-      const idx = Math.min(spec.lv - 1, def.hp.length - 1);
-      const hpMult = (team === "enemy" && this.mode === "raid" && this.raidBase) ? (this.raidBase.hpMult || 1) : 1;
+      const def = M.BUILDINGS[spec.type] || M.BUILDINGS.wall;
+      const idx = Math.min(Math.max(0, (spec.lv || 1) - 1), def.hp.length - 1);
+      const hpMult = (team === "enemy" && this.mode === "raid" && this.raidBase)
+        ? (this.raidBase.hpMult || 1)
+        : (team === "player" ? (1 + (this.hasResearch("eco_masonry") ? 0.22 : 0) + this.guardianBonus("buildHp") + (spec.type === "wall" || spec.type === "keep" ? this.guardianBonus("wallHp") : 0)) : 1);
       const maxHp = Math.round((def.hp[idx] + (spec.type === "keep" && team === "player" ? this.keepBonusHp() : 0)) * hpMult);
       const gx = Math.floor(Number.isFinite(spec.x) ? spec.x : 7);
       const gy = Math.floor(Number.isFinite(spec.y) ? spec.y : 4);
@@ -212,7 +324,8 @@
         y: gy + 0.5,
         gx,
         gy,
-        lv: spec.lv,
+        lv: spec.lv || 1,
+        branch: spec.branch || null,
         hp: maxHp,
         maxHp,
         radius: spec.type === "keep" ? 0.58 : (spec.type === "wall" ? 0.48 : 0.46),
@@ -233,13 +346,16 @@
       const def = isHero ? hDef : (isEnemyDef && team === "enemy" ? M.ENEMIES[type] : (M.UNITS[type] || M.ENEMIES[type]));
       const lv = isHero ? this.heroLevel() : (team === "player" ? (this.save.unitLvs[type] || 1) : 1);
       const lvScale = 1 + (lv - 1) * 0.24;
-      const waveScale = team === "enemy" && this.mode === "home" ? (1 + (this.save.wave - 1) * 0.16) : 1;
+      const chalHp = (team === "enemy" && this.mode === "home" && this.save.gameMode === "challenge") ? 1.35 : 1;
+      const waveScale = team === "enemy" && this.mode === "home" ? (1 + (this.save.wave - 1) * 0.16) * chalHp : 1;
       const isElite = !!extra.elite && team === "enemy";
       const wp = isHero ? this.currentWeapon() : null;
       const sk = isHero ? this.currentSkin() : null;
-      const maxHp = Math.round(def.hp * lvScale * waveScale * (isElite ? 1.95 : 1));
-      const dmg = Math.round((def.dmg * lvScale + (wp ? wp.dmg : 0)) * waveScale * (isElite ? 1.45 : 1) * (team === "player" ? this.dmgMult() : 1));
+      const maxHp = Math.round(def.hp * lvScale * waveScale * (isElite ? 1.9 : 1));
+      const heroBonus = isHero ? (1 + this.guardianBonus("heroDmg")) : 1;
+      const dmg = Math.round((def.dmg * lvScale + (wp ? wp.dmg : 0)) * waveScale * (isElite ? 1.42 : 1) * (team === "player" ? this.dmgMult() * heroBonus : 1));
       const rate = (def.rate || 0.9) / (team === "player" ? this.spdMult() : 1);
+      const spdBonus = team === "player" ? (1 + this.guardianBonus("unitSpeed")) : 1;
       return {
         id: uid(type),
         type,
@@ -251,11 +367,11 @@
         hp: maxHp,
         maxHp,
         dmg,
-        range: def.range + (wp ? wp.range : 0),
+        range: def.range + (wp ? wp.range : 0) + (team === "player" && type === "archer" ? this.guardianBonus("archerRange") : 0),
         rate,
         atkRate: rate,
         atkCd: 0.2,
-        speed: def.speed,
+        speed: def.speed * spdBonus,
         gold: Math.round((def.gold || 0) * (isElite ? 2.2 : 1)),
         color: isHero && sk && sk.id !== "royal" ? sk.body : def.color,
         accent: wp ? wp.color : def.accent,
@@ -265,10 +381,19 @@
         splash: def.splash || 0,
         flying: !!def.flying,
         summoner: !!def.summoner,
+        healer: !!def.healer,
+        shield: !!def.shield,
+        armor: def.armor || 0,
+        resist: def.resist || null,
         summonCd: 4.5,
+        healCd: 2.2,
         isBoss: !!def.isBoss,
+        bossKind: def.bossKind || null,
+        bossPhase: 1,
         isElite,
         slowTimer: 0,
+        stunTimer: 0,
+        burnTimer: 0,
         state: F.STATES.IDLE,
         stateTime: 0,
         facing: team === "player" ? 1 : -1,
@@ -349,7 +474,8 @@
           type: s.type,
           x: gx,
           y: gy,
-          lv: Math.max(1, Math.min(M.BUILDINGS[s.type].maxLv, Math.floor(s.lv || 1)))
+          lv: Math.max(1, Math.min(M.BUILDINGS[s.type].maxLv, Math.floor(s.lv || 1))),
+          branch: s.branch || null
         });
       }
 
@@ -503,6 +629,157 @@
       this.persist();
       this.notifyUI();
       return true;
+    }
+
+    moveBuilding(id, gx, gy) {
+      if (this.mode !== "home" || this.phase !== "build") return false;
+      const b = this.buildings.find((x) => x.id === id && x.type !== "keep" && x.hp > 0);
+      if (!b || !this.canBuildAt(gx, gy)) return false;
+      b.gx = Math.floor(gx);
+      b.gy = Math.floor(gy);
+      b.x = b.gx + 0.5;
+      b.y = b.gy + 0.5;
+      this.spawnDust(b.x, b.y, 12, "#fff1c2");
+      this.addFloat(b.x, b.y - 0.5, "Moved!", "#ffffff", 0.95);
+      A.build();
+      this.recomputePreviewPaths();
+      this.persist();
+      this.notifyUI();
+      return true;
+    }
+
+    chooseBranch(id, branchId) {
+      if (this.mode !== "home") return false;
+      const b = this.buildings.find((x) => x.id === id && x.hp > 0);
+      if (!b || b.lv < 3 || b.branch) return false;
+      const list = L && L.TOWER_BRANCHES && L.TOWER_BRANCHES[b.type];
+      const spec = list && list.find((br) => br.id === branchId);
+      if (!spec || this.save.gold < spec.cost) return false;
+      this.save.gold -= spec.cost;
+      b.branch = spec.id;
+      this.spawnDust(b.x, b.y, 20, "#fde047");
+      this.addFloat(b.x, b.y - 0.7, spec.name.split(" ")[0].toUpperCase() + "!", "#ffe678", 1.2);
+      A.upgrade();
+      this.shake = Math.max(this.shake, 0.35);
+      this.persist();
+      this.notifyUI();
+      return true;
+    }
+
+    buyResearch(resId) {
+      const def = L && L.RESEARCH && L.RESEARCH.find((r) => r.id === resId);
+      if (!def || this.hasResearch(resId)) return false;
+      if (def.req && !this.hasResearch(def.req)) return false;
+      if (this.save.gold < def.cost) return false;
+      this.save.gold -= def.cost;
+      this.save.research[resId] = true;
+      A.win();
+      // Refresh player building HP immediately if masonry unlocked
+      if (resId === "eco_masonry") {
+        this.buildings.forEach((b) => {
+          if (b.team === "player") {
+            const gain = Math.round(b.maxHp * 0.22);
+            b.maxHp += gain; b.hp += gain;
+          }
+        });
+      }
+      this.persist();
+      this.notifyUI();
+      return true;
+    }
+
+    evolveGuardian(gid) {
+      const cur = this.guardianEvo(gid);
+      if (cur >= 3) return false;
+      const needVault = cur === 1 ? 2 : 3;
+      const matches = [];
+      this.save.vault.forEach((id, i) => { if (id === gid) matches.push(i); });
+      if (matches.length < needVault) return false;
+      matches.slice(0, needVault).sort((a, b) => b - a).forEach((idx) => this.save.vault.splice(idx, 1));
+      this.save.guardianEvos[gid] = cur + 1;
+      this.save.stats.evolutions = (this.save.stats.evolutions || 0) + 1;
+      A.win();
+      this.persist();
+      this.notifyUI();
+      return cur + 1;
+    }
+
+    startExpedition(vaultIdx) {
+      if (vaultIdx < 0 || vaultIdx >= this.save.vault.length) return false;
+      if (this.save.expeditions.length >= 2) return false;
+      const gid = this.save.vault.splice(vaultIdx, 1)[0];
+      const g = this.guardianDef(gid);
+      const rarIdx = ["common", "rare", "epic", "crystal", "mythic", "prismatic"].indexOf(g ? g.rar : "common");
+      const durMs = 45000 + rarIdx * 15000;
+      const exp = {
+        id: uid("exp"),
+        gid,
+        endAt: Date.now() + durMs,
+        rewardGold: 120 + rarIdx * 140,
+        rewardGems: 8 + rarIdx * 6
+      };
+      this.save.expeditions.push(exp);
+      A.tap();
+      this.persist();
+      this.notifyUI();
+      return exp;
+    }
+
+    claimExpedition(expId) {
+      const idx = this.save.expeditions.findIndex((e) => e.id === expId);
+      if (idx < 0) return null;
+      const exp = this.save.expeditions[idx];
+      if (Date.now() < exp.endAt) return null;
+      this.save.expeditions.splice(idx, 1);
+      this.save.vault.push(exp.gid);
+      this.save.gold += exp.rewardGold;
+      this.save.gems += exp.rewardGems;
+      this.save.dropStock = (this.save.dropStock || 0) + 1;
+      A.win();
+      this.persist();
+      this.notifyUI();
+      return exp;
+    }
+
+    setGameMode(modeId) {
+      if (!L || !L.GAME_MODES.some((m) => m.id === modeId)) return false;
+      this.save.gameMode = modeId;
+      this.recomputePreviewPaths();
+      this.persist();
+      this.notifyUI();
+      return true;
+    }
+
+    applySettings(partial) {
+      this.save.settings = { ...defaultSettings(), ...this.save.settings, ...(partial || {}) };
+      A.setVolumes(this.save.settings);
+      A.setMuted(!!this.save.settings.muted);
+      this.persist();
+      this.notifyUI();
+    }
+
+    advanceTutorial(nextStep) {
+      if ((this.save.tutorialStep || 0) < nextStep) {
+        this.save.tutorialStep = Math.min(4, nextStep);
+        this.persist();
+        this.notifyUI();
+      }
+    }
+
+    exportSaveJSON() {
+      this.persist();
+      return JSON.stringify(this.save, null, 2);
+    }
+
+    importSaveJSON(text) {
+      try {
+        const parsed = JSON.parse(text);
+        if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.buildings)) return false;
+        localStorage.setItem(SAVE_KEY, JSON.stringify(parsed));
+        this.save = loadSave();
+        this.initHome();
+        return true;
+      } catch (_) { return false; }
     }
 
     unlockHero(heroId, useGems = false) {
@@ -726,74 +1003,110 @@
       if (this.mode !== "home" || this.phase === "wave") return;
       this.phase = "wave";
       this.waveTimer = 0;
-      const w = M.makeWave(this.save.wave);
+      const w = M.makeWave(this.save.wave, this.save.gameMode || "campaign");
+      this.waveTheme = w.theme || "Skirmishers";
       this.spawnQueue = w.spawns;
+      this.telegraphs = [];
+      this.fxArcs = [];
       A.horn();
       this.shake = 0.4;
-      if (this.cb.onToast) this.cb.onToast(`WAVE ${this.save.wave} INCOMING!`);
+      this.advanceTutorial(2);
+      if (this.cb.onToast) this.cb.onToast(`WAVE ${this.save.wave} — ${this.waveTheme.toUpperCase()}!`);
       this.notifyUI();
+    }
+
+    logBattleEvent(txt) {
+      if (this.mode !== "raid") return;
+      this.battleEvents.push({ t: Math.round(90 - this.raidTimer), txt });
+      if (this.battleEvents.length > 24) this.battleEvents.shift();
+    }
+
+    setRallyPoint(x, y) {
+      if (this.mode !== "raid" || this.phase !== "raid_active") return false;
+      this.raidRally = { x, y, life: 8.5 };
+      this.spawnDust(x, y, 10, "#fde047");
+      this.addFloat(x, y - 0.4, "RALLY!", "#fde047", 1.05);
+      A.tap();
+      this.logBattleEvent("Rally Flare launched");
+      return true;
     }
 
     triggerHeroDash() {
       const h = this.units.find((u) => u.team === "player" && u.type === "hero" && u.hp > 0);
       if (!h || this.dashCd > 0) return false;
       const hd = this.currentHeroDef();
-      this.dashCd = hd.id === "dragonlord" ? 7.0 : (hd.id === "phoenix" ? 6.0 : 4.2);
-      A.dash();
+      const baseCd = hd.id === "dragonlord" ? 7.0 : (hd.id === "phoenix" ? 6.0 : 4.2);
+      this.dashCd = baseCd * this.spellCdMult();
       this.shake = Math.max(this.shake, 0.65);
-      this.hitstop = 0.048;
+      this.hitstop = 0.045;
+      const arcMult = this.hasResearch("arc_prism") ? 1.28 : 1.0;
 
       if (hd.id === "frostmage") {
-        // Blizzard: freezes & slows ALL nearby enemies!
+        A.frost();
         this.spawnDust(h.x, h.y, 32, "#7dd3fc");
+        this.fxArcs.push({ kind: "ring", x: h.x, y: h.y, r: 4.8, color: "#38bdf8", life: 0.65, maxLife: 0.65 });
         this.addFloat(h.x, h.y - 0.75, "BLIZZARD!", "#7ef2ff", 1.4);
+        this.logBattleEvent("Blizzard cast");
         this.units.forEach((u) => {
           if (u.team !== "enemy" || u.hp <= 0) return;
           if (Math.hypot(u.x - h.x, u.y - h.y) <= 4.8) {
             u.slowTimer = 4.5;
-            this.damageUnit(u, Math.round(h.dmg * 1.8), true);
+            this.damageUnit(u, Math.round(h.dmg * 1.9 * arcMult), true, "frost");
           }
         });
       } else if (hd.id === "titan") {
-        // Quake Slam: massive shockwave + slow!
+        A.storm();
         this.spawnDust(h.x, h.y, 36, "#38bdf8");
+        this.fxArcs.push({ kind: "ring", x: h.x, y: h.y, r: 3.9, color: "#facc15", life: 0.55, maxLife: 0.55 });
         this.addFloat(h.x, h.y - 0.8, "QUAKE SLAM!", "#93c5fd", 1.45);
+        this.logBattleEvent("Quake Slam stunned foes");
         this.units.forEach((u) => {
           if (u.team !== "enemy" || u.hp <= 0) return;
-          if (Math.hypot(u.x - h.x, u.y - h.y) <= 3.8) {
+          if (Math.hypot(u.x - h.x, u.y - h.y) <= 3.9) {
+            u.stunTimer = 1.4;
             u.slowTimer = 2.6;
-            this.damageUnit(u, Math.round(h.dmg * 2.9), true);
+            this.damageUnit(u, Math.round(h.dmg * 2.9 * arcMult), true, "siege");
           }
         });
       } else if (hd.id === "phoenix") {
-        // Solar Nova: heals Keep + burns all enemies!
+        A.heal();
         const keep = this.getKeep("player");
-        if (keep) keep.hp = Math.min(keep.maxHp, keep.hp + 80);
+        if (keep) keep.hp = Math.min(keep.maxHp, keep.hp + 95);
+        this.units.forEach((u) => { if (u.team === "player" && u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.28)); });
         this.spawnDust(h.x, h.y, 34, "#fde047");
-        this.addFloat(h.x, h.y - 0.8, "SOLAR NOVA +80HP!", "#fde047", 1.4);
+        this.fxArcs.push({ kind: "ring", x: h.x, y: h.y, r: 5.5, color: "#fde047", life: 0.65, maxLife: 0.65 });
+        this.addFloat(h.x, h.y - 0.8, "SOLAR NOVA!", "#fde047", 1.4);
+        this.logBattleEvent("Solar Nova healed allies");
+        const fMult = 1 + this.guardianBonus("fireDmg");
         this.units.forEach((u) => {
           if (u.team !== "enemy" || u.hp <= 0) return;
-          if (Math.hypot(u.x - h.x, u.y - h.y) <= 5.5) this.damageUnit(u, Math.round(h.dmg * 2.4), true);
+          if (Math.hypot(u.x - h.x, u.y - h.y) <= 5.5) this.damageUnit(u, Math.round(h.dmg * 2.4 * fMult * arcMult), true, "fire");
         });
       } else if (hd.id === "dragonlord") {
-        // Dragon Rain: drops 5 flaming meteors onto enemy clusters!
+        A.cannon();
         this.addFloat(h.x, h.y - 0.85, "DRAGON RAIN!", "#facc15", 1.5);
+        this.logBattleEvent("Dragon Rain bombardment");
         const foes = this.units.filter((u) => u.team === "enemy" && u.hp > 0);
+        const fMult = 1 + this.guardianBonus("fireDmg");
         for (let i = 0; i < 5; i++) {
           const tgt = foes[i % Math.max(1, foes.length)];
           const tx = tgt ? tgt.x : (4 + Math.random() * 8);
           const ty = tgt ? tgt.y : (2.5 + Math.random() * 5);
-          this.fireProjectile("fire", "player", tx - 0.9, Math.max(0.2, ty - 3.2), tx, ty, Math.round(h.dmg * 2.6), 1.9, null);
+          this.fireProjectile("fire", "player", tx - 0.9, Math.max(0.2, ty - 3.2), tx, ty, Math.round(h.dmg * 2.6 * fMult * arcMult), 1.9, null, "fire");
         }
       } else {
-        // Commander Whirlwind / Flame Valkyrie Inferno Spin
+        A.dash();
         const isFire = hd.id === "valkyrie";
         this.spawnDust(h.x, h.y, 28, isFire ? "#fb923c" : "#5be8ff");
+        this.fxArcs.push({ kind: "ring", x: h.x, y: h.y, r: isFire ? 3.2 : 2.7, color: isFire ? "#f97316" : "#38bdf8", life: 0.45, maxLife: 0.45 });
         this.addFloat(h.x, h.y - 0.7, hd.skillName + "!", isFire ? "#fde047" : "#7cf2ff", 1.35);
         const r = (isFire ? 3.2 : 2.7) + (this.currentWeapon().range || 0);
         this.units.forEach((u) => {
           if (u.team !== "enemy" || u.hp <= 0) return;
-          if (Math.hypot(u.x - h.x, u.y - h.y) <= r) this.damageUnit(u, Math.round(h.dmg * (isFire ? 3.1 : 2.6)), true);
+          if (Math.hypot(u.x - h.x, u.y - h.y) <= r) {
+            if (isFire) u.burnTimer = 3.0;
+            this.damageUnit(u, Math.round(h.dmg * (isFire ? 3.1 : 2.6)), true, isFire ? "fire" : "physical");
+          }
         });
       }
       return true;
@@ -801,20 +1114,23 @@
 
     castMeteor(tx, ty) {
       if (this.meteorCd > 0) return false;
-      this.meteorCd = 11.0;
+      this.meteorCd = 11.0 * this.spellCdMult();
       A.cannon();
-      this.fireProjectile("fire", "player", tx - 1.2, Math.max(0.2, ty - 3.6), tx, ty, Math.round(105 + this.heroLevel() * 28), 2.25, null);
+      const fMult = 1 + this.guardianBonus("fireDmg") + (this.hasResearch("arc_prism") ? 0.28 : 0);
+      this.fireProjectile("fire", "player", tx - 1.4, Math.max(0.2, ty - 4.0), tx, ty, Math.round((110 + this.heroLevel() * 28) * fMult), 2.35, null, "fire");
+      this.fxArcs.push({ kind: "ring", x: tx, y: ty, r: 2.35, color: "#fb923c", life: 0.65, maxLife: 0.65 });
       this.addFloat(tx, ty - 0.9, "METEOR!", "#ff9b42", 1.35);
       this.shake = Math.max(this.shake, 0.75);
       this.hitstop = 0.05;
+      this.logBattleEvent("Celestial Meteor struck");
       return true;
     }
 
     castRage() {
       if (this.rageCd > 0) return false;
-      this.rageCd = 14.0;
+      this.rageCd = 14.0 * this.spellCdMult();
       this.rageTimer = 7.0;
-      A.upgrade();
+      A.heal();
       this.units.forEach((u) => {
         if (u.team === "player" && u.hp > 0) {
           u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.45));
@@ -822,12 +1138,13 @@
         }
       });
       this.addFloat(7.5, 4.0, "RAGE + HEAL!", "#62ff9e", 1.4);
-      if (this.cb.onToast) this.cb.onToast("⚡ RAGE AURA: +50% DMG & HEAL!");
+      this.logBattleEvent("Rage & Heal aura cast");
+      if (this.cb.onToast) this.cb.onToast("RAGE AURA: +50% DMG & HEAL!");
       return true;
     }
 
-    // ====== RAID MODE (TRUE CLASH-OF-CLANS DROP & DESTROY + HERO DEPLOY!) ======
-    startRaid(baseId) {
+    // ====== RAID MODE (WORLD MAP -> SCOUT -> LOADOUT -> DROP & DESTROY!) ======
+    startRaid(baseId, customLoadout = null) {
       const base = M.RAID_BASES.find((b) => b.id === baseId) || M.RAID_BASES[0];
       this.mode = "raid";
       this.phase = "raid_prep";
@@ -840,13 +1157,30 @@
       this.raidTimer = 90;
       this.raidStarsEarned = 0;
       this.raidGoldLooted = 0;
-      this.raidTroopBudget = {
-        hero: 1,
-        knight: 5 + Math.floor(this.heroLevel() / 2),
-        archer: 4 + Math.floor(this.heroLevel() / 3),
-        giant: 2,
-        mage: 2
-      };
+      this.raidRally = null;
+      this.battleEvents = [];
+      this.telegraphs = [];
+      this.fxArcs = [];
+      this.dashCd = 0;
+      if (customLoadout) {
+        this.raidTroopBudget = {
+          hero: 1,
+          knight: Math.max(0, customLoadout.knight || 0),
+          archer: Math.max(0, customLoadout.archer || 0),
+          giant: Math.max(0, customLoadout.giant || 0),
+          mage: Math.max(0, customLoadout.mage || 0)
+        };
+      } else {
+        this.raidTroopBudget = {
+          hero: 1,
+          knight: 5 + Math.floor(this.heroLevel() / 2),
+          archer: 4 + Math.floor(this.heroLevel() / 3),
+          giant: 2,
+          mage: 2
+        };
+      }
+      this.raidInitialTroops = Object.values(this.raidTroopBudget).reduce((a, b) => a + b, 0);
+      this.raidTroopsLost = 0;
       this.raidSelectedTroop = "hero";
       this.units = base.guards.map((g) => this.makeUnit(g.type, "enemy", g.x + 0.5, g.y + 0.5));
       this.projectiles = [];
@@ -854,7 +1188,9 @@
       this.particles = [];
       this.floats = [];
       this.previewPaths = [];
+      this.advanceTutorial(4);
       A.horn();
+      this.logBattleEvent(`Assault begun on ${base.name}`);
       this.notifyUI();
     }
 
@@ -862,7 +1198,6 @@
       if (this.mode !== "raid") return false;
       const ch = this.getTile(gx, gy);
       if (ch !== "G") return false;
-      // Allow deployment on outer grass ring around fortress walls
       return gx <= 3 || gx >= 12 || gy <= 1 || gy >= 8;
     }
 
@@ -871,7 +1206,7 @@
       const type = this.raidSelectedTroop;
       if ((this.raidTroopBudget[type] || 0) <= 0) return false;
       if (!this.canDeployAt(gx, gy)) {
-        if (this.cb.onToast) this.cb.onToast("Tap outer grass rim to drop troops!");
+        if (this.cb.onToast) this.cb.onToast("Tap outer cyan rim to deploy troops!");
         return false;
       }
       this.phase = "raid_active";
@@ -879,6 +1214,7 @@
       const u = this.makeUnit(type, "player", gx + 0.5, gy + 0.5);
       this.units.push(u);
       this.spawnDust(u.x, u.y, 10, "#9be7ff");
+      if (type === "hero") this.logBattleEvent(`Deployed ${this.currentHeroDef().name}`);
       A.tap();
       this.notifyUI();
       return true;
@@ -940,18 +1276,66 @@
       });
     }
 
-    damageUnit(u, dmg, isCrit = false) {
+    damageUnit(u, rawDmg, isCrit = false, dmgType = "physical") {
       if (u.hp <= 0) return;
+      let dmg = rawDmg;
+      let tag = "";
+      // Apply elemental/physical resistances & weaknesses!
+      if (u.resist && typeof u.resist[dmgType] === "number") {
+        const res = u.resist[dmgType];
+        dmg = Math.round(dmg * (1 - res));
+        if (res >= 0.3) tag = "RES";
+        else if (res <= -0.25) tag = "WEAK!";
+      } else if (u.armor && dmgType !== "magic" && dmgType !== "frost") {
+        dmg = Math.round(dmg * (1 - u.armor));
+      }
+      if (dmgType === "magic" && u.shield) { dmg = Math.round(dmg * 1.35); tag = "SHRED!"; }
+      if (dmgType === "pierce" && u.flying) { dmg = Math.round(dmg * 1.25); }
+      dmg = Math.max(1, dmg);
+
       u.hp -= dmg;
       u.hitFlash = 0.12;
-      this.addFloat(u.x, u.y - 0.45, isCrit ? `${dmg}!` : `-${dmg}`, isCrit ? "#ffe64d" : "#ffffff", isCrit ? 1.25 : 0.9);
+      const lbl = isCrit ? `${dmg}!` : (tag === "WEAK!" || tag === "SHRED!" ? `${dmg} ${tag}` : (tag === "RES" ? `-${dmg}▪` : `-${dmg}`));
+      const col = tag === "WEAK!" || tag === "SHRED!" ? "#7ef2ff" : (isCrit ? "#ffe64d" : (tag === "RES" ? "#94a3b8" : "#ffffff"));
+      this.addFloat(u.x, u.y - 0.45, lbl, col, isCrit || tag === "WEAK!" ? 1.2 : 0.9);
       this.spawnDust(u.x, u.y, isCrit ? 8 : 4, u.team === "enemy" ? "#ff8a8a" : "#8ad4ff");
+
+      // Multi-phase Boss Telegraph triggers!
+      if (u.isBoss && u.hp > 0) {
+        const hpPct = u.hp / u.maxHp;
+        if (u.bossKind === "warlord" && u.bossPhase === 1 && hpPct <= 0.58) {
+          u.bossPhase = 2;
+          u.stunTimer = 1.1;
+          this.telegraphs.push({ x: u.x, y: u.y, r: 2.8, team: "enemy", dmg: Math.round(u.dmg * 2.2), t: 0, dur: 1.4, kind: "slam", color: "#f43f5e" });
+          this.addFloat(u.x, u.y - 1.1, "PHASE 2: IRON SLAM!", "#ff6b76", 1.35);
+          A.horn();
+        } else if (u.bossKind === "titan") {
+          if (u.bossPhase === 1 && hpPct <= 0.70) {
+            u.bossPhase = 2;
+            this.telegraphs.push({ x: u.x, y: u.y, r: 3.4, team: "enemy", dmg: Math.round(u.dmg * 2.0), t: 0, dur: 1.6, kind: "shock", color: "#f97316" });
+            this.addFloat(u.x, u.y - 1.2, "PHASE 2: QUAKE!", "#fb923c", 1.4);
+            A.horn();
+          } else if (u.bossPhase === 2 && hpPct <= 0.35) {
+            u.bossPhase = 3;
+            this.telegraphs.push({ x: u.x, y: u.y, r: 4.0, team: "enemy", dmg: Math.round(u.dmg * 2.5), t: 0, dur: 1.7, kind: "storm", color: "#c084fc" });
+            this.addFloat(u.x, u.y - 1.2, "PHASE 3: TEMPEST!", "#d8b4fe", 1.45);
+            A.storm();
+          }
+        }
+      }
+
       if (u.hp <= 0) {
         F.setState(u, F.STATES.DEAD);
         this.spawnDust(u.x, u.y, u.isBoss ? 34 : 12, u.color);
+        if (u.team === "player" && this.mode === "raid") {
+          this.raidTroopsLost += 1;
+        }
         if (u.team === "enemy") {
           this.save.stats.kills = (this.save.stats.kills || 0) + 1;
-          if (u.isBoss) this.save.stats.bossKills = (this.save.stats.bossKills || 0) + 1;
+          if (u.isBoss) {
+            this.save.stats.bossKills = (this.save.stats.bossKills || 0) + 1;
+            this.logBattleEvent(`Defeated ${u.type === "titan_boss" ? "Emperor Titan" : "Warlord Ironfang"}!`);
+          }
           const drops = u.isBoss ? 8 : (u.type === "juggernaut" || u.type === "brute" ? 2 : 1);
           for (let i = 0; i < drops; i++) this.dropCoin(u.x, u.y, Math.ceil((u.gold || 10) / drops));
           this.shake = Math.max(this.shake, u.isBoss ? 0.9 : 0.18);
@@ -974,6 +1358,7 @@
           const loot = b.type === "keep" ? Math.round(this.raidBase.rewardGold * 0.45) : Math.round(this.raidBase.rewardGold * 0.12);
           this.raidGoldLooted += loot;
           this.dropCoin(b.x, b.y, loot);
+          this.logBattleEvent(`Destroyed ${M.BUILDINGS[b.type].name}`);
           if (b.type === "keep") this.raidKeepDead = true;
         }
         if (this.mode === "home" && b.type === "keep") {
@@ -985,28 +1370,81 @@
       }
     }
 
-    fireProjectile(kind, team, sx, sy, tx, ty, dmg, splash = 0, targetRef = null) {
+    fireProjectile(kind, team, sx, sy, tx, ty, dmg, splash = 0, targetRef = null, dmgType = null, extra = {}) {
       const dist = Math.hypot(tx - sx, ty - sy);
-      const speed = kind === "cannon" ? 5.6 : (kind === "fire" ? 6.4 : 9.5);
+      const speed = kind === "cannon" ? 5.6 : (kind === "fire" ? 6.4 : (kind === "arcane" ? 8.2 : 9.5));
+      const dtName = dmgType || (kind === "cannon" ? "siege" : (kind === "fire" ? "fire" : (kind === "arcane" ? "magic" : "pierce")));
       this.projectiles.push({
-        kind, team,
+        kind, team, dmgType: dtName,
         sx, sy, x: sx, y: sy, tx, ty,
         t: 0, dur: Math.max(0.14, dist / speed),
         dmg, splash, targetRef,
+        stun: extra.stun || 0,
+        slow: extra.slow || 0,
         arc: kind === "cannon" ? 1.55 : (kind === "arrow" ? 0.55 : 0.3)
+      });
+    }
+
+    updateAmbience(dt) {
+      // Gentle day/dusk/night cycle (user can lock in Settings!)
+      const cycle = (this.save.settings && this.save.settings.dayCycle) || "auto";
+      if (cycle === "day") this.dayTime = 0.15;
+      else if (cycle === "dusk") this.dayTime = 0.52;
+      else if (cycle === "night") this.dayTime = 0.78;
+      else this.dayTime = (this.dayTime + dt * 0.008) % 1;
+
+      this.weatherTimer -= dt;
+      if (this.weatherTimer <= 0) {
+        const opts = ["clear", "petals", "clear", "rain"];
+        this.weather = opts[(opts.indexOf(this.weather) + 1) % opts.length];
+        this.weatherTimer = 95;
+      }
+
+      // Living villagers walking peacefully between Keep and buildings!
+      if (this.mode === "home") {
+        this.villagers.forEach((v) => {
+          v.phase += dt * 7;
+          if (v.wait > 0) { v.wait -= dt; return; }
+          const dx = v.tx - v.x, dy = v.ty - v.y;
+          const d = Math.hypot(dx, dy);
+          if (d < 0.18) {
+            v.wait = 1.2 + Math.random() * 2.0;
+            const targets = this.buildings.filter((b) => b.hp > 0 && b.type !== "wall" && b.type !== "trap");
+            if (targets.length) {
+              const pick = targets[Math.floor(Math.random() * targets.length)];
+              v.tx = pick.x + (Math.random() - 0.5) * 0.6;
+              v.ty = Math.min(8.5, pick.y + 0.55);
+            }
+          } else {
+            v.x += (dx / d) * dt * 1.15;
+            v.y += (dy / d) * dt * 1.15;
+          }
+        });
+      }
+
+      // Soaring seabirds across the archipelago sky
+      this.birds.forEach((b) => {
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.phase += dt * 6;
+        if (b.x > this.cols + 2) {
+          b.x = -2;
+          b.y = 0.8 + Math.random() * (this.rows - 1.6);
+        }
       });
     }
 
     // ====== MAIN FIXED-STEP UPDATE LOOP ======
     tick(rawDt) {
       const dtBase = Math.min(0.05, Math.max(0, rawDt));
+      this.updateAmbience(dtBase);
       // Live rotating event timer (always ticks in real time!)
       this.eventTimer -= dtBase;
       if (this.eventTimer <= 0) {
         this.eventIdx = (this.eventIdx + 1) % M.EVENTS.length;
         this.eventTimer = 90;
         const ev = this.currentEvent();
-        if (this.cb.onToast) this.cb.onToast(`${ev.ico} EVENT: ${ev.name} — ${ev.desc}`);
+        if (this.cb.onToast) this.cb.onToast(`EVENT: ${ev.name} — ${ev.desc}`);
       }
       const dt = dtBase * (this.phase === "wave" || this.phase === "raid_active" ? this.speedMult : 1);
       this.shake = Math.max(0, this.shake - dtBase * 2.8);
@@ -1017,6 +1455,30 @@
       this.meteorCd = Math.max(0, this.meteorCd - dt);
       this.rageCd = Math.max(0, this.rageCd - dt);
       this.rageTimer = Math.max(0, this.rageTimer - dt);
+      if (this.raidRally) { this.raidRally.life -= dt; if (this.raidRally.life <= 0) this.raidRally = null; }
+
+      // Update FX Arcs (chain lightning, healing pulses, skill rings)
+      for (let i = this.fxArcs.length - 1; i >= 0; i--) {
+        this.fxArcs[i].life -= dt;
+        if (this.fxArcs[i].life <= 0) this.fxArcs.splice(i, 1);
+      }
+
+      // Resolve Boss Ground Telegraphs when timer finishes!
+      for (let i = this.telegraphs.length - 1; i >= 0; i--) {
+        const tg = this.telegraphs[i];
+        tg.t += dt;
+        if (tg.t >= tg.dur) {
+          this.shake = Math.max(this.shake, 0.85);
+          A.cannon();
+          this.spawnDust(tg.x, tg.y, 28, tg.color);
+          this.fxArcs.push({ kind: "ring", x: tg.x, y: tg.y, r: tg.r, color: tg.color, life: 0.45, maxLife: 0.45 });
+          this.units.forEach((u) => {
+            if (u.team === tg.team || u.hp <= 0) return;
+            if (Math.hypot(u.x - tg.x, u.y - tg.y) <= tg.r) this.damageUnit(u, tg.dmg, true, "siege");
+          });
+          this.telegraphs.splice(i, 1);
+        }
+      }
 
       // 1. Passive Home Gold Mine generation
       if (this.mode === "home" && this.phase !== "gameover") {
@@ -1037,7 +1499,10 @@
         }
       }
 
-      // 3. Buildings update (Mines drop bouncing coins, Towers fire, Barracks reinforce!)
+      // 3. Buildings update (Mines, Barracks, Archer/Cannon branches, Arcane Spire, Healing Shrine, Frost Trap!)
+      const acadRange = this.mode === "home" ? this.academyBonusRange() : 0;
+      const siegeMult = this.hasResearch("war_siege") ? 1.22 : 1.0;
+      const arcMult = this.hasResearch("arc_prism") ? 1.28 : 1.0;
       this.buildings.forEach((b) => {
         if (b.hp <= 0) return;
         b.hitFlash = Math.max(0, b.hitFlash - dt);
@@ -1049,7 +1514,8 @@
           if (b.mineCd <= 0) {
             b.mineCd = 5.0;
             const d = M.BUILDINGS.mine;
-            this.dropCoin(b.x, b.y, d.dropVal[Math.min(b.lv - 1, d.dropVal.length - 1)]);
+            const baseV = d.dropVal[Math.min(b.lv - 1, d.dropVal.length - 1)];
+            this.dropCoin(b.x, b.y, Math.round(baseV * (1 + this.guardianBonus("mineDrop"))));
           }
         } else if (b.type === "barracks" && b.team === "player" && this.mode === "home") {
           const d = M.BUILDINGS.barracks;
@@ -1065,39 +1531,137 @@
               this.spawnDust(px, py, 7, "#9cd7ff");
             }
           }
-        } else if ((b.type === "archer" || b.type === "cannon") && b.cd <= 0) {
+        } else if (b.type === "shrine" && b.cd <= 0) {
+          const def = M.BUILDINGS.shrine;
+          const idx = Math.min(b.lv - 1, def.heal.length - 1);
+          const rng = def.range[idx] + acadRange;
+          const wounded = this.units.filter((u) => u.team === b.team && u.hp > 0 && u.hp < u.maxHp && Math.hypot(u.x - b.x, u.y - b.y) <= rng);
+          const keep = this.getKeep(b.team);
+          const healKeep = keep && keep.hp < keep.maxHp && Math.hypot(keep.x - b.x, keep.y - b.y) <= rng;
+          if (wounded.length || healKeep) {
+            b.cd = def.rate[idx];
+            b.recoil = 0.8;
+            A.heal();
+            this.fxArcs.push({ kind: "ring", x: b.x, y: b.y, r: rng * 0.75, color: "#4ade80", life: 0.45, maxLife: 0.45 });
+            const hAmt = def.heal[idx];
+            wounded.forEach((u) => {
+              u.hp = Math.min(u.maxHp, u.hp + hAmt);
+              this.addFloat(u.x, u.y - 0.4, `+${hAmt}`, "#4ade80", 0.85);
+            });
+            if (healKeep) keep.hp = Math.min(keep.maxHp, keep.hp + hAmt);
+          }
+        } else if (b.type === "trap" && b.cd <= 0) {
+          const def = M.BUILDINGS.trap;
+          const idx = Math.min(b.lv - 1, def.dmg.length - 1);
+          const near = this.units.find((u) => u.team !== b.team && u.hp > 0 && !u.flying && Math.hypot(u.x - b.x, u.y - b.y) <= 1.25);
+          if (near) {
+            b.cd = def.rate[idx];
+            b.recoil = 1;
+            A.frost();
+            this.fxArcs.push({ kind: "ring", x: b.x, y: b.y, r: def.splash[idx], color: "#38bdf8", life: 0.5, maxLife: 0.5 });
+            this.units.forEach((u) => {
+              if (u.team === b.team || u.hp <= 0 || u.flying) return;
+              if (Math.hypot(u.x - b.x, u.y - b.y) <= def.splash[idx]) {
+                u.slowTimer = Math.max(u.slowTimer || 0, 3.6);
+                this.damageUnit(u, def.dmg[idx], false, "frost");
+              }
+            });
+          }
+        } else if ((b.type === "archer" || b.type === "cannon" || b.type === "arcane") && b.cd <= 0) {
           const def = M.BUILDINGS[b.type];
           const idx = Math.min(b.lv - 1, def.dmg.length - 1);
-          const rng = def.range[idx];
+          const rngBonus = (b.team === "player" ? acadRange + (b.type === "archer" ? this.guardianBonus("archerRange") : 0) : 0);
+          let rng = def.range[idx] + rngBonus;
+          if (b.type === "archer" && b.branch === "sniper") rng *= 1.35;
           let target = null, bestD = rng;
           this.units.forEach((u) => {
             if (u.team === b.team || u.hp <= 0) return;
+            // Cannons only hit flyers if branched into Sky Shrapnel!
+            if (b.type === "cannon" && u.flying && b.branch !== "shrapnel") return;
             const d = Math.hypot(u.x - b.x, u.y - b.y);
             if (d <= bestD) { bestD = d; target = u; }
           });
           if (target) {
             b.angle = Math.atan2(target.y - b.y, target.x - b.x);
             b.recoil = 1;
-            b.cd = def.rate[idx] / (b.team === "player" ? this.spdMult() : 1);
+            const rateMult = (b.team === "player" ? this.spdMult() : 1);
             if (b.type === "archer") {
               A.bow();
-              this.fireProjectile("arrow", b.team, b.x, b.y - 0.3, target.x, target.y, def.dmg[idx], 0, target);
-              if (b.team === "player" && this.hasPerk("twin_arrow")) {
-                this.fireProjectile("arrow", b.team, b.x + 0.12, b.y - 0.3, target.x + 0.12, target.y, Math.round(def.dmg[idx] * 0.8), 0, target);
+              if (b.branch === "sniper") {
+                b.cd = (def.rate[idx] * 1.15) / rateMult;
+                this.fireProjectile("arrow", b.team, b.x, b.y - 0.3, target.x, target.y, Math.round(def.dmg[idx] * 1.85), 0, target, "magic");
+              } else if (b.branch === "volley") {
+                b.cd = (def.rate[idx] * 0.92) / rateMult;
+                for (let k = -1; k <= 1; k++) {
+                  this.fireProjectile("arrow", b.team, b.x + k * 0.14, b.y - 0.3, target.x + k * 0.16, target.y, Math.round(def.dmg[idx] * 0.7), 0, k === 0 ? target : null, "pierce");
+                }
+              } else {
+                b.cd = def.rate[idx] / rateMult;
+                this.fireProjectile("arrow", b.team, b.x, b.y - 0.3, target.x, target.y, def.dmg[idx], 0, target, "pierce");
+                if (b.team === "player" && this.hasPerk("twin_arrow")) {
+                  this.fireProjectile("arrow", b.team, b.x + 0.12, b.y - 0.3, target.x + 0.12, target.y, Math.round(def.dmg[idx] * 0.8), 0, target, "pierce");
+                }
               }
-            } else {
+            } else if (b.type === "cannon") {
               A.cannon();
-              const boom = def.dmg[idx] * (b.team === "player" && this.hasPerk("big_boom") ? 1.45 : 1);
-              this.fireProjectile("cannon", b.team, b.x, b.y - 0.25, target.x, target.y, Math.round(boom), def.splash[idx], null);
+              const boom = def.dmg[idx] * (b.team === "player" ? siegeMult * (this.hasPerk("big_boom") ? 1.45 : 1) : 1);
+              if (b.branch === "mortar") {
+                b.cd = (def.rate[idx] * 1.2) / rateMult;
+                this.fireProjectile("cannon", b.team, b.x, b.y - 0.25, target.x, target.y, Math.round(boom * 1.45), def.splash[idx] * 1.35, null, "siege", { stun: 0.75 });
+              } else if (b.branch === "shrapnel") {
+                b.cd = (def.rate[idx] * 0.72) / rateMult;
+                this.fireProjectile("cannon", b.team, b.x, b.y - 0.25, target.x, target.y, Math.round(boom * 0.85), def.splash[idx] * 1.1, null, "pierce");
+              } else {
+                b.cd = def.rate[idx] / rateMult;
+                this.fireProjectile("cannon", b.team, b.x, b.y - 0.25, target.x, target.y, Math.round(boom), def.splash[idx], null, "siege");
+              }
               this.shake = Math.max(this.shake, 0.12);
+            } else {
+              // Arcane Spire (Glacier Frost pulse OR Tempest Chain Lightning!)
+              const mDmg = Math.round(def.dmg[idx] * (b.team === "player" ? arcMult * (1 + this.guardianBonus("arcanePower")) : 1));
+              if (b.branch === "storm") {
+                b.cd = (def.rate[idx] * 0.92) / rateMult;
+                A.storm();
+                const chain = [target];
+                const others = this.units.filter((u) => u !== target && u.team !== b.team && u.hp > 0 && Math.hypot(u.x - target.x, u.y - target.y) <= 2.9);
+                others.slice(0, 2).forEach((o) => chain.push(o));
+                let px = b.x, py = b.y - 0.45;
+                chain.forEach((foe, ci) => {
+                  this.fxArcs.push({ kind: "bolt", x1: px, y1: py, x2: foe.x, y2: foe.y - 0.1, color: "#7dd3fc", life: 0.26, maxLife: 0.26 });
+                  this.damageUnit(foe, Math.round(mDmg * (ci === 0 ? 1.15 : 0.75)), false, "magic");
+                  px = foe.x; py = foe.y - 0.1;
+                });
+              } else if (b.branch === "frost") {
+                b.cd = (def.rate[idx] * 1.05) / rateMult;
+                A.frost();
+                this.fxArcs.push({ kind: "ring", x: target.x, y: target.y, r: 1.85, color: "#38bdf8", life: 0.35, maxLife: 0.35 });
+                this.units.forEach((u) => {
+                  if (u.team === b.team || u.hp <= 0) return;
+                  if (Math.hypot(u.x - target.x, u.y - target.y) <= 1.85) {
+                    u.slowTimer = Math.max(u.slowTimer || 0, 3.2);
+                    this.damageUnit(u, Math.round(mDmg * 0.95), false, "frost");
+                  }
+                });
+              } else {
+                b.cd = def.rate[idx] / rateMult;
+                A.magic();
+                this.fireProjectile("arcane", b.team, b.x, b.y - 0.4, target.x, target.y, mDmg, 0, target, "magic");
+              }
             }
           }
         }
       });
 
-      // 4. Units update (Player Hero direct control + FSM AI + Necromancer summoning + Frost slow!)
+      // 4. Units update (Hero direct control + Rally Aura + Healer + Summoner + Stun/Burn + FSM AI!)
+      const heroRef = this.units.find((u) => u.type === "hero" && u.team === "player" && u.hp > 0);
       const unitCtx = {
-        findTarget: (u) => this.findBestTarget(u),
+        findTarget: (u) => {
+          if (this.mode === "raid" && this.raidRally && u.team === "player" && u.type !== "hero") {
+            const nearR = this.buildings.find((b) => b.team === "enemy" && b.hp > 0 && Math.hypot(b.x - this.raidRally.x, b.y - this.raidRally.y) <= 1.6);
+            if (nearR) return nearR;
+          }
+          return this.findBestTarget(u);
+        },
         moveToward: (u, tx, ty, d) => this.moveDirect(u, tx, ty, d),
         chaseTarget: (u, tgt, d) => this.chaseWithAStar(u, tgt, d),
         performAttack: (u, tgt) => this.performUnitAttack(u, tgt)
@@ -1106,6 +1670,33 @@
         if (u.hp <= 0) return;
         u.lunge = Math.max(0, (u.lunge || 0) - dt * 4.5);
         u.slowTimer = Math.max(0, (u.slowTimer || 0) - dt);
+        u.stunTimer = Math.max(0, (u.stunTimer || 0) - dt);
+        if ((u.burnTimer || 0) > 0) {
+          u.burnTimer -= dt;
+          if (Math.random() < dt * 2.5) this.damageUnit(u, Math.max(3, Math.round(u.maxHp * 0.03)), false, "fire");
+        }
+        if (u.stunTimer > 0) return;
+
+        // Commander Passive Rally Aura (+20% atk speed to nearby soldiers!)
+        if (heroRef && heroRef.heroId === "commander" && u.team === "player" && u !== heroRef && Math.hypot(u.x - heroRef.x, u.y - heroRef.y) <= 2.8) {
+          u.atkRate = u.rate * 0.82;
+        } else {
+          u.atkRate = u.rate;
+        }
+
+        if (u.healer && u.team === "enemy") {
+          u.healCd -= dt;
+          if (u.healCd <= 0) {
+            const ally = this.units.find((a) => a !== u && a.team === "enemy" && a.hp > 0 && a.hp < a.maxHp && Math.hypot(a.x - u.x, a.y - u.y) <= 2.8);
+            if (ally) {
+              u.healCd = 2.6;
+              const amt = Math.round(ally.maxHp * 0.16);
+              ally.hp = Math.min(ally.maxHp, ally.hp + amt);
+              this.fxArcs.push({ kind: "ring", x: ally.x, y: ally.y, r: 0.7, color: "#4ade80", life: 0.35, maxLife: 0.35 });
+              this.addFloat(ally.x, ally.y - 0.5, `+${amt}`, "#86efac", 0.8);
+            }
+          }
+        }
         if (u.summoner && u.team === "enemy" && this.units.length < 48) {
           u.summonCd -= dt;
           if (u.summonCd <= 0) {
@@ -1213,19 +1804,21 @@
         const enemiesAlive = this.units.some((u) => u.team === "enemy");
         if (this.spawnQueue.length === 0 && !enemiesAlive) {
           this.phase = "build";
-          const bonus = Math.round((70 + this.save.wave * 32) * this.goldMult());
+          const modeMult = this.save.gameMode === "challenge" ? 2 : (this.save.gameMode === "boss_rush" ? 1.6 : 1);
+          const bonus = Math.round((70 + this.save.wave * 32) * this.goldMult() * modeMult);
           this.save.gold += bonus;
-          this.save.gems += 5 + (this.save.wave % 3 === 0 ? 10 : 0);
-          this.save.trophies = (this.save.trophies || 0) + 15 + this.save.wave * 2;
-          this.save.dropStock = (this.save.dropStock || 0) + 1;
+          this.save.gems += Math.round((5 + (this.save.wave % 3 === 0 ? 10 : 0)) * (this.save.gameMode === "boss_rush" ? 2 : 1));
+          this.save.trophies = (this.save.trophies || 0) + Math.round((15 + this.save.wave * 2) * modeMult);
+          this.save.dropStock = (this.save.dropStock || 0) + (this.save.gameMode === "challenge" ? 2 : 1);
           this.save.stats.wavesCleared = (this.save.stats.wavesCleared || 0) + 1;
           this.save.wave += 1;
           this.save.bestWave = Math.max(this.save.bestWave, this.save.wave);
           const keep = this.getKeep("player");
-          if (keep) keep.hp = Math.min(keep.maxHp, keep.hp + 40);
+          if (keep) keep.hp = Math.min(keep.maxHp, keep.hp + 45);
+          this.advanceTutorial(3);
           this.recomputePreviewPaths();
           A.win();
-          this.addFloat(7.5, 3.6, `WAVE CLEAR! +${bonus}g +🏆`, "#ffe66b", 1.45);
+          this.addFloat(7.5, 3.6, `WAVE CLEAR! +${bonus}g`, "#ffe66b", 1.45);
           this.persist();
           if (this.cb.onWaveClear) this.cb.onWaveClear(this.save.wave - 1, bonus);
           this.notifyUI();
@@ -1257,7 +1850,8 @@
       const pct = this.getRaidPct();
       const stars = (pct >= 0.5 ? 1 : 0) + (this.raidKeepDead ? 1 : 0) + (pct >= 1 ? 1 : 0);
       this.raidStarsEarned = stars;
-      const bonusG = Math.round(this.raidBase.rewardGold * (stars / 3));
+      const lootBoost = this.hasResearch("eco_tithe") ? 1.25 : 1.0;
+      const bonusG = Math.round(this.raidBase.rewardGold * (stars / 3) * lootBoost);
       const bonusGem = stars >= 3 ? this.raidBase.rewardGems : Math.round(this.raidBase.rewardGems * (stars / 3));
       const maxT = this.raidBase.rewardTrophies || 54;
       const trophyGain = Math.round(maxT * (stars / 3));
@@ -1273,9 +1867,33 @@
       }
       const prev = this.save.raidStars[this.raidBase.id] || 0;
       if (stars > prev) this.save.raidStars[this.raidBase.id] = stars;
+      const report = {
+        stars,
+        pct: Math.min(100, Math.round(pct * 100)),
+        gold: bonusG + this.raidGoldLooted,
+        gems: bonusGem,
+        trophies: trophyGain,
+        stolen,
+        base: this.raidBase,
+        duration: Math.max(1, Math.round(90 - this.raidTimer)),
+        destroyed: this.raidDestroyed,
+        totalBuildings: this.raidTotalBuildings,
+        troopsLost: this.raidTroopsLost,
+        troopsTotal: this.raidInitialTroops,
+        events: this.battleEvents.slice()
+      };
+      this.save.lastBattleReport = {
+        baseName: this.raidBase.name,
+        stars: report.stars,
+        pct: report.pct,
+        gold: report.gold,
+        duration: report.duration,
+        troopsLost: report.troopsLost,
+        events: report.events
+      };
       if (stars >= 1) A.win(); else A.lose();
       this.persist();
-      if (this.cb.onRaidEnd) this.cb.onRaidEnd({ stars, pct: Math.min(100, Math.round(pct * 100)), gold: bonusG + this.raidGoldLooted, gems: bonusGem, trophies: trophyGain, stolen, base: this.raidBase });
+      if (this.cb.onRaidEnd) this.cb.onRaidEnd(report);
       this.notifyUI();
     }
 
@@ -1378,31 +1996,34 @@
     }
 
     performUnitAttack(u, tgt) {
-      const isCrit = u.team === "player" && this.hasPerk("crit_blade") && Math.random() < 0.28;
+      const critBonus = this.guardianBonus("critChance");
+      const isCrit = u.team === "player" && Math.random() < ((this.hasPerk("crit_blade") ? 0.28 : 0.05) + critBonus);
       let dmg = Math.round(u.dmg * (isCrit ? 1.85 : 1));
-      const isBuilding = !!tgt.gx || tgt.type === "keep" || tgt.type === "wall" || tgt.type === "mine" || tgt.type === "archer" || tgt.type === "cannon" || tgt.type === "barracks";
+      const isBuilding = typeof tgt.gx === "number" || !!M.BUILDINGS[tgt.type];
       if (isBuilding && u.siege > 1) dmg = Math.round(dmg * u.siege);
 
       if (u.type === "archer") {
         A.bow();
-        this.fireProjectile("arrow", u.team, u.x, u.y - 0.2, tgt.x, tgt.y, dmg, 0, isBuilding ? null : tgt);
-      } else if (u.type === "mage" || u.type === "necromancer" || u.type === "wyrm" || u.attackKind === "fire") {
+        this.fireProjectile("arrow", u.team, u.x, u.y - 0.2, tgt.x, tgt.y, dmg, 0, isBuilding ? null : tgt, "pierce");
+      } else if (u.type === "mage" || u.type === "necromancer" || u.type === "wyrm" || u.type === "elemental" || u.attackKind === "fire") {
         A.magic();
         const boom = dmg * (u.team === "player" && this.hasPerk("big_boom") ? 1.45 : 1);
-        this.fireProjectile("fire", u.team, u.x, u.y - 0.25, tgt.x, tgt.y, Math.round(boom), u.splash || 1.0, null);
+        this.fireProjectile("fire", u.team, u.x, u.y - 0.25, tgt.x, tgt.y, Math.round(boom), u.splash || 1.0, null, "fire");
       } else if (u.attackKind === "frost") {
-        A.magic();
-        if (!isBuilding) tgt.slowTimer = 3.0;
-        this.fireProjectile("arrow", u.team, u.x, u.y - 0.25, tgt.x, tgt.y, dmg, u.splash || 1.1, isBuilding ? null : tgt);
+        A.frost();
+        if (!isBuilding) tgt.slowTimer = 3.2;
+        this.fireProjectile("arcane", u.team, u.x, u.y - 0.25, tgt.x, tgt.y, dmg, u.splash || 1.1, isBuilding ? null : tgt, "frost");
       } else {
         A.sword();
+        const dtName = u.siege > 1.3 ? "siege" : (u.attackKind === "melee_fire" ? "fire" : "physical");
         if (isBuilding) this.damageBuilding(tgt, dmg);
         else {
-          this.damageUnit(tgt, dmg, isCrit);
+          this.damageUnit(tgt, dmg, isCrit, dtName);
+          if (u.attackKind === "melee_fire") tgt.burnTimer = 2.5;
           if (u.splash > 0) {
             this.units.forEach((o) => {
               if (o !== tgt && o.team !== u.team && o.hp > 0 && Math.hypot(o.x - tgt.x, o.y - tgt.y) <= u.splash) {
-                this.damageUnit(o, Math.round(dmg * 0.5), false);
+                this.damageUnit(o, Math.round(dmg * 0.5), false, dtName);
               }
             });
           }
@@ -1412,27 +2033,30 @@
 
     resolveProjectile(pr) {
       if (pr.splash > 0) {
-        this.spawnDust(pr.tx, pr.ty, pr.kind === "cannon" ? 18 : 14, pr.kind === "fire" ? "#ff9b42" : "#ffcf6e");
+        this.spawnDust(pr.tx, pr.ty, pr.kind === "cannon" ? 18 : 14, pr.kind === "fire" ? "#ff9b42" : (pr.kind === "arcane" ? "#c084fc" : "#ffcf6e"));
         this.shake = Math.max(this.shake, pr.kind === "cannon" ? 0.26 : 0.14);
         this.units.forEach((u) => {
           if (u.team === pr.team || u.hp <= 0) return;
-          if (Math.hypot(u.x - pr.tx, u.y - pr.ty) <= pr.splash) this.damageUnit(u, pr.dmg, false);
+          if (Math.hypot(u.x - pr.tx, u.y - pr.ty) <= pr.splash) {
+            if (pr.stun > 0) u.stunTimer = Math.max(u.stunTimer || 0, pr.stun);
+            if (pr.slow > 0) u.slowTimer = Math.max(u.slowTimer || 0, pr.slow);
+            this.damageUnit(u, pr.dmg, false, pr.dmgType || "physical");
+          }
         });
         this.buildings.forEach((b) => {
           if (b.team === pr.team || b.hp <= 0) return;
           if (Math.hypot(b.x - pr.tx, b.y - pr.ty) <= pr.splash + 0.25) this.damageBuilding(b, Math.round(pr.dmg * 0.85));
         });
       } else if (pr.targetRef && pr.targetRef.hp > 0) {
-        this.damageUnit(pr.targetRef, pr.dmg, false);
+        this.damageUnit(pr.targetRef, pr.dmg, false, pr.dmgType || "pierce");
       } else {
-        // Fallback nearest enemy at impact point
         let hit = null, bd = 0.85;
         this.units.forEach((u) => {
           if (u.team === pr.team || u.hp <= 0) return;
           const d = Math.hypot(u.x - pr.tx, u.y - pr.ty);
           if (d < bd) { bd = d; hit = u; }
         });
-        if (hit) this.damageUnit(hit, pr.dmg, false);
+        if (hit) this.damageUnit(hit, pr.dmg, false, pr.dmgType || "pierce");
         else {
           this.buildings.forEach((b) => {
             if (b.team === pr.team || b.hp <= 0) return;
