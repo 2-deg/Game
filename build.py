@@ -4,6 +4,7 @@ workspace = root.parent
 css = (root / "style.css").read_text(encoding="utf-8")
 data_files = [
     "data-roles.js",
+    "variants.js",
     "questions-foundation-science.js",
     "questions-engineering.js",
     "questions-software-a.js",

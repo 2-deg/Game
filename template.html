@@ -24,6 +24,7 @@
       <span class="pill" title="Knowledge Stars">⭐ <span id="starsVal">0</span></span>
       <span class="pill" title="Focus regenerates from your owned cells and synergies">⚡ <span id="focusVal">0</span><small>/100</small></span>
       <span class="pill" title="Owned cells">⬡ <span id="ownedVal">1</span></span>
+      <span class="pill" id="streakPill" title="Clean-clear streak: consecutive wins with no misses multiply your bonus stars" style="display:none">🔥 <span id="streakVal">×2</span></span>
       <button class="icon-btn" id="soundBtn" title="Toggle sound" aria-label="Toggle sound">🔊</button>
       <button class="icon-btn" id="vaultBtn" title="Knowledge Vault and achievements" aria-label="Open Knowledge Vault">🎒</button>
       <button class="icon-btn" id="helpBtn" title="How to play" aria-label="How to play">?</button>
@@ -71,13 +72,22 @@
         </div>
         <div class="kicker">Rival Challenge Style</div>
         <p id="cellStyle" style="margin:4px 0 10px">Balanced reasoning</p>
+        <p class="small" id="rivalText" style="margin:0 0 10px"></p>
         <div class="kicker">Touching Neighbors & Synergy</div>
         <div class="neighbor-list" id="neighborList"></div>
         <div class="note" id="synergyText">Neighbors create synergy bonuses.</div>
         <p class="note warn" id="prereqText" style="margin-top:9px">Your Core Cell is connected.</p>
         <p class="small" id="costText" style="margin-top:10px"></p>
+        <p class="small" id="projText" style="margin-top:6px"></p>
         <button class="btn block" id="enterBtn">Enter Challenge</button>
+        <button class="btn secondary block" id="borderBtn">🚩 Flag Border Defense</button>
         <button class="btn secondary block" id="vaultCellBtn">🎒 Knowledge Vault for this Cell</button>
+        <div class="kicker" style="margin-top:14px">Role Mode</div>
+        <select id="roleModeSel" class="mode-sel" aria-label="Role unlock mode">
+          <option value="open">All Roles Open (default)</option>
+          <option value="progressive">Progressive Unlock</option>
+        </select>
+        <p class="small">Progressive Unlock: a role unlocks when you capture a cell native to that role (Student is always open). Unlocked roles can then be used on any cell, any level.</p>
       </section>
 
       <section class="card side-card" aria-label="Hive stats">
@@ -154,6 +164,10 @@
         <div class="question-card">
           <h3 id="questionText">Question</h3>
           <div class="concept-card" id="conceptCard"></div>
+          <div class="timer-wrap" id="timerWrap" hidden>
+            <div class="timer-track"><div class="timer-bar" id="timerBar"></div></div>
+            <span class="timer-text" id="timerText">30s</span>
+          </div>
         </div>
         <div class="power-row">
           <button class="btn power-btn" id="powerBtn">Activate Role Power</button>
@@ -162,7 +176,20 @@
         </div>
         <div class="effect-banner" id="powerEffect"></div>
         <div class="options" id="optionsBox"></div>
+        <div class="code-box" id="codeBox" hidden></div>
+        <div class="entry-box" id="entryBox" hidden>
+          <input id="entryInput" type="text" inputmode="decimal" autocomplete="off" placeholder="Type a number, e.g. 42">
+          <button class="btn" id="entryCheckBtn">Check Answer</button>
+        </div>
+        <div class="order-box" id="orderBox" hidden>
+          <div class="kicker">Your sequence</div>
+          <div class="order-slots" id="orderBuilt"></div>
+          <div class="kicker" style="margin-top:10px">Tap cards in order</div>
+          <div class="order-pool" id="orderPool"></div>
+          <button class="btn" id="orderCheckBtn" disabled>Check Sequence</button>
+        </div>
         <div class="feedback" id="feedbackBox"></div>
+        <p class="small rival-line" id="rivalLine"></p>
         <div class="explain-box" id="explainBox">
           <b>Insight unlocked — full explanation</b>
           <p id="explainText" style="margin:8px 0 0"></p>
@@ -172,6 +199,7 @@
       </div>
 
       <div class="success-box" id="successBox">
+        <div class="burst-box" id="burstBox"></div>
         <div class="big">🏆</div>
         <h2 id="successTitle" style="margin:8px 0">Cell Upgraded!</h2>
         <p id="successText" style="color:var(--muted);line-height:1.55;margin:6px auto;max-width:620px"></p>
@@ -207,11 +235,12 @@
       <button class="close-btn" id="closeHelpBtn" aria-label="Close help">×</button>
     </div>
     <div style="line-height:1.65;color:var(--muted)">
-      <p><b style="color:#fff">1. Scout first.</b> Tap any hex to see its level, neighbors, rival style, synergy and prerequisite path, and its Knowledge Vault.</p>
-      <p><b style="color:#fff">2. Choose any role.</b> A matching role gives home-field synergy. A crossover role also works and earns a Crossover Strategy Bonus — but the questions will be in that chosen role at the cell's level.</p>
-      <p><b style="color:#fff">3. Use 3 tries wisely.</b> ●●● Miss once for a hint, twice for a stronger clue. Miss three times and you restart the level after a full step-by-step explanation.</p>
-      <p><b style="color:#fff">4. Grow smart.</b> Spend ⭐ Knowledge Stars to expand or upgrade role powers. Focus ⚡ regenerates from owned cells and neighbor synergy, and powers cost Focus.</p>
-      <p><b style="color:#fff">5. Master cells.</b> Every cell grows Lv.1 → Lv.10 with deeper knowledge. At Lv.10 it becomes golden and boosts all six neighbors.</p>
+      <p><b style="color:#fff">1. Scout first.</b> Tap any hex to see its level, neighbors, rival guard, synergy, projected rewards and entry costs. The pulsing neighbor ring is your suggested first step.</p>
+      <p><b style="color:#fff">2. Choose any role.</b> A matching role gives home-field synergy. A crossover role also works and earns a Crossover Bonus — but the questions will be in that chosen role at the cell's level. Role Mode (bottom of the Scout Panel) switches between <b style="color:#fff">All Roles Open</b> and <b style="color:#fff">Progressive Unlock</b>, where capturing a cell native to a role unlocks that role everywhere.</p>
+      <p><b style="color:#fff">3. Five challenge formats.</b> Pick the best answer; 🐛 click the exact buggy line of code; ⌨ type a numeric answer; 🔀 tap shuffled cards into the correct order; or beat the ⏱ timed pressure bar (finish fast for a Speed Bonus). Every role power is a tangible tool — eliminating options, narrowing buggy code, live state snapshots, shields, time dilation — never a repeat of the free miss-1 hint.</p>
+      <p><b style="color:#fff">4. Use 3 tries wisely.</b> ●●● Miss once for a hint, twice for a stronger clue. Miss three times and you restart the level after a full explanation — with a <b style="color:#fff">fresh variant</b> of the same concept (new numbers, new code, new angles), never the question you just memorized.</p>
+      <p><b style="color:#fff">5. Grow smart.</b> Spend ⭐ to expand, deepen cells and upgrade role powers (tiers 1–5), and ⚡ Focus on entries and powers — Focus is scarce, so choose. Clean clears build a 🔥 streak multiplier on bonus stars. Flag one outer cell as 🚩 <b style="color:#fff">Border Defense</b> to protect and boost its synergy; moving the flag never deletes progress.</p>
+      <p><b style="color:#fff">6. Master cells.</b> Every cell grows Lv.1 → Lv.10 with deeper knowledge. At Lv.10 it becomes golden and boosts all six neighbors.</p>
     </div>
     <button class="btn block" id="closeHelpBtn2">Start Exploring</button>
   </div>

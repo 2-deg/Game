@@ -16,6 +16,38 @@ const FACTION_STYLES=[
  "Judgment under trade-offs: choose the best decision and defend why.",
  "Edge-case patrol: boundary values and exceptions guard this cell."
 ];
+const VARIANT_POOL=window.VARIANT_POOL||{};
+const PLAYBOOKS=window.PLAYBOOKS||{};
+const ROLE_UPGRADE_COSTS={1:25,2:45,3:75,4:110};
+function upgradeCostFor(roleId,tier){return ROLE_UPGRADE_COSTS[tier]||110;}
+function mergePlaybooks(){
+ (window.ROLES||[]).forEach(r=>{const pb=PLAYBOOKS[r.id];if(pb&&pb.power){const i=pb.power.indexOf(": ");if(i>0){r.powerName=pb.power.slice(0,i);r.powerText=pb.power.slice(i+2);}else{r.powerText=pb.power;}}});
+}
+function currentStreakMult(){const c=state&&state.streak?state.streak.count||0:0;return c>=4?5:c===3?3:c===2?2:1;}
+function isRoleUnlocked(roleId){
+ if(!state||state.roleMode!=="progressive")return true;
+ if(roleId==="Student")return true;
+ return CELLS.some(c=>c.nativeRole===roleId&&cellState(c.id).owned);
+}
+function freshGuideActive(){return ownedCount()<=1&&(!state.stats||!state.stats.captures);}
+const RIVAL_FACTIONS=[
+ {name:"Ember Court",emblem:"▲"},
+ {name:"Glass Parliament",emblem:"◆"},
+ {name:"Thorn Syndicate",emblem:"✦"},
+ {name:"Umbral Cartel",emblem:"●"},
+ {name:"Gilded Horde",emblem:"⬢"},
+ {name:"Pale Covenant",emblem:"❖"},
+ {name:"Velvet Conspiracy",emblem:"✧"},
+ {name:"Rust Baronate",emblem:"■"}
+];
+const RIVAL_LINES={
+ pre:["Your counters are charming. They will not save this hex.","I guarded this cell long before your hive had a name.","Solve quietly. Loud thinking dislikes efficiency.","Another challenger. How refreshing.","We collect failed attempts here. Yours could shine.","Mind the perimeter. It minds you."],
+ miss:["A crack. How predictable.","The seal laughs — politely.","Wrong. The hex keeps its secret.","You argue like a first draft.","Noted. Filed. Forgotten."],
+ defeat:["The hex stands. Study hard, return sharper.","A clean miss. We applaud the effort.","Take the lesson. This cell will still be here."],
+ win:["The hex yields. Unbelievable.","Fine. The cell changes hands.","Defeat, beautifully executed."]
+};
+function rivalFor(cell){return RIVAL_FACTIONS[hashSeed(cell.id+"|"+cell.nativeRole)%RIVAL_FACTIONS.length];}
+function rivalLine(cell,mood,n){const arr=RIVAL_LINES[mood]||RIVAL_LINES.pre;return arr[Math.abs(hashSeed(cell.id+"|"+mood+"|"+(n||0)))%arr.length];}
 const ACHIEVEMENTS=[
  {id:"first",icon:"🌱",title:"First Capture",desc:"Capture your first rival cell.",test:s=>ownedCount(s)>1},
  {id:"explorer",icon:"🧭",title:"Beehive Explorer",desc:"Own at least 7 cells.",test:s=>ownedCount(s)>=7},
@@ -86,7 +118,7 @@ function buildCells(){
 function defaultState(){
  const cells={};CELLS.forEach(c=>{cells[c.id]={owned:c.ring===0,level:1};}); 
  const roles={};window.ROLES.forEach(r=>roles[r.id]={tier:1,wins:0});
- return {v:1,stars:40,focus:65,sound:true,selected:"0,0",cells:cells,roles:roles,vault:{},achievements:[],stats:{wins:0,captures:0,crossoverWins:0,questionsCorrect:0,starsEarned:0},lastSeen:Date.now()};
+ return {v:1,stars:40,focus:65,sound:true,selected:"0,0",cells:cells,roles:roles,vault:{},achievements:[],stats:{wins:0,captures:0,crossoverWins:0,questionsCorrect:0,starsEarned:0},streak:{count:0,best:0},borderCell:null,roleMode:"open",lastSeen:Date.now()};
 }
 function loadState(){
  let parsed=null;
@@ -99,6 +131,9 @@ function loadState(){
  state.roles=Object.assign(def.roles,parsed.roles||{});
  state.vault=parsed.vault||{}; state.achievements=parsed.achievements||[];
  state.stats=Object.assign(def.stats,parsed.stats||{});
+ state.streak=Object.assign({count:0,best:0},parsed.streak||{});
+ state.borderCell=parsed.borderCell&&CELL_BY_ID[parsed.borderCell]&&parsed.cells&&parsed.cells[parsed.borderCell]&&parsed.cells[parsed.borderCell].owned?parsed.borderCell:null;
+ state.roleMode=parsed.roleMode==="progressive"?"progressive":"open";
  if(!state.cells["0,0"])state.cells["0,0"]={owned:true,level:1};
  selectedCellId=CELL_BY_ID[state.selected]?state.selected:"0,0";
 }
@@ -112,14 +147,17 @@ function neighborsOf(cell){return cell.neighbors.map(id=>CELL_BY_ID[id]);}
 function synergyInfo(cell){
  const ns=neighborsOf(cell);let owned=0,golden=0,same=0,cross=0;
  ns.forEach(n=>{const st=cellState(n.id);if(st.owned){owned++;if(st.level>=10)golden++;if(n.sector===cell.sector)same++;else cross++;}});
- return {owned:owned,golden:golden,same:same,cross:cross,points:owned*3+golden*8+same*2};
+ let pts=owned*3+golden*8+same*2;
+ if(state.borderCell===cell.id)pts=Math.round(pts*1.5)+4;
+ return {owned:owned,golden:golden,same:same,cross:cross,points:pts};
 }
 function hiveSynergy(){
  let pairs=0,same=0,goldenLinks=0;
  CELLS.forEach(c=>{if(!cellState(c.id).owned)return;c.neighbors.forEach(nid=>{if(c.id<nid&&cellState(nid).owned){pairs++;if(CELL_BY_ID[nid].sector===c.sector)same++;if(cellState(c.id).level>=10||cellState(nid).level>=10)goldenLinks++;}});});
- return {pairs:pairs,same:same,goldenLinks:goldenLinks,points:pairs*2+same+goldenLinks*4};
+ const bp=(state&&state.borderCell&&cellState(state.borderCell).owned)?3:0;
+ return {pairs:pairs,same:same,goldenLinks:goldenLinks,points:pairs*2+same+goldenLinks*4+bp};
 }
-function focusGainPerTick(){const h=hiveSynergy();const golden=CELLS.filter(c=>cellState(c.id).owned&&cellState(c.id).level>=10).length;return Math.min(6,1+Math.floor(h.pairs/5)+golden);}
+function focusGainPerTick(){const h=hiveSynergy();const golden=CELLS.filter(c=>cellState(c.id).owned&&cellState(c.id).level>=10).length;return Math.min(5,1+Math.floor(h.pairs/6)+golden+(state.borderCell?1:0));}
 function applyPassive(initial){
  const now=Date.now();const elapsed=Math.max(0,now-(state.lastSeen||now));const ticks=Math.min(1440,Math.floor(elapsed/5000));
  if(ticks>0)state.focus=Math.min(100,state.focus+ticks*focusGainPerTick());
@@ -143,16 +181,15 @@ function difficultyBand(level){if(level<=2)return "Foundations & basics";if(leve
 function articleFor(phrase){return /^[aeiou]/i.test(phrase)?"an ":"a ";}
 function entryCost(cell,target){
  const st=cellState(cell.id);
- if(!st.owned)return {stars:[0,10,20,35][cell.ring]||35,focus:0};
- if(target>=8&&st.owned)return {stars:0,focus:(target-7)*8};
- if(st.owned&&st.level>=10)return {stars:0,focus:8};
- return {stars:0,focus:0};
+ if(!st.owned)return {stars:[0,12,20,30][cell.ring]||30,focus:cell.ring>=3?4:0};
+ const tierFocus=target<=4?0:(target<=7?4:(target<=9?8:10));
+ return {stars:Math.max(0,(target-1)*3),focus:tierFocus};
 }
 function costText(cost,target,cell,st){
  let parts=[];
- if(cost.stars)parts.push("Expansion cost: "+cost.stars+" ⭐ Knowledge Stars");
- if(cost.focus)parts.push("High-tier attempt Focus cost: "+cost.focus+" ⚡");
- if(!parts.length)parts.push("No entry cost for this challenge.");
+ if(cost.stars)parts.push("Entry: "+cost.stars+" ⭐");
+ if(cost.focus)parts.push("Entry Focus: "+cost.focus+" ⚡");
+ if(!parts.length)parts.push("Free entry.");
  const band=difficultyBand(target);
  return parts.join(" • ")+"  You will face "+articleFor(band)+band+" challenge at Lv."+target+".";
 }
@@ -168,15 +205,16 @@ function renderMap(){
  const links=svgEl("g",{});const cellsG=svgEl("g",{});
  CELLS.forEach(c=>{
   if(!cellState(c.id).owned)return;
-  c.neighbors.forEach(nid=>{if(c.id<nid&&cellState(nid).owned){const n=CELL_BY_ID[nid];const same=n.sector===c.sector;const golden=cellState(c.id).level>=10||cellState(nid).level>=10;const line=svgEl("line",{x1:c.x,y1:c.y,x2:n.x,y2:n.y,stroke:golden?"#ffd35c":(same?"#ffb52e":"#38e1ff"),"stroke-width":golden?4:2.5,"stroke-dasharray":golden?"1 0":"7 7","stroke-linecap":"round",opacity:golden?.95:.62});links.appendChild(line);}});
+  c.neighbors.forEach(nid=>{if(c.id<nid&&cellState(nid).owned){const n=CELL_BY_ID[nid];const same=n.sector===c.sector;const golden=cellState(c.id).level>=10||cellState(nid).level>=10;const line=svgEl("line",{x1:c.x,y1:c.y,x2:n.x,y2:n.y,stroke:golden?"#ffd35c":(same?"#ffb52e":"#38e1ff"),"stroke-width":golden?4:2.5,"stroke-dasharray":golden?"1 0":"7 7","stroke-linecap":"round",opacity:golden?.95:.62});if(!golden)line.setAttribute("class","synergy-pulse");links.appendChild(line);}});
  });
  svg.appendChild(links);
  const frontierSet={};CELLS.forEach(c=>{if(isFrontier(c))frontierSet[c.id]=true;});
+ const freshGuide=freshGuideActive();
  CELLS.slice().sort((a,b)=>a.ring-b.ring).forEach(cell=>{
   const st=cellState(cell.id);const role=window.ROLE_BY_ID[cell.nativeRole];const color=window.SECTOR_COLORS[cell.sector]||"#ffb52e";
   const g=svgEl("g",{class:"hex-cell","data-id":cell.id,tabindex:"0",role:"button","aria-pressed":selectedCellId===cell.id?"true":"false","aria-label":cell.nativeRole+" cell "+cell.label});
   const golden=st.owned&&st.level>=10;
-  const poly=svgEl("polygon",{points:hexPoints(cell.x,cell.y,HEX),"data-id":cell.id,fill:golden?"url(#goldGrad)":color,"fill-opacity":golden?1:(st.owned?.36:(frontierSet[cell.id]?.20:.09)),stroke:golden?"#fff2b0":color,"stroke-width":st.owned?3.2:(frontierSet[cell.id]?2.4:1.3),"stroke-dasharray":frontierSet[cell.id]?"7 5":"none",class:(frontierSet[cell.id]?"frontier-pulse ":"")+(golden?"golden-glow":""),"stroke-linejoin":"round"});
+  const poly=svgEl("polygon",{points:hexPoints(cell.x,cell.y,HEX),"data-id":cell.id,fill:golden?"url(#goldGrad)":color,"fill-opacity":golden?1:(st.owned?.36:(frontierSet[cell.id]?.20:.09)),stroke:golden?"#fff2b0":color,"stroke-width":st.owned?3.2:(frontierSet[cell.id]?2.4:1.3),"stroke-dasharray":frontierSet[cell.id]?"7 5":"none",class:(frontierSet[cell.id]?"frontier-pulse ":"")+((freshGuide&&frontierSet[cell.id]&&cell.ring===1)?"next-step-ring ":"")+(golden?"golden-glow":""),"stroke-linejoin":"round"});
   g.appendChild(poly);
   if(selectedCellId===cell.id){g.appendChild(svgEl("polygon",{points:hexPoints(cell.x,cell.y,HEX+6),fill:"none",stroke:"#ffffff","stroke-width":3,"stroke-linejoin":"round",opacity:.95}));}
   const displayLevel=st.owned?st.level:1;
@@ -197,6 +235,7 @@ function renderResources(){
  $("focusVal").textContent=Math.floor(state.focus);
  $("ownedVal").textContent=ownedCount();
  const h=hiveSynergy();$("synergyPill").textContent="Synergy +"+h.points;
+ const mult=currentStreakMult();const sp=$("streakPill");if(sp){sp.style.display=mult>1?"":"none";sp.classList.toggle("hot",mult>=2);const sv=$("streakVal");if(sv)sv.textContent="×"+mult+" • "+(state.streak?state.streak.count:0)+" clean";}
  $("statOwned").textContent=ownedCount()+" / "+CELLS.length;
  $("statGolden").textContent=CELLS.filter(c=>cellState(c.id).owned&&cellState(c.id).level>=10).length;
  $("statRegen").textContent="+"+focusGainPerTick()+" / 5s";
@@ -220,7 +259,17 @@ function renderScout(){
  if(st.owned)$("prereqText").textContent="Connected to your hive. You can deepen this cell toward Golden Lv.10.";
  else if(frontier)$("prereqText").textContent="Prerequisite met: at least one touching owned neighbor opens this frontier cell.";
  else $("prereqText").textContent="Locked: capture a touching neighbor first, then this cell becomes scoutable/challengeable.";
+ if(freshGuideActive()&&frontier)$("prereqText").textContent="👉 This pulsing neighbor hex is your first step: press Challenge to scout Lv.1 and prove any role.";
  $("costText").textContent=costText(cost,target,cell,st);
+ const proj=calculateReward(cell,target,cell.nativeRole,{tries:3,speed:0,mult:currentStreakMult(),preview:true});
+ $("projText").innerHTML="Projected clear (first-try, native role): <b>≈"+proj.total+" ⭐</b> • +"+proj.focusReward+" ⚡ Focus on win • regen <b>+"+focusGainPerTick()+" / 5s</b>"+(currentStreakMult()>1?" • 🔥 streak ×"+currentStreakMult()+" boosts bonus stars":"")+".";
+ const rv=rivalFor(cell);$("rivalText").innerHTML="<b>"+rv.emblem+" "+rv.name+"</b> guards this hex: “"+rivalLine(cell,"pre",0)+"”";
+ const bb=$("borderBtn");const isBorder=state.borderCell===cell.id;
+ if(!st.owned){bb.disabled=true;bb.textContent="🚩 Border Defense (capture a cell first)";}
+ else if(isBorder){bb.disabled=false;bb.textContent="🚩 Border flagged here — synergy protected & boosted • tap to unflag";}
+ else if(cell.ring===0){bb.disabled=true;bb.textContent="🚩 Border Defense needs an outer owned cell (Ring 1+)";}
+ else{bb.disabled=false;bb.textContent="🚩 Flag this cell as Border Defense";}
+ const rms=$("roleModeSel");if(rms&&rms.value!==state.roleMode)rms.value=state.roleMode;
  const btn=$("enterBtn");
  if(!st.owned&&!frontier){btn.disabled=true;btn.textContent="🔒 Capture a Neighbor First";}
  else if(st.owned&&st.level>=10){btn.disabled=false;btn.textContent="🏆 Replay Mastery Lv.10";}
@@ -236,10 +285,10 @@ function renderRoles(){
  $("roleTargetInfo").textContent="Target: "+(cell.ring===0?"Core Cell":window.ROLE_BY_ID[cell.nativeRole].name+" Cell "+cell.label)+" • Lv."+target+" • "+difficultyBand(target)+".";
  $("roleWarn").textContent="Warning: whichever role you choose, you must answer that exact role's Lv."+target+" "+difficultyBand(target).toLowerCase()+" challenge.";
  window.ROLES.filter(r=>roleFilter==="All"||r.sector===roleFilter).forEach(role=>{
-  const matching=role.id===cell.nativeRole;const tier=roleTier(role.id);const upCost=20*tier;
-  const card=document.createElement("div");card.className="role-card"+(role.id===selectedRoleId?" selected":"");
-  card.innerHTML="<div class='role-top'><div class='role-idbox'><div class='role-icon'>"+role.icon+"</div><div class='role-idtext'><div class='role-name'>"+role.name+"</div><div class='small'>"+role.sector+"</div></div></div><span class='role-badge"+(matching?"":" cross")+"'>"+(matching?"Home-field":"Crossover")+"</span></div><div class='role-spec'>"+role.spec+"</div><div class='role-power'><b>"+role.powerName+":</b> "+role.powerText+"</div><div class='role-foot'><span class='tier'>Power Tier "+tier+"/5</span><button class='upgrade-btn' data-upgrade='"+role.id+"' "+(tier>=5||state.stars<upCost?"disabled":"")+">"+(tier>=5?"MAX":"Upgrade "+upCost+"⭐")+"</button></div>";
-  card.addEventListener("click",()=>{selectedRoleId=role.id;sound("click");renderRoles();});
+  const matching=role.id===cell.nativeRole;const tier=roleTier(role.id);const upCost=upgradeCostFor(role.id,tier);const unlocked=isRoleUnlocked(role.id);
+  const card=document.createElement("div");card.className="role-card"+(role.id===selectedRoleId?" selected":"")+(unlocked?"":" locked");
+  card.innerHTML="<div class='role-top'><div class='role-idbox'><div class='role-icon'>"+role.icon+"</div><div class='role-idtext'><div class='role-name'>"+role.name+"</div><div class='small'>"+role.sector+"</div></div></div><span class='role-badge"+(!unlocked?" locked":(matching?"":" cross"))+"'>"+(!unlocked?"🔒 Locked":(matching?"Home-field":"Crossover"))+"</span></div><div class='role-spec'>"+role.spec+"</div><div class='role-power'><b>"+role.powerName+":</b> "+role.powerText+"</div><div class='role-foot'><span class='tier'>Power Tier "+tier+"/5</span><button class='upgrade-btn' data-upgrade='"+role.id+"' "+(tier>=5||!unlocked||state.stars<upCost?"disabled":"")+">"+(tier>=5?"MAX":(!unlocked?"Locked":"Upgrade "+upCost+"⭐"))+"</button></div>";
+  card.addEventListener("click",()=>{if(!unlocked){toast("🔒 "+role.name+" is locked in Progressive Mode — capture a cell native to "+role.name+" to unlock it.");sound("wrong");return;}selectedRoleId=role.id;sound("click");renderRoles();});
   const up=card.querySelector("[data-upgrade]");
   if(up)up.addEventListener("click",e=>{e.stopPropagation();upgradeRole(role.id);});
   grid.appendChild(card);
@@ -248,33 +297,54 @@ function renderRoles(){
 }
 function updateRoleSummary(){
  const cell=CELL_BY_ID[pendingCellId];if(!cell)return;const role=window.ROLE_BY_ID[selectedRoleId];const target=targetLevel(cell);const cost=entryCost(cell,target);const matching=role.id===cell.nativeRole;
- $("selectedRoleInfo").innerHTML="<b>"+role.icon+" "+role.name+"</b> • "+(matching?'<span style="color:#8affc0">Home-field synergy bonus</span>':'<span style="color:#d6bdff">Crossover Strategy Bonus on clear</span>')+"<br>Power: <b>"+role.powerName+"</b> (Tier "+roleTier(role.id)+") • Entry: "+costText(cost,target,cell,cellState(cell.id));
- const can=state.stars>=cost.stars&&state.focus>=cost.focus;
+ const proj=calculateReward(cell,target,role.id,{tries:3,speed:0,mult:currentStreakMult(),preview:true});
+ $("selectedRoleInfo").innerHTML="<b>"+role.icon+" "+role.name+"</b> • "+(matching?'<span style="color:#8affc0">Home-field synergy bonus</span>':'<span style="color:#d6bdff">Crossover Strategy Bonus on clear</span>')+"<br>Power: <b>"+role.powerName+"</b> (Tier "+roleTier(role.id)+") • Entry: "+costText(cost,target,cell,cellState(cell.id))+"<br>Clear pays ≈<b>"+proj.total+" ⭐</b> and +"+proj.focusReward+" ⚡ Focus (first-try estimate"+(proj.streakMult>1?", incl. 🔥 streak ×"+proj.streakMult:"")+")"+(proj.borderBonus?" • 🚩 Border bonus +"+proj.borderBonus+" ⭐":"")+".";
+ const unlocked=isRoleUnlocked(role.id);
+ const can=unlocked&&state.stars>=cost.stars&&state.focus>=cost.focus;
  $("confirmRoleBtn").disabled=!can;
- $("confirmRoleBtn").textContent=can?"Confirm & Enter Lv."+target:"Need "+(state.stars<cost.stars?cost.stars+" ⭐":"")+(state.stars<cost.stars&&state.focus<cost.focus?" and ":"")+(state.focus<cost.focus?cost.focus+" ⚡":"");
+ $("confirmRoleBtn").textContent=!unlocked?"🔒 Role locked — capture its native cell first":(can?"Confirm & Enter Lv."+target:"Need "+(state.stars<cost.stars?cost.stars+" ⭐":"")+(state.stars<cost.stars&&state.focus<cost.focus?" and ":"")+(state.focus<cost.focus?cost.focus+" ⚡":""));
 }
 function upgradeRole(id){
- const tier=roleTier(id);if(tier>=5)return;const cost=20*tier;
+ const tier=roleTier(id);if(tier>=5)return;const cost=upgradeCostFor(id,tier);
  if(state.stars<cost){toast("Need "+cost+" ⭐ to upgrade this role power.");return;}
  state.stars-=cost;state.roles[id]={tier:tier+1,wins:(state.roles[id]&&state.roles[id].wins)||0};save();sound("power");toast(window.ROLE_BY_ID[id].icon+" "+window.ROLE_BY_ID[id].name+" power upgraded to Tier "+(tier+1)+".");renderResources();renderRoles();
 }
-function openRoleSwitcher(cellId){pendingCellId=cellId;const cell=CELL_BY_ID[cellId];selectedRoleId=cell.nativeRole;roleFilter="All";document.querySelectorAll(".filter-btn").forEach(b=>b.classList.toggle("active",b.dataset.sector==="All"));renderRoles();openModal("roleModal");}
+function openRoleSwitcher(cellId){pendingCellId=cellId;const cell=CELL_BY_ID[cellId];selectedRoleId=isRoleUnlocked(cell.nativeRole)?cell.nativeRole:"Student";roleFilter="All";document.querySelectorAll(".filter-btn").forEach(b=>b.classList.toggle("active",b.dataset.sector==="All"));renderRoles();openModal("roleModal");}
 function normalizeSteps(roleId,target){const entry=(window.QB[roleId]||[])[target-1];if(!entry)return [];return Array.isArray(entry[0])?entry:[entry];}
 function hashSeed(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function seededShuffle(arr,seedStr){let seed=hashSeed(seedStr);const a=arr.slice();for(let i=a.length-1;i>0;i--){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const j=seed%(i+1);const t=a[i];a[i]=a[j];a[j]=t;}return a;}
-function powerCostFor(roleId,target,matching){const tier=roleTier(roleId);return Math.max(3,7+target-(tier>=3?2:0)-(matching?2:0));}
+function powerCostFor(roleId,target,matching){const tier=roleTier(roleId);return Math.max(4,8+target-(tier>=3?2:0)-(matching?2:0));}
 function startArena(){
  const cell=CELL_BY_ID[pendingCellId];const target=targetLevel(cell);const cost=entryCost(cell,target);
  if(state.stars<cost.stars||state.focus<cost.focus){toast("Not enough resources to enter this challenge yet.");return;}
  state.stars-=cost.stars;state.focus-=cost.focus;save();renderResources();
  const steps=normalizeSteps(selectedRoleId,target);
- run={cellId:cell.id,target:target,roleId:selectedRoleId,steps:steps,stepIdx:0,tries:3,shield:false,powerUsed:false,eliminated:{},wrong:{},finished:false,failed:false,conceptOpen:false};
+ run={cellId:cell.id,target:target,roleId:selectedRoleId,steps:steps,stepIdx:0,tries:3,shields:0,powerUsed:false,eliminated:{},wrong:{},wrongLines:{},orderBuilt:[],missesTotal:0,hadFail:false,finished:false,failed:false,conceptOpen:false,stepVariants:steps.map(()=>0),speedBonusTotal:0,streakMult:currentStreakMult(),timeLeft:0,timerTotal:0,timerInt:null,timerPaused:false,kindNow:"text"};
  closeModal("roleModal");openModal("arenaModal");$("successBox").classList.remove("open");$("challengeArea").style.display="";
  $("arenaTitle").textContent=(cell.ring===0?"Core Cell":window.ROLE_BY_ID[cell.nativeRole].name+" Cell "+cell.label)+" — Lv."+target;
- $("arenaSub").textContent=cell.sector+" • Ring "+cell.ring+" • "+difficultyBand(target);
+ $("arenaSub").textContent=cell.sector+" • Ring "+cell.ring+" • "+difficultyBand(target)+(state.borderCell===cell.id?" • 🚩 Border Defense":"")+" • "+rivalFor(cell).emblem+" "+rivalFor(cell).name+" guards this hex.";
  renderArenaStep(true);
+ $("rivalLine").textContent="“"+rivalLine(cell,"pre",0)+"” — "+rivalFor(cell).name;
 }
-function currentTuple(){return run.steps[run.stepIdx];}
+function specOf(t){return (t&&t[10]&&typeof t[10]==="object")?t[10]:{};}
+function kindOf(t){const s=specOf(t);return s.kind||"text";}
+function pickTuple(roleId,target,stepIdx,variantIdx){
+ const base=normalizeSteps(roleId,target)[stepIdx];const pool=[base];
+ const vp=VARIANT_POOL[roleId];const cellVp=vp&&vp[target]&&vp[target][stepIdx];
+ if(cellVp)cellVp.forEach(v=>pool.push(v));
+ if(variantIdx<pool.length)return pool[variantIdx];
+ return probeTuple(roleId,target,stepIdx,variantIdx,base);
+}
+function probeTuple(roleId,target,stepIdx,seedN,base){
+ const sens=String(base[8]||"").split(/\. +/).filter(Boolean);
+ const firstSent=s=>(String(s||"").split(/\. +/).filter(Boolean)[0]||"").slice(0,170);
+ const correct=(sens.length?sens[Math.abs(seedN)%sens.length]:firstSent(base[8]))||base[5];
+ const others=[];for(let li=1;li<=10;li++){normalizeSteps(roleId,li).forEach(t=>{if(t!==base)others.push(t);});}
+ const picks=seededShuffle(others,roleId+"|probe|"+seedN+"|"+stepIdx).slice(0,3).map(t=>firstSent(t[8])||t[5]);
+ while(picks.length<3)picks.push("An unrelated claim that sounds confident but explains a different idea.");
+ return ["Which statement correctly explains the concept behind this challenge? ("+base[5]+")",correct,picks[0],picks[1],picks[2],base[5],base[6],base[7],base[8],base[9]||"Concept Probe"];
+}
+function currentTuple(){return pickTuple(run.roleId,run.target,run.stepIdx,run.stepVariants[run.stepIdx]||0);}
 function currentOptions(){
  const t=currentTuple();const raw=[{text:t[1],correct:true},{text:t[2]},{text:t[3]},{text:t[4]}];
  return seededShuffle(raw,run.cellId+"|"+run.roleId+"|"+run.target+"|"+run.stepIdx+"|"+t[0]);
@@ -286,7 +356,7 @@ function updateArenaHead(){
  $("cellChip").textContent="⬡ "+(cell.ring===0?"Core":cell.label);
  $("roleChip").textContent=role.icon+" "+role.name;
  $("levelChip").textContent="Lv."+run.target;
- const t=currentTuple();$("typeChip").textContent=t[9]||"Challenge";
+ const t=currentTuple();const kindNow=kindOf(t);$("typeChip").textContent=kindNow==="bugline"?"🐛 Click the Bug":kindNow==="order"?"🔀 Order the Steps":kindNow==="entry"?"⌨ Numeric Entry":(specOf(t).timed?"⏱ Timed Pressure":"Challenge");
  $("matchChip").textContent=matching?"🏠 Home-field synergy":"🦊 Crossover strategy";
  $("matchChip").style.borderColor=matching?"rgba(69,224,139,.45)":"rgba(183,140,255,.5)";
  $("conceptCard").textContent="Concept Card — "+t[5];
@@ -299,35 +369,193 @@ function updateArenaHead(){
 }
 function setFeedback(text,cls){const f=$("feedbackBox");if(!text){f.className="feedback";f.textContent="";return;}f.className="feedback open "+(cls||"");f.textContent=text;}
 function setPowerEffect(text){const e=$("powerEffect");if(!text){e.className="effect-banner";e.textContent="";return;}e.className="effect-banner open";e.textContent=text;}
+function shakeArena(){
+ const qc=document.querySelector(".question-card");if(!qc)return;
+ qc.classList.remove("shake","cracked");void qc.offsetWidth;qc.classList.add("shake","cracked");
+ setTimeout(()=>qc.classList.remove("cracked"),650);
+}
+function setRivalLine(mood){
+ const el=$("rivalLine");if(!el||!run)return;const cell=CELL_BY_ID[run.cellId];
+ el.textContent="“"+rivalLine(cell,mood,run.missesTotal||0)+"” — "+rivalFor(cell).name;
+}
+function stopTimer(){
+ if(run&&run.timerInt){clearInterval(run.timerInt);run.timerInt=null;}
+ const w=$("timerWrap");if(w)w.hidden=true;
+}
+function startTimerFor(t){
+ stopTimer();
+ const secs=specOf(t).timed;
+ if(!secs||!run||run.finished||run.failed)return;
+ run.timeLeft=secs;run.timerTotal=secs;run.timerPaused=false;
+ const w=$("timerWrap");w.hidden=false;w.classList.remove("low");
+ $("timerBar").style.width="100%";$("timerText").textContent=Math.ceil(secs)+"s";
+ run.timerInt=setInterval(()=>{
+  if(!run||run.finished||run.failed){stopTimer();return;}
+  if(run.timerPaused)return;
+  run.timeLeft=Math.max(0,run.timeLeft-.25);
+  const pct=run.timerTotal?Math.round(100*run.timeLeft/run.timerTotal):0;
+  $("timerBar").style.width=pct+"%";
+  $("timerText").textContent=Math.ceil(run.timeLeft)+"s";
+  $("timerWrap").classList.toggle("low",run.timeLeft<=6);
+  if(run.timeLeft<=0){stopTimer();registerMiss("⏰ Time expired on this step. ");renderArenaStep(false);}
+ },250);
+}
+function renderBugLines(spec){
+ const box=$("codeBox");box.innerHTML="";const lines=spec.lines||[];
+ lines.forEach((ln,i)=>{
+  const b=document.createElement("button");b.className="code-line";b.dataset.line=i;
+  if(run.wrongLines[i])b.classList.add("wrong");
+  const cand=run.bugCandidates&&run.bugCandidates.indexOf(i)>=0;
+  if(cand)b.classList.add("candidate");
+  if(run.bugCandidates&&!cand)b.classList.add("dimmed");
+  b.disabled=!!run.wrongLines[i]||run.finished||run.failed||(run.bugCandidates&&!cand);
+  b.innerHTML="<span class='ln'>"+(i+1)+"</span><span></span>";b.querySelector("span:last-child").textContent=ln===""?" ":ln;
+  b.addEventListener("click",()=>answerBugLine(i,b));box.appendChild(b);
+ });
+}
+function answerBugLine(i,btn){
+ if(!run||run.finished||run.failed||run.wrongLines[i])return;
+ if(i===specOf(currentTuple()).correctLine){btn.classList.add("correct");btn.classList.add("pop");stepCleared();}
+ else{run.wrongLines[i]=true;btn.classList.add("wrong");shakeArena();registerMiss("That line behaves — the bug lives elsewhere. ");}
+}
+function parseEntryNumber(s){
+ if(s==null)return null;
+ const m=String(s).replace(/,/g,"").match(/-?\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?/);
+ if(!m)return null;const tok=m[0];
+ if(tok.indexOf("/")>=0){const p=tok.split("/");const d=parseFloat(p[1]);return d?parseFloat(p[0])/d:null;}
+ return parseFloat(tok);
+}
+function submitEntry(){
+ if(!run||run.finished||run.failed)return;
+ const t=currentTuple();if(kindOf(t)!=="entry")return;
+ const expected=parseEntryNumber(t[1]);const got=parseEntryNumber($("entryInput").value);
+ if(got==null||expected==null){setFeedback("Type a number first — just the value, units are optional.","hint1");return;}
+ const tol=Math.max(.02,Math.abs(expected)*.01);
+ if(Math.abs(got-expected)<=tol){const eb=$("entryBox");eb.classList.remove("pop");void eb.offsetWidth;eb.classList.add("pop");stepCleared();}
+ else{shakeArena();$("entryInput").value="";registerMiss("Not quite — recheck the working (units are optional). ");}
+}
+function orderPoolCards(spec,stepIdx){
+ const key=run.roleId+"|"+run.target+"|"+stepIdx+"|"+(run.stepVariants[stepIdx]||0);
+ if(run._orderPoolKey!==key){
+  run._orderPoolKey=key;
+  run._orderPool=seededShuffle((spec.steps||[]).map((s,i)=>i),"order|"+key).map(i=>({text:spec.steps[i],idx:i}));
+ }
+ return run._orderPool;
+}
+function renderOrderBox(spec){
+ const built=$("orderBuilt");const pool=$("orderPool");built.innerHTML="";pool.innerHTML="";
+ run.orderBuilt.forEach((card,pos)=>{
+  const b=document.createElement("button");b.className="slot-chip";
+  b.innerHTML="<span class='n'>"+(pos+1)+"</span><span></span>";b.querySelector("span:last-child").textContent=card.text;
+  b.title="Tap to take this card back";b.disabled=run.finished||run.failed;
+  b.addEventListener("click",()=>{run.orderBuilt.splice(pos,1);run._orderPool.push(card);renderOrderBox(spec);});
+  built.appendChild(b);
+ });
+ if(!run.orderBuilt.length){const d=document.createElement("div");d.className="small";d.textContent="No cards placed yet — tap the first step below.";built.appendChild(d);}
+ (run._orderPool||[]).forEach(card=>{
+  const b=document.createElement("button");b.className="order-chip";b.textContent=card.text;b.disabled=run.finished||run.failed;
+  b.addEventListener("click",()=>{const i=run._orderPool.indexOf(card);if(i>=0)run._orderPool.splice(i,1);run.orderBuilt.push(card);renderOrderBox(spec);});
+  pool.appendChild(b);
+ });
+ $("orderCheckBtn").disabled=run.finished||run.failed||run.orderBuilt.length!==((spec.steps||[]).length);
+}
+function submitOrder(){
+ if(!run||run.finished||run.failed)return;
+ const t=currentTuple();const spec=specOf(t);if(kindOf(t)!=="order")return;
+ if(run.orderBuilt.length!==((spec.steps||[]).length))return;
+ const ok=run.orderBuilt.every((c,pos)=>c.idx===pos);
+ if(ok){const ob=$("orderBox");ob.classList.remove("pop");void ob.offsetWidth;ob.classList.add("pop");stepCleared();}
+ else{shakeArena();registerMiss("Sequence not quite right — find the first step that breaks the chain. ");}
+}
 function renderArenaStep(resetFeedback){
  if(!run)return;clearTimeout(arenaTimer);
- const t=currentTuple();$("questionText").textContent=t[0];
+ const t=currentTuple();const kind=kindOf(t);run.kindNow=kind;const spec=specOf(t);
+ $("questionText").textContent=t[0];
  $("explainBox").classList.remove("open");
- if(resetFeedback){setFeedback("","");setPowerEffect("");run.wrong={};run.eliminated={};}
- run.options=currentOptions();
- const box=$("optionsBox");box.innerHTML="";
- run.options.forEach((opt,i)=>{
-  const b=document.createElement("button");b.className="option-btn";b.dataset.idx=i;
-  if(run.wrong[i])b.classList.add("wrong");
-  if(run.eliminated[i])b.classList.add("eliminated");
-  b.disabled=!!run.wrong[i]||!!run.eliminated[i]||run.finished||run.failed;
-  b.innerHTML="<span class='opt-key'>"+(i+1)+"</span><span></span>";b.querySelector("span:last-child").textContent=opt.text;
-  b.addEventListener("click",()=>answerOption(i,b));box.appendChild(b);
- });
+ if(resetFeedback){setFeedback("","");setPowerEffect("");run.wrong={};run.eliminated={};run.wrongLines={};run.orderBuilt=[];run.bugCandidates=null;const ei=$("entryInput");if(ei)ei.value="";}
+ $("optionsBox").hidden=kind!=="text";$("codeBox").hidden=kind!=="bugline";$("entryBox").hidden=kind!=="entry";$("orderBox").hidden=kind!=="order";
+ if(kind==="text"){
+  run.options=currentOptions();
+  const box=$("optionsBox");box.innerHTML="";
+  run.options.forEach((opt,i)=>{
+   const b=document.createElement("button");b.className="option-btn";b.dataset.idx=i;
+   if(run.wrong[i])b.classList.add("wrong");
+   if(run.eliminated[i])b.classList.add("eliminated");
+   b.disabled=!!run.wrong[i]||!!run.eliminated[i]||run.finished||run.failed;
+   b.innerHTML="<span class='opt-key'>"+(i+1)+"</span><span></span>";b.querySelector("span:last-child").textContent=opt.text;
+   b.addEventListener("click",()=>answerOption(i,b));box.appendChild(b);
+  });
+ }else if(kind==="bugline")renderBugLines(spec);
+ else if(kind==="entry"){$("entryCheckBtn").disabled=run.finished||run.failed;$("entryInput").disabled=run.finished||run.failed;}
+ else if(kind==="order"){orderPoolCards(spec,run.stepIdx);renderOrderBox(spec);}
  updateArenaHead();
+ if(resetFeedback)startTimerFor(t);
 }
 function activatePower(){
  if(!run||run.powerUsed||run.finished||run.failed)return;
  const role=window.ROLE_BY_ID[run.roleId];const cell=CELL_BY_ID[run.cellId];const matching=run.roleId===cell.nativeRole;const cost=powerCostFor(run.roleId,run.target,matching);
  if(state.focus<cost){toast("Not enough Focus for role power ("+cost+" ⚡ needed). Focus regenerates from your hive.");return;}
  state.focus-=cost;run.powerUsed=true;sound("power");save();
- const tier=roleTier(run.roleId);const t=currentTuple();let msg="";
- if(role.powerKind==="steps")msg=role.icon+" "+role.powerName+": "+(tier>=4?(t[6]+" "+t[7]):(t[6]+" Key principle: "+t[5]));
- else if(role.powerKind==="shield"){run.shield=true;msg=role.icon+" "+role.powerName+": a protective field now absorbs the next miss without losing a try.";}
- else if(role.powerKind==="restore"){if(run.tries<3){run.tries++;msg=role.icon+" "+role.powerName+": restored one try. ●".repeat(run.tries);}else{run.shield=true;msg=role.icon+" "+role.powerName+": tries are full, so it creates a shield for the next miss.";}}
- else if(role.powerKind==="eliminate"){const count=role.id==="Debugger"?2:(tier>=3?2:1);let n=0;for(let i=0;i<run.options.length&&n<count;i++){if(!run.options[i].correct&&!run.wrong[i]&&!run.eliminated[i]){run.eliminated[i]=true;n++;}}msg=role.icon+" "+role.powerName+": eliminated "+n+" wrong option"+(n===1?"":"s")+" using disciplined evidence.";}
- else msg=role.icon+" "+role.powerName+" activated.";
- setPowerEffect(msg);renderArenaStep(false);setPowerEffect(msg);renderResources();
+ const tier=roleTier(run.roleId);const t=currentTuple();const kind=kindOf(t);const id=run.roleId;
+ const pb=PLAYBOOKS[id]||{};const head=role.icon+" "+role.powerName+": ";
+ const w1h=pb.w1?pb.w1[1]:"";const w2h=pb.w2?pb.w2[1]:"";
+ const firstSent=s=>{const p=String(s||"").split(/\. +/).filter(Boolean);return p[0]||"";};
+ const elim=count=>{
+  if(kind!=="text"||!run.options)return 0;let n=0;
+  for(let i=0;i<run.options.length&&n<count;i++){if(!run.options[i].correct&&!run.wrong[i]&&!run.eliminated[i]){run.eliminated[i]=true;n++;}}
+  return n;
+ };
+ const shieldUp=count=>{run.shields=(run.shields||0)+count;};
+ let msg="";let rerenderText=false;
+ if(id==="Physicist"&&specOf(t).timed&&run.timeLeft>0){
+  if(tier>=3){run.timerPaused=true;const tw=$("timerText");if(tw)tw.textContent=Math.ceil(run.timeLeft)+"s ⏸ paused";}
+  else{run.timeLeft=Math.min(run.timerTotal||99,run.timeLeft+8);}
+  msg=head+(tier>=3?"the pressure clock is paused while you think (it resumes on your next answer).":"the clock gains +8 seconds.");
+ }
+ else if(id==="Debugger"&&kind==="bugline"){
+  const spec=specOf(t);run.bugCandidates=[spec.correctLine];
+  if((spec.lines||[]).length>1){let other=spec.correctLine;let guard=0;while(other===spec.correctLine&&guard++<20)other=Math.floor(Math.random()*spec.lines.length);if(other!==spec.correctLine)run.bugCandidates.push(other);}
+  msg=head+"Bug-Line Scanner narrowed the snippet to "+run.bugCandidates.length+" candidate lines (others dimmed).";
+  renderBugLines(spec);
+ }
+ else if(id==="Debugger"){
+  const n=elim(tier>=3?2:1);rerenderText=n>0;
+  msg=head+(n?("eliminated "+n+" wrong option"+(n===1?"":"s")+" by tracing the failing path."):(w1h||"trace the failing path step by step."));
+ }
+ else if(["CExpert","JavaExpert","PythonExpert","CppExpert","JSExpert","SQLExpert","DSA"].indexOf(id)>=0){
+  msg=head+(w1h||"snapshot the working state (variables / indexes / intermediate rows) before you commit.")+(tier>=4&&w2h?(" "+w2h):"");
+ }
+ else if(["Mathematician","Developer","Student"].indexOf(id)>=0){
+  if(tier>=4)msg=head+(w1h||"work in stages.")+" "+firstSent(pb.w1?pb.w1[2]:"")+" "+firstSent(pb.w2?pb.w2[2]:"");
+  else msg=head+(w1h||"work through the method in stages.");
+ }
+ else if(["Chemist","CybersecurityExpert","AerospaceRobotics","OSNetworkExpert","AIMLExpert"].indexOf(id)>=0){
+  const n=elim(tier>=3?2:1);rerenderText=n>0;
+  msg=head+(n?("eliminated "+n+" wrong option"+(n===1?"":"s")+" with disciplined evidence. "):"")+(w1h||"");
+ }
+ else if(id==="ChemicalEngineer"){
+  msg=head+"Constraint Card: "+(w1h||"compare the two operating points against the binding constraint.")+(tier>=4&&pb.w2?(" "+pb.w2[2]):"");
+ }
+ else if(["ElectricalEngineer","CivilEngineer","CloudDevOps","Architect"].indexOf(id)>=0){
+  const n=tier>=4?2:1;shieldUp(n);
+  msg=head+((id==="Architect"||id==="CloudDevOps")?"Rollback Shield raised — ":"a protective field absorbs ")+n+" miss"+(n===1?"":"es")+" without cracking the seal.";
+ }
+ else if(id==="Biologist"||id==="MechanicalEngineer"){
+  if(run.tries<3){run.tries++;msg=head+"restored one try. "+"●".repeat(run.tries)+(w1h?(" Note: "+w1h):"");}
+  else{shieldUp(1);msg=head+"tries are full, so it raises a shield for the next miss. "+(w1h||"");}
+ }
+ else if(role.powerKind==="eliminate"){
+  const n=elim(tier>=3?2:1);rerenderText=n>0;
+  msg=head+(n?("eliminated "+n+" wrong option"+(n===1?"":"s")+"."):(w1h||"evidence eliminates a wrong path."));
+ }
+ else if(role.powerKind==="shield"){shieldUp(tier>=4?2:1);msg=head+"a protective field absorbs the next miss without cracking the seal.";}
+ else if(role.powerKind==="restore"){
+  if(run.tries<3){run.tries++;msg=head+"restored one try. "+"●".repeat(run.tries);}
+  else{shieldUp(1);msg=head+"creates a shield for the next miss.";}
+ }
+ else{msg=head+(w1h||"the "+role.name+" method steadies your working (the free hint is never repeated).");}
+ if(rerenderText)renderArenaStep(false);
+ setPowerEffect(msg);renderResources();updateArenaHead();
 }
 function addConcept(cellId,roleId,level,stepIdx,concept){
  const key=roleId+":"+level+":"+stepIdx+":"+concept;state.vault[cellId]=state.vault[cellId]||[];
@@ -335,47 +563,104 @@ function addConcept(cellId,roleId,level,stepIdx,concept){
 }
 function answerOption(idx,btn){
  if(!run||run.finished||run.failed)return;const opt=run.options[idx];if(!opt||run.wrong[idx]||run.eliminated[idx])return;
- const t=currentTuple();
- if(opt.correct){
-  state.stats.questionsCorrect++;btn.classList.add("correct");sound("correct");save();
-  if(run.stepIdx<run.steps.length-1){setFeedback("✓ Insight unlocked. That step is solved — the next chained step now uses what you discovered.","good");run.finished=true;updateArenaHead();arenaTimer=setTimeout(()=>{run.stepIdx++;run.wrong={};run.eliminated={};run.finished=false;setFeedback("","");renderArenaStep(true);},780);}
-  else{run.finished=true;setTimeout(winChallenge,450);}
-  return;
+ if(opt.correct){btn.classList.add("correct");btn.classList.add("pop");stepCleared();return;}
+ run.wrong[idx]=true;btn.classList.remove("correct");btn.classList.add("wrong");btn.disabled=true;shakeArena();
+ registerMiss("");
+}
+function registerMiss(prefix){
+ if(!run||run.finished||run.failed)return;
+ const t=currentTuple();run.missesTotal=(run.missesTotal||0)+1;
+ if(run.timerPaused){run.timerPaused=false;const tw=$("timerText");if(tw&&run.timeLeft>0)tw.textContent=Math.ceil(run.timeLeft)+"s";}
+ if((run.shields||0)>0){
+  run.shields--;sound("power");save();
+  setFeedback("🛡️ Your role shield absorbed that miss — no try was lost. Re-read the evidence and try again.","hint1");
+  setRivalLine("miss");updateArenaHead();renderResources();return;
  }
- run.wrong[idx]=true;btn.classList.remove("correct");btn.classList.add("wrong");btn.disabled=true;
- if(run.shield){run.shield=false;sound("power");setFeedback("🛡️ Your role shield absorbed that miss — no try was lost. Re-read the evidence and try again.","hint1");updateArenaHead();return;}
  run.tries--;sound("wrong");
- if(run.tries===2){setFeedback("Miss 1 used. Hint: "+t[6],"hint1");}
- else if(run.tries===1){setFeedback("Miss 2 used. Stronger clue: "+t[7],"hint2");}
+ if(run.tries===2)setFeedback(prefix+"Miss 1 used. Hint: "+t[6],"hint1");
+ else if(run.tries===1)setFeedback(prefix+"Miss 2 used. Stronger clue: "+t[7],"hint2");
+ setRivalLine("miss");
  updateArenaHead();
  if(run.tries<=0)failStep();
 }
+function stepCleared(){
+ if(!run||run.finished||run.failed)return;
+ if(run.timerPaused)run.timerPaused=false;
+ const spec=specOf(currentTuple());
+ if(spec.timed&&run.timeLeft>0)run.speedBonusTotal=(run.speedBonusTotal||0)+Math.min(8,Math.ceil(run.timeLeft*.4));
+ stopTimer();
+ state.stats.questionsCorrect++;save();sound("correct");
+ if(run.stepIdx<run.steps.length-1){
+  setFeedback("✓ Insight unlocked. That step is solved — the next chained step now uses what you discovered.","good");
+  run.finished=true;updateArenaHead();
+  arenaTimer=setTimeout(()=>{
+   if(!run)return;
+   run.stepIdx++;run.wrong={};run.eliminated={};run.wrongLines={};run.orderBuilt=[];run._orderPool=null;run._orderPoolKey=null;run.bugCandidates=null;run.finished=false;
+   setFeedback("","");renderArenaStep(true);
+  },780);
+ }else{
+  run.finished=true;updateArenaHead();arenaTimer=setTimeout(winChallenge,450);
+ }
+}
 function failStep(){
- run.failed=true;const t=currentTuple();addConcept(run.cellId,run.roleId,run.target,run.stepIdx,t[5]);save();
- $("explainText").textContent=t[8]+" Key concept: "+t[5];
- $("explainBox").classList.add("open");setFeedback("All 3 tries used (○ ○ ○). Study the full explanation, then restart this level — no shame, only learning.","hint2");
- document.querySelectorAll(".option-btn").forEach(b=>b.disabled=true);updateArenaHead();renderResources();
+ run.failed=true;stopTimer();const t=currentTuple();addConcept(run.cellId,run.roleId,run.target,run.stepIdx,t[5]);
+ if(!state.streak)state.streak={count:0,best:0};
+ state.streak.count=0;save();
+ const cell=CELL_BY_ID[run.cellId];
+ $("explainText").textContent=t[8]+" Key concept: "+t[5]+" "+rivalFor(cell).name+" says: “"+rivalLine(cell,"defeat",1)+"”";
+ $("explainBox").classList.add("open");setFeedback("All 3 tries used (○ ○ ○). Study the full explanation, then restart this level — a fresh variant is waiting, no shame, only learning.","hint2");
+ document.querySelectorAll(".option-btn,.code-line,#entryCheckBtn,#orderCheckBtn").forEach(b=>b.disabled=true);updateArenaHead();renderResources();
 }
 function restartLevel(){
- if(!run)return;run.stepIdx=0;run.tries=3;run.shield=false;run.powerUsed=false;run.eliminated={};run.wrong={};run.finished=false;run.failed=false;run.conceptOpen=false;
- $("explainBox").classList.remove("open");setFeedback("","");setPowerEffect("");sound("click");renderArenaStep(true);toast("Level restarted with ● ● ● tries. Choose the same role or leave and switch roles.");
+ if(!run)return;stopTimer();
+ run.stepVariants=run.stepVariants.map(v=>(v||0)+1);
+ run.stepIdx=0;run.tries=3;run.shields=0;run.powerUsed=false;run.eliminated={};run.wrong={};run.wrongLines={};run.orderBuilt=[];run._orderPool=null;run._orderPoolKey=null;run.bugCandidates=null;run.finished=false;run.failed=false;run.conceptOpen=false;run.hadFail=true;run.missesTotal=0;run.speedBonusTotal=0;run.timerPaused=false;
+ $("explainBox").classList.remove("open");setFeedback("","");setPowerEffect("");sound("click");renderArenaStep(true);
+ const cell=CELL_BY_ID[run.cellId];$("rivalLine").textContent="“"+rivalLine(cell,"pre",run.stepVariants[0]||0)+"” — "+rivalFor(cell).name;
+ toast("Fresh variant served — same concept, new numbers, code and angles. ● ● ● tries restored.");
 }
-function calculateReward(cell,target,roleId){
- const st=cellState(cell.id);const syn=synergyInfo(cell);const matching=roleId===cell.nativeRole;
- let base=12+target*6;
- const captureBonus=!st.owned?([0,14,24,38][cell.ring]||38):0;
- const triesBonus=Math.max(0,run?run.tries:1)*3;
- const tierBonus=(roleTier(roleId)-1)*2;
- let subtotal=base+captureBonus+triesBonus+tierBonus+syn.points;
- const roleBonus=Math.round(subtotal*(matching?.20:.10));
+function calculateReward(cell,target,roleId,opts){
+ opts=opts||{};const st=cellState(cell.id);const syn=synergyInfo(cell);const matching=roleId===cell.nativeRole;
+ const triesLeft=opts.tries!=null?opts.tries:(run?run.tries:3);
+ const speedBonus=opts.speed!=null?opts.speed:(run?run.speedBonusTotal||0:0);
+ const mult=opts.mult!=null?opts.mult:(run?run.streakMult:currentStreakMult());
+ const base=4+target*2;
+ const captureBonus=!st.owned?([0,6,12,18][cell.ring]||18):0;
+ const synergyStars=Math.min(24,syn.points);
+ const triesBonus=Math.max(0,triesLeft-1)*3;
+ const crossoverBonus=matching?0:8;
+ const tierBonus=(roleTier(roleId)-1)*3;
+ const streakPool=triesBonus+speedBonus+crossoverBonus;
+ const streakBonus=Math.round(streakPool*Math.max(0,mult-1));
+ const borderBonus=state.borderCell===cell.id?15:0;
+ const subtotal=base+captureBonus+synergyStars+triesBonus+speedBonus+crossoverBonus+tierBonus+streakBonus+borderBonus;
+ const roleBonus=Math.round(subtotal*(matching?.15:.08));
  const total=subtotal+roleBonus;
- const focusReward=5+target+syn.golden*2;
- return {base:base,captureBonus:captureBonus,triesBonus:triesBonus,tierBonus:tierBonus,synergy:syn.points,roleBonus:roleBonus,matching:matching,total:total,focusReward:focusReward};
+ const focusReward=3+target+syn.golden;
+ return {base:base,captureBonus:captureBonus,triesBonus:triesBonus,speedBonus:speedBonus,crossoverBonus:crossoverBonus,tierBonus:tierBonus,streakBonus:streakBonus,streakMult:mult,borderBonus:borderBonus,synergy:synergyStars,roleBonus:roleBonus,matching:matching,total:total,focusReward:focusReward};
+}
+function spawnBurst(golden){
+ const box=$("burstBox");if(!box)return;box.innerHTML="";
+ const n=golden?22:14;
+ for(let i=0;i<n;i++){
+  const p=document.createElement("span");p.className="particle";
+  const ang=(Math.PI*2*i)/n+Math.random()*.4;const dist=70+Math.random()*115;
+  p.style.setProperty("--dx",(Math.cos(ang)*dist).toFixed(0)+"px");
+  p.style.setProperty("--dy",(Math.sin(ang)*dist-20).toFixed(0)+"px");
+  if(golden)p.style.background="#ffe98a";
+  box.appendChild(p);
+ }
+ if(golden){const w=document.createElement("span");w.className="gold-shockwave";box.appendChild(w);}
+ setTimeout(()=>{box.innerHTML="";},1000);
 }
 function winChallenge(){
  const cell=CELL_BY_ID[run.cellId];const role=window.ROLE_BY_ID[run.roleId];const target=run.target;const wasOwned=cellState(cell.id).owned;const prevLevel=cellState(cell.id).level;
  const reward=calculateReward(cell,target,run.roleId);
  state.stars+=reward.total;state.focus=Math.min(100,state.focus+reward.focusReward);state.stats.wins++;state.stats.starsEarned+=reward.total;
+ const cleanWin=(run.missesTotal||0)===0&&!run.hadFail;
+ if(!state.streak)state.streak={count:0,best:0};
+ if(cleanWin){state.streak.count=(state.streak.count||0)+1;state.streak.best=Math.max(state.streak.best||0,state.streak.count);}
+ else{state.streak.count=0;}
  if(!reward.matching)state.stats.crossoverWins++;
  if(state.roles[run.roleId])state.roles[run.roleId].wins=(state.roles[run.roleId].wins||0)+1;
  run.steps.forEach((s,i)=>addConcept(cell.id,run.roleId,target,i,s[5]));
@@ -387,13 +672,19 @@ function winChallenge(){
  $("challengeArea").style.display="none";$("successBox").classList.add("open");
  $("successTitle").textContent=becameGolden?"🏆 Golden Mastered Cell!":(!wasOwned?"Cell Captured!":"Cell Upgraded to Lv."+target+"!");
  $("successText").textContent=(becameGolden?"Your hex is now a Golden Mastered Cell. Its aura strengthens all 6 neighbors.":(!wasOwned?"This rival cell now belongs to your beehive. Expand from it or deepen it to Lv.10.":"Your "+role.name+" proof strengthened this cell. The next level will demand deeper knowledge."))+" "+(reward.matching?"Home-field synergy applied.":"Crossover Strategy Bonus earned for proving a different role.");
+ $("successText").textContent+=" "+rivalFor(cell).emblem+" "+rivalFor(cell).name+" concedes: “"+rivalLine(cell,"win",1)+"”"+(cleanWin?" 🔥 Clean-clear streak ×"+currentStreakMult()+" now boosts your bonus stars.":"");
  $("rewardLines").innerHTML="";
- [["⭐","+"+reward.total+" Knowledge Stars"],["⚡","+"+reward.focusReward+" Focus"],["⬡","Lv."+st.level],["🎒","Concept saved to Vault"]].forEach(x=>{const s=document.createElement("span");s.className="chip";s.textContent=x[0]+" "+x[1];$("rewardLines").appendChild(s);});
+ const chipData=[["⭐","+"+reward.total+" Knowledge Stars"],["⚡","+"+reward.focusReward+" Focus"],["⬡","Lv."+st.level],["🎒","Concept saved to Vault"]];
+ if(reward.streakBonus>0)chipData.push(["🔥","Streak bonus +"+reward.streakBonus+" ⭐ (×"+reward.streakMult+")"]);
+ if(reward.speedBonus>0)chipData.push(["⏱","Speed bonus +"+reward.speedBonus+" ⭐"]);
+ if(reward.borderBonus>0)chipData.push(["🚩","Border Defense +"+reward.borderBonus+" ⭐"]);
+ if(reward.crossoverBonus>0)chipData.push(["🦊","Crossover +"+reward.crossoverBonus+" ⭐"]);
+ chipData.forEach(x=>{const s=document.createElement("span");s.className="chip";s.textContent=x[0]+" "+x[1];$("rewardLines").appendChild(s);});
  const next=$("nextUpgradeBtn");
  if(st.level>=10){next.disabled=true;next.textContent="🏆 Golden Mastered";}else{next.disabled=false;next.textContent="Upgrade to Lv."+(st.level+1)+" →";}
- selectedCellId=cell.id;renderAll();checkAchievements();
+ selectedCellId=cell.id;renderAll();checkAchievements();spawnBurst(becameGolden);
 }
-function exitArena(){clearTimeout(arenaTimer);run=null;closeModal("arenaModal");$("challengeArea").style.display="";$("successBox").classList.remove("open");renderAll();}
+function exitArena(){clearTimeout(arenaTimer);if(run)stopTimer();run=null;closeModal("arenaModal");$("challengeArea").style.display="";$("successBox").classList.remove("open");renderAll();}
 function renderVault(){
  const list=$("vaultList");const ach=$("achList");list.innerHTML="";ach.innerHTML="";
  ACHIEVEMENTS.forEach(a=>{const un=state.achievements.indexOf(a.id)>=0;const d=document.createElement("div");d.className="ach"+(un?" unlocked":"");d.innerHTML="<div style='font-size:24px'>"+(un?a.icon:"🔒")+"</div><b>"+a.title+"</b><span>"+a.desc+"</span>";ach.appendChild(d);});
@@ -422,6 +713,20 @@ function attachEvents(){
  $("cancelRoleBtn2").addEventListener("click",()=>closeModal("roleModal"));
  $("confirmRoleBtn").addEventListener("click",startArena);
  $("powerBtn").addEventListener("click",activatePower);
+ $("entryCheckBtn").addEventListener("click",submitEntry);
+ $("entryInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();submitEntry();}});
+ $("orderCheckBtn").addEventListener("click",submitOrder);
+ $("borderBtn").addEventListener("click",()=>{
+  const cell=CELL_BY_ID[selectedCellId];if(!cell)return;const st=cellState(cell.id);
+  if(!st.owned||cell.ring===0)return;
+  state.borderCell=state.borderCell===cell.id?null:cell.id;save();sound("power");
+  toast(state.borderCell?("🚩 "+cell.label+" flagged as Border Defense — its synergy is protected and boosted. Rival cells cannot dislodge it."):"Border Defense flag cleared. (No progress lost.)");
+  renderAll();
+ });
+ $("roleModeSel").addEventListener("change",e=>{
+  state.roleMode=e.target.value==="progressive"?"progressive":"open";save();sound("click");
+  toast(state.roleMode==="progressive"?"Progressive Unlock: capture a cell native to a role to unlock that role for any cell. Student is always open.":"All Roles Open: every role can be used anywhere.");
+ });
  $("conceptBtn").addEventListener("click",()=>{if(!run)return;run.conceptOpen=!run.conceptOpen;sound("click");updateArenaHead();});
  $("restartLevelBtn").addEventListener("click",restartLevel);
  $("exitArenaBtn").addEventListener("click",exitArena);
@@ -456,13 +761,14 @@ function attachEvents(){
  document.addEventListener("keydown",e=>{
   const arenaOpen=$("arenaModal").classList.contains("open");
   if(e.key==="Escape"){if(arenaOpen)exitArena();else closeAllModals();return;}
-  if(arenaOpen&&run&&["1","2","3","4"].indexOf(e.key)>=0){const idx=Number(e.key)-1;const btn=document.querySelector("[data-idx='"+idx+"']");if(btn&&!btn.disabled)btn.click();}
+  const tag=(e.target&&e.target.tagName)||"";if(/INPUT|SELECT|TEXTAREA/.test(tag))return;
+  if(arenaOpen&&run&&run.kindNow==="text"&&["1","2","3","4"].indexOf(e.key)>=0){const idx=Number(e.key)-1;const btn=document.querySelector("[data-idx='"+idx+"']");if(btn&&!btn.disabled)btn.click();}
  });
  document.querySelectorAll(".modal-overlay").forEach(ov=>{ov.addEventListener("click",e=>{if(e.target===ov){if(ov.id==="arenaModal")exitArena();else closeModal(ov.id);}});});
 }
 function init(){
  buildCells();loadState();applyPassive(true);
- attachEvents();renderAll();positionToastBox();save();
+ mergePlaybooks();attachEvents();renderAll();positionToastBox();save();
  setInterval(()=>{state.focus=Math.min(100,state.focus+focusGainPerTick());state.lastSeen=Date.now();save();renderResources();if(run)updateArenaHead();},5000);
  if(freshHive)setTimeout(()=>toast("Welcome to MindIsles! Tap the glowing Core Cell, scout a neighbor, then prove a role."),350);
  checkAchievements();
