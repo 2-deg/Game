@@ -1,0 +1,12 @@
+# MindIsles — Render Blueprint (static site)
+# Deploy: Render Dashboard -> New -> Blueprint -> select this repo (branch: main).
+# No build step is needed: index.html is already built and committed.
+# To rebuild index.html from sources instead, change buildCommand to
+# "python3 build.py" and fix build.py's parent-folder output if needed.
+services:
+  - type: web
+    name: mindisles
+    runtime: static
+    branch: main
+    buildCommand: "true"
+    staticPublishPath: .
