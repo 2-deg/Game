@@ -17,16 +17,20 @@
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d");
       this.sim = sim;
+      this.baseTileSize = 60;
       this.tileSize = 60;
+      this.zoom = 1.0;
+      this.camX = sim.cols / 2;
+      this.camY = sim.rows / 2;
       this.offsetX = 0;
       this.offsetY = 0;
       this.dpr = 1;
       this.hoverTile = null;
       this.selectedTile = null;
-      this.resize();
+      this.resize(true);
     }
 
-    resize() {
+    resize(resetCam = false) {
       this.dpr = Math.min(2, window.devicePixelRatio || 1);
       const w = this.canvas.clientWidth || window.innerWidth;
       const h = this.canvas.clientHeight || window.innerHeight;
@@ -35,18 +39,55 @@
       this.viewW = w;
       this.viewH = h;
 
-      // Smart auto-fit preserving margins for sleek top/bottom HUD pills on BOTH desktop and mobile!
-      const padX = w < 640 ? 12 : 44;
-      const padTop = w < 640 ? 64 : 68;
-      const padBot = w < 640 ? 104 : 88;
+      const portrait = w < h;
+      const padX = portrait ? 8 : 36;
+      const padTop = portrait ? 68 : 66;
+      const padBot = portrait ? 78 : 82;
       const availW = Math.max(200, w - padX * 2);
-      const availH = Math.max(180, h - padTop - padBot);
-      this.tileSize = Math.floor(Math.min(availW / this.sim.cols, availH / this.sim.rows));
-      this.tileSize = Math.max(20, Math.min(82, this.tileSize));
+      const availH = Math.max(200, h - padTop - padBot);
+
+      const fitBoth = Math.min(availW / this.sim.cols, availH / this.sim.rows);
+      // On portrait phones, zoom IN by default (Clash of Clans feel!) so the sunlit island fills the whole display!
+      const fitHeightBoost = Math.min(availH / (this.sim.rows * 1.12), availW / 7.5);
+      this.baseTileSize = portrait ? Math.max(fitBoth, fitHeightBoost) : Math.max(24, Math.min(84, fitBoth));
+      if (resetCam) {
+        this.zoom = 1.0;
+        this.camX = this.sim.cols / 2;
+        this.camY = this.sim.rows / 2;
+      }
+      this.updateProjection();
+    }
+
+    updateProjection() {
+      this.tileSize = Math.max(20, Math.min(110, this.baseTileSize * this.zoom));
       const mapW = this.sim.cols * this.tileSize;
       const mapH = this.sim.rows * this.tileSize;
-      this.offsetX = Math.round((w - mapW) / 2);
-      this.offsetY = Math.round(padTop + (availH - mapH) / 2);
+      // Keep camera cleanly inside island bounds so players never get lost in blank water
+      const maxPanX = Math.max(0, (mapW - this.viewW) / (2 * this.tileSize) + 1.2);
+      const maxPanY = Math.max(0, (mapH - this.viewH) / (2 * this.tileSize) + 1.0);
+      const cx = this.sim.cols / 2, cy = this.sim.rows / 2;
+      this.camX = Math.max(cx - maxPanX, Math.min(cx + maxPanX, this.camX));
+      this.camY = Math.max(cy - maxPanY, Math.min(cy + maxPanY, this.camY));
+      this.offsetX = Math.round(this.viewW / 2 - this.camX * this.tileSize);
+      this.offsetY = Math.round(this.viewH / 2 - this.camY * this.tileSize);
+    }
+
+    panBy(dxPx, dyPx) {
+      this.camX -= dxPx / this.tileSize;
+      this.camY -= dyPx / this.tileSize;
+      this.updateProjection();
+    }
+
+    zoomBy(mult) {
+      this.zoom = Math.max(0.55, Math.min(2.2, this.zoom * mult));
+      this.updateProjection();
+    }
+
+    recenter() {
+      this.camX = this.sim.cols / 2;
+      this.camY = this.sim.rows / 2;
+      this.zoom = this.viewW < this.viewH ? 1.0 : 1.0;
+      this.updateProjection();
     }
 
     screenToGrid(sx, sy) {
@@ -101,6 +142,18 @@
       sunG.addColorStop(1, "rgba(255,244,195,0)");
       ctx.fillStyle = sunG;
       ctx.fillRect(0, 0, this.viewW, this.viewH);
+
+      // Gentle drifting cloud puffs over the sea
+      ctx.fillStyle = "rgba(255,255,255,0.14)";
+      for (let c = 0; c < 4; c++) {
+        const cx = ((c * 340 + t * (12 + c * 3)) % (this.viewW + 260)) - 130;
+        const cy = 90 + c * (this.viewH * 0.22);
+        ctx.beginPath();
+        ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+        ctx.arc(cx + 28, cy + 6, 26, 0, Math.PI * 2);
+        ctx.arc(cx - 26, cy + 8, 22, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // 2. Shoreline animated foam + cliff skirt underneath island tiles
       const foamPulse = Math.sin(t * 2.2) * 2.2;
@@ -513,10 +566,36 @@
         ctx.lineWidth = 2.4;
         ctx.beginPath(); ctx.ellipse(x, y + r * 0.42, r * 1.15 + Math.sin(t * 9) * 2, r * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
       }
+      // ELITE Crimson-Gold Danger Ring!
+      if (u.isElite) {
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.ellipse(x, y + r * 0.44, r * 1.24 + Math.sin(t * 7) * 2.5, r * 0.55, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      // Frost Slow Ring!
+      if ((u.slowTimer || 0) > 0) {
+        ctx.strokeStyle = "#7dd3fc";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(x, y + r * 0.42, r * 1.1, r * 0.48, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      const hoverY = u.flying ? ts * 0.34 + Math.sin(t * 6 + u.phase) * ts * 0.08 : 0;
 
       ctx.save();
-      ctx.translate(x, y - bob);
+      ctx.translate(x, y - bob - hoverY);
       ctx.scale(u.facing, 1);
+
+      // Flapping Wings for Flying Wyrm / Phoenix Queen / Dragonlord!
+      if (u.flying) {
+        const wingFlap = Math.sin(t * 14 + u.phase) * r * 0.55;
+        ctx.fillStyle = u.team === "enemy" ? "#fb923c" : (u.heroId === "dragonlord" ? "#facc15" : "#fb7185");
+        ctx.strokeStyle = "#18202c"; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.2, -r * 0.2);
+        ctx.lineTo(-r * 1.35, -r * 0.95 + wingFlap);
+        ctx.lineTo(-r * 0.95, r * 0.15 + wingFlap * 0.5);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
 
       // Fluttering Hero Cape (reflects equipped Skin!)
       if (u.type === "hero") {
@@ -529,60 +608,60 @@
       }
 
       // Body Torso
-      ctx.fillStyle = u.hitFlash > 0 ? "#ffffff" : u.color;
+      ctx.fillStyle = u.hitFlash > 0 ? "#ffffff" : ((u.slowTimer || 0) > 0 ? "#7dd3fc" : u.color);
       ctx.beginPath(); ctx.ellipse(0, 0, r * 0.72, r * 0.68, 0, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = "#18202c"; ctx.lineWidth = 2; ctx.stroke();
 
       // Head / Helmet
-      ctx.fillStyle = u.hitFlash > 0 ? "#ffffff" : (u.type === "giant" ? "#8b97ab" : (u.type === "goblin" ? "#66bd4b" : "#f7d4b2"));
+      ctx.fillStyle = u.hitFlash > 0 ? "#ffffff" : (u.type === "giant" || u.type === "juggernaut" ? "#64748b" : (u.type === "goblin" ? "#66bd4b" : (u.type === "titan_boss" ? "#3b0764" : "#f7d4b2")));
       ctx.beginPath(); ctx.arc(0, -r * 0.62, r * 0.48, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = "#18202c"; ctx.lineWidth = 1.8; ctx.stroke();
 
-      // Expressive eyes (Kingdom Rush / Polytopia charm!)
-      ctx.fillStyle = u.team === "enemy" ? "#ffe375" : "#1a2433";
+      // Expressive eyes
+      ctx.fillStyle = u.team === "enemy" ? (u.isBoss ? "#ff4257" : "#ffe375") : "#1a2433";
       ctx.beginPath();
       ctx.arc(r * 0.14, -r * 0.63, Math.max(1.2, r * 0.09), 0, Math.PI * 2);
       ctx.arc(r * 0.32, -r * 0.63, Math.max(1.1, r * 0.08), 0, Math.PI * 2);
       ctx.fill();
 
-      // Role Silhouette Detail (Crown / Helmet / Wizard Hat / Boss Horns!)
-      if (u.type === "hero" || u.type === "boss") {
-        ctx.fillStyle = "#ffd647";
+      // Role Silhouette Detail (Crown / Horns / Wizard Hood / Helmet!)
+      if (u.type === "hero" || u.type === "boss" || u.type === "titan_boss") {
+        ctx.fillStyle = u.type === "titan_boss" ? "#f43f5e" : "#ffd647";
         ctx.beginPath();
-        ctx.moveTo(-r * 0.36, -r * 0.96);
-        ctx.lineTo(-r * 0.2, -r * 1.32);
+        ctx.moveTo(-r * 0.4, -r * 0.96);
+        ctx.lineTo(-r * 0.22, -r * (u.type === "titan_boss" ? 1.52 : 1.32));
         ctx.lineTo(0, -r * 1.08);
-        ctx.lineTo(r * 0.2, -r * 1.32);
-        ctx.lineTo(r * 0.36, -r * 0.96);
+        ctx.lineTo(r * 0.22, -r * (u.type === "titan_boss" ? 1.52 : 1.32));
+        ctx.lineTo(r * 0.4, -r * 0.96);
         ctx.closePath(); ctx.fill();
-      } else if (u.type === "mage") {
-        ctx.fillStyle = "#5c2aa3";
+      } else if (u.type === "mage" || u.type === "necromancer") {
+        ctx.fillStyle = u.type === "necromancer" ? "#4c1d95" : "#5c2aa3";
         ctx.beginPath(); ctx.moveTo(0, -r * 1.55); ctx.lineTo(r * 0.56, -r * 0.9); ctx.lineTo(-r * 0.56, -r * 0.9); ctx.closePath(); ctx.fill();
-      } else if (u.type === "knight") {
-        ctx.fillStyle = "#d9e3f0";
-        ctx.beginPath(); ctx.arc(0, -r * 0.72, r * 0.5, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = "#3b82f6";
+      } else if (u.type === "knight" || u.type === "juggernaut") {
+        ctx.fillStyle = u.type === "juggernaut" ? "#1e293b" : "#d9e3f0";
+        ctx.beginPath(); ctx.arc(0, -r * 0.72, r * 0.52, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = u.type === "juggernaut" ? "#f43f5e" : "#3b82f6";
         ctx.strokeStyle = "#e8f1ff"; ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.arc(-r * 0.42, r * 0.06, r * 0.32, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(-r * 0.42, r * 0.06, r * 0.34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
 
-      // Weapon / Prop (Hero blade scales in color & reach with Weapon Evolution!)
-      if (u.type === "hero" || u.type === "knight" || u.type === "boss") {
-        const wLen = u.type === "hero" ? (1.05 + (this.sim.save.weaponTier || 0) * 0.14) : 1.05;
-        ctx.strokeStyle = u.type === "hero" ? (u.accent || "#ffe675") : "#eef4ff";
-        ctx.lineWidth = Math.max(2.5, r * (u.type === "hero" ? 0.28 : 0.22));
+      // Weapon / Prop
+      if (u.type === "hero" || u.type === "knight" || u.type === "boss" || u.type === "titan_boss" || u.type === "juggernaut") {
+        const wLen = u.type === "hero" ? (1.05 + (this.sim.save.weaponTier || 0) * 0.14) : 1.1;
+        ctx.strokeStyle = u.type === "hero" ? (u.accent || "#ffe675") : (u.isBoss ? "#ff6b76" : "#eef4ff");
+        ctx.lineWidth = Math.max(2.5, r * (u.type === "hero" || u.isBoss ? 0.28 : 0.22));
         ctx.beginPath(); ctx.moveTo(r * 0.4, r * 0.1); ctx.lineTo(r * wLen, -r * (0.65 + (wLen - 1.05))); ctx.stroke();
       } else if (u.type === "archer") {
         ctx.strokeStyle = "#f2c14e"; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.arc(r * 0.48, -r * 0.05, r * 0.45, -1.2, 1.2); ctx.stroke();
-      } else if (u.type === "mage") {
-        ctx.fillStyle = "#ff9f43";
-        ctx.beginPath(); ctx.arc(r * 0.78, -r * 0.38, r * 0.26, 0, Math.PI * 2); ctx.fill();
+      } else if (u.type === "mage" || u.type === "necromancer") {
+        ctx.fillStyle = u.type === "necromancer" ? "#c084fc" : "#ff9f43";
+        ctx.beginPath(); ctx.arc(r * 0.78, -r * 0.38, r * 0.28, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
 
-      if (u.hp < u.maxHp || u.type === "hero" || u.type === "boss") {
-        this.drawHpBar(x, y - r * 1.65 - bob, Math.max(26, r * 2.1), u.hp / u.maxHp, u.team === "enemy" ? "#ff5268" : (u.type === "hero" ? "#ffe05c" : "#4fe38c"));
+      if (u.hp < u.maxHp || u.type === "hero" || u.isBoss || u.isElite) {
+        this.drawHpBar(x, y - r * 1.68 - bob - hoverY, Math.max(28, r * 2.2), u.hp / u.maxHp, u.team === "enemy" ? (u.isElite ? "#facc15" : "#ff5268") : (u.type === "hero" ? "#ffe05c" : "#4fe38c"));
       }
     }
 

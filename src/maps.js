@@ -71,23 +71,82 @@
     }
   };
 
+  // 6 Unlockable Playable Super-Heroes (each with unique attack, active skill, & unlock requirement!)
+  const HEROES = [
+    {
+      id: "commander", name: "Commander", ico: "👑", unlockType: "free", cost: 0,
+      hp: 240, dmg: 28, range: 1.1, rate: 0.60, speed: 3.15,
+      color: "#2d7ff9", accent: "#ffd24a", radius: 0.39,
+      skillName: "WHIRLWIND", skillIco: "⚡", skillDesc: "Spin slash AoE around hero.",
+      attackKind: "melee", tag: "STARTER"
+    },
+    {
+      id: "valkyrie", name: "Flame Valkyrie", ico: "🔥", unlockType: "gold", cost: 650,
+      hp: 320, dmg: 44, range: 1.25, rate: 0.48, speed: 3.65,
+      color: "#f97316", accent: "#fde047", radius: 0.39,
+      skillName: "INFERNO SPIN", skillIco: "💥", skillDesc: "Massive blazing cleave + burn!",
+      attackKind: "melee_fire", tag: "RARE HERO"
+    },
+    {
+      id: "frostmage", name: "Frost Archmage", ico: "❄️", unlockType: "gold", cost: 1400, costGems: 45,
+      hp: 230, dmg: 48, range: 3.9, rate: 0.68, speed: 3.0,
+      color: "#06b6d4", accent: "#cffafe", radius: 0.38,
+      skillName: "BLIZZARD", skillIco: "❄️", skillDesc: "Freezes & slows ALL nearby foes!",
+      attackKind: "frost", splash: 1.25, tag: "EPIC HERO"
+    },
+    {
+      id: "titan", name: "Storm Titan", ico: "⚡", unlockType: "gold", cost: 2800, costGems: 80,
+      hp: 680, dmg: 64, range: 1.35, rate: 0.85, speed: 2.55,
+      color: "#475569", accent: "#38bdf8", radius: 0.50, siege: 1.8,
+      skillName: "QUAKE SLAM", skillIco: "🌩", skillDesc: "Giant shockwave stuns & crushes!",
+      attackKind: "melee", splash: 1.1, tag: "CRYSTAL HERO"
+    },
+    {
+      id: "phoenix", name: "Phoenix Queen", ico: "☀️", unlockType: "trophy", cost: 160, costGems: 110,
+      hp: 390, dmg: 76, range: 4.3, rate: 0.58, speed: 3.55, flying: true,
+      color: "#e11d48", accent: "#fde047", radius: 0.41,
+      skillName: "SOLAR NOVA", skillIco: "☀️", skillDesc: "Burns enemies & heals Keep +80!",
+      attackKind: "fire", splash: 1.4, tag: "MYTHIC HERO"
+    },
+    {
+      id: "dragonlord", name: "Dragonlord", ico: "🐉", unlockType: "gold", cost: 5500, costGems: 170,
+      hp: 860, dmg: 115, range: 4.5, rate: 0.52, speed: 3.7, flying: true,
+      color: "#4c1d95", accent: "#facc15", radius: 0.49, siege: 2.0,
+      skillName: "DRAGON RAIN", skillIco: "☄️", skillDesc: "Drops 5 meteors across the map!",
+      attackKind: "fire", splash: 1.8, tag: "PRISMATIC"
+    }
+  ];
+
   // Player trainable / raidable unit stats
   const UNITS = {
-    hero:   { id: "hero",   name: "Commander", ico: "👑", cost: 0,  hp: 210, dmg: 26, range: 1.05, rate: 0.62, speed: 3.1, color: "#2d7ff9", accent: "#ffd24a", radius: 0.38 },
-    knight: { id: "knight", name: "Knight",    ico: "⚔", cost: 35, hp: 105, dmg: 16, range: 0.85, rate: 0.85, speed: 2.05, color: "#2f6fd6", accent: "#e8eef7", radius: 0.30 },
-    archer: { id: "archer", name: "Archer",    ico: "🏹", cost: 40, hp: 58,  dmg: 18, range: 3.35, rate: 0.92, speed: 2.15, color: "#2e9c63", accent: "#f2c14e", radius: 0.27 },
-    giant:  { id: "giant",  name: "Golem",     ico: "🛡", cost: 75, hp: 280, dmg: 26, range: 0.95, rate: 1.25, speed: 1.45, color: "#69778f", accent: "#ffd166", radius: 0.44, siege: 1.8 },
-    mage:   { id: "mage",   name: "Pyromage",  ico: "🔥", cost: 65, hp: 64,  dmg: 32, range: 3.05, rate: 1.32, speed: 1.85, color: "#7b43c9", accent: "#ff9b42", radius: 0.29, splash: 1.0 }
+    hero:   { id: "hero",   name: "Commander", ico: "👑", cost: 0,  hp: 240, dmg: 28, range: 1.1, rate: 0.60, speed: 3.15, color: "#2d7ff9", accent: "#ffd24a", radius: 0.39 },
+    knight: { id: "knight", name: "Knight",    ico: "⚔", cost: 35, hp: 110, dmg: 17, range: 0.85, rate: 0.85, speed: 2.1, color: "#2f6fd6", accent: "#e8eef7", radius: 0.30 },
+    archer: { id: "archer", name: "Archer",    ico: "🏹", cost: 40, hp: 62,  dmg: 20, range: 3.45, rate: 0.90, speed: 2.2, color: "#2e9c63", accent: "#f2c14e", radius: 0.27 },
+    giant:  { id: "giant",  name: "Golem",     ico: "🛡", cost: 75, hp: 310, dmg: 29, range: 0.95, rate: 1.22, speed: 1.5, color: "#69778f", accent: "#ffd166", radius: 0.44, siege: 1.8 },
+    mage:   { id: "mage",   name: "Pyromage",  ico: "🔥", cost: 65, hp: 70,  dmg: 35, range: 3.15, rate: 1.28, speed: 1.9, color: "#7b43c9", accent: "#ff9b42", radius: 0.29, splash: 1.1 }
   };
 
-  // Enemy wave archetypes
+  // Much stronger, diverse enemy wave archetypes (summoner, tank, flying wall-skipper, titan boss!)
   const ENEMIES = {
-    goblin: { id: "goblin", name: "Raider",   hp: 46,  dmg: 9,  range: 0.72, rate: 0.72, speed: 2.25, gold: 10, color: "#d64545", accent: "#ffd166", radius: 0.25 },
-    brute:  { id: "brute",  name: "Bruiser",  hp: 135, dmg: 19, range: 0.85, rate: 1.15, speed: 1.42, gold: 22, color: "#8f2d3b", accent: "#d9822b", radius: 0.37 },
-    archer: { id: "archer", name: "Crossbow", hp: 55,  dmg: 14, range: 3.0,  rate: 1.08, speed: 1.82, gold: 16, color: "#b33a5c", accent: "#ffe08a", radius: 0.27 },
-    bomber: { id: "bomber", name: "Sapper",   hp: 68,  dmg: 36, range: 0.85, rate: 1.5,  speed: 1.9,  gold: 20, color: "#4d3448", accent: "#ff7847", radius: 0.29, siege: 2.2 },
-    boss:   { id: "boss",   name: "Warlord",  hp: 580, dmg: 38, range: 1.05, rate: 1.1,  speed: 1.25, gold: 160, color: "#4d1422", accent: "#ffca3a", radius: 0.50, siege: 1.6 }
+    goblin:      { id: "goblin",      name: "Raider",      hp: 52,   dmg: 10, range: 0.72, rate: 0.70, speed: 2.35, gold: 12,  color: "#d64545", accent: "#ffd166", radius: 0.25 },
+    brute:       { id: "brute",       name: "Bruiser",     hp: 165,  dmg: 22, range: 0.85, rate: 1.12, speed: 1.48, gold: 28,  color: "#8f2d3b", accent: "#d9822b", radius: 0.37 },
+    archer:      { id: "archer",      name: "Crossbow",    hp: 68,   dmg: 17, range: 3.15, rate: 1.02, speed: 1.88, gold: 20,  color: "#b33a5c", accent: "#ffe08a", radius: 0.27 },
+    bomber:      { id: "bomber",      name: "Sapper",      hp: 82,   dmg: 42, range: 0.85, rate: 1.4,  speed: 2.05, gold: 24,  color: "#4d3448", accent: "#ff7847", radius: 0.29, siege: 2.4 },
+    necromancer: { id: "necromancer", name: "Necromancer", hp: 195,  dmg: 26, range: 3.2,  rate: 1.35, speed: 1.5,  gold: 52,  color: "#3b175c", accent: "#c084fc", radius: 0.34, summoner: true },
+    juggernaut:  { id: "juggernaut",  name: "Juggernaut",  hp: 460,  dmg: 42, range: 0.98, rate: 1.25, speed: 1.22, gold: 80,  color: "#27272a", accent: "#f43f5e", radius: 0.45, siege: 1.9, splash: 1.0 },
+    wyrm:        { id: "wyrm",        name: "Sky Wyrm",    hp: 210,  dmg: 32, range: 2.8,  rate: 1.05, speed: 2.15, gold: 65,  color: "#0f766e", accent: "#fb923c", radius: 0.36, flying: true },
+    boss:        { id: "boss",        name: "Warlord",     hp: 760,  dmg: 44, range: 1.08, rate: 1.05, speed: 1.28, gold: 210, color: "#4d1422", accent: "#ffca3a", radius: 0.52, siege: 1.7, isBoss: true },
+    titan_boss:  { id: "titan_boss",  name: "Emperor Titan", hp: 1850, dmg: 68, range: 1.25, rate: 1.15, speed: 1.12, gold: 520, color: "#1e0b2e", accent: "#f43f5e", radius: 0.62, siege: 2.0, summoner: true, splash: 1.4, isBoss: true }
   };
+
+  const QUESTS = [
+    { id: "q_wave",   title: "Clear 2 Waves",      stat: "wavesCleared", target: 2, gold: 280, gems: 15 },
+    { id: "q_raid",   title: "Win 1 Fortress Raid", stat: "raidsWon",    target: 1, gold: 320, gems: 18 },
+    { id: "q_kill",   title: "Defeat 25 Enemies",   stat: "kills",       target: 25, gold: 250, gems: 12 },
+    { id: "q_drop",   title: "Open 2 Drops",        stat: "dropsOpened", target: 2, gold: 300, gems: 15 },
+    { id: "q_boss",   title: "Slay 1 Boss",         stat: "bossKills",   target: 1, gold: 500, gems: 25 },
+    { id: "q_hero",   title: "Unlock a New Hero",   stat: "heroesUnlocked", target: 1, gold: 600, gems: 30 }
+  ];
 
   // Between-wave Roguelike Perks
   const PERKS = [
@@ -304,10 +363,10 @@
     { x: 6, y: 2 }, { x: 8, y: 2 }, { x: 6, y: 6 }, { x: 8, y: 6 }
   ];
 
-  // Dynamic enemy wave generator
+  // Escalating wave generator with Necromancers, Flying Wyrms, Juggernauts, Elites & Emperor Titan Boss!
   function makeWave(waveNum) {
     const spawns = [];
-    const totalCount = 5 + waveNum * 3;
+    const totalCount = 6 + waveNum * 4;
     const lanes = [
       { x: 0.4, y: 4.5 }, { x: 15.6, y: 4.5 }, { x: 7.5, y: 0.4 }, { x: 7.5, y: 9.6 }
     ];
@@ -315,21 +374,37 @@
     for (let i = 0; i < totalCount; i++) {
       let type = "goblin";
       const r = Math.random();
-      if (waveNum >= 3 && r < 0.24) type = "archer";
-      if (waveNum >= 2 && r >= 0.24 && r < 0.42) type = "brute";
-      if (waveNum >= 4 && r >= 0.42 && r < 0.56) type = "bomber";
+      if (waveNum >= 2 && r < 0.22) type = "brute";
+      if (waveNum >= 2 && r >= 0.22 && r < 0.34) type = "archer";
+      if (waveNum >= 3 && r >= 0.34 && r < 0.46) type = "necromancer";
+      if (waveNum >= 3 && r >= 0.46 && r < 0.58) type = "wyrm";
+      if (waveNum >= 4 && r >= 0.58 && r < 0.70) type = "bomber";
+      if (waveNum >= 4 && r >= 0.70 && r < 0.80) type = "juggernaut";
       const lane = activeLanes[i % activeLanes.length];
-      spawns.push({ type, x: lane.x, y: lane.y, delay: i * Math.max(0.32, 0.85 - waveNum * 0.05) });
+      const elite = waveNum >= 5 && Math.random() < Math.min(0.42, (waveNum - 4) * 0.08);
+      spawns.push({ type, elite, x: lane.x, y: lane.y, delay: i * Math.max(0.24, 0.76 - waveNum * 0.045) });
     }
-    if (waveNum % 3 === 0) {
-      spawns.push({ type: "boss", x: activeLanes[0].x, y: activeLanes[0].y, delay: 1.8 });
+    if (waveNum % 5 === 0) {
+      spawns.push({ type: "titan_boss", elite: waveNum >= 10, x: activeLanes[0].x, y: activeLanes[0].y, delay: 1.6 });
+    } else if (waveNum % 3 === 0) {
+      spawns.push({ type: "boss", elite: waveNum >= 6, x: activeLanes[0].x, y: activeLanes[0].y, delay: 1.6 });
+    } else if (waveNum === 2) {
+      spawns.push({ type: "juggernaut", elite: false, x: lanes[1].x, y: lanes[1].y, delay: 2.0 });
     }
     return { spawns, activeLanes };
   }
+
+  // Upgrade high-tier Raid fortress guards with new threats!
+  const r3 = RAID_BASES.find((b) => b.id === "r3");
+  if (r3) r3.guards.push({ type: "necromancer", x: 7, y: 3 });
+  const r4 = RAID_BASES.find((b) => b.id === "r4");
+  if (r4) r4.guards.push({ type: "wyrm", x: 6, y: 3 }, { type: "juggernaut", x: 8, y: 5 });
+  const r5 = RAID_BASES.find((b) => b.id === "r5");
+  if (r5) r5.guards = [{ type: "titan_boss", x: 8, y: 4 }, { type: "necromancer", x: 6, y: 4 }, { type: "wyrm", x: 9, y: 3 }, { type: "juggernaut", x: 7, y: 2 }];
 
   // Assign a stealable Guardian relic to each Raid Fortress!
   const RAID_LOOT_GUARDIANS = { r1: "fox_spark", r2: "wolf_storm", r3: "stag_frost", r4: "phoenix_sun", r5: "dragon_prism" };
   RAID_BASES.forEach((b) => { b.stealGuardian = RAID_LOOT_GUARDIANS[b.id] || "fox_spark"; });
 
-  root.CV_MAPS = { COLS, ROWS, HOME_GRID, BUILDINGS, UNITS, ENEMIES, PERKS, RAID_BASES, RARITIES, GUARDIANS, WEAPONS, SKINS, TROPHY_ROAD, EVENTS, PEDESTAL_SPOTS, makeWave };
+  root.CV_MAPS = { COLS, ROWS, HOME_GRID, BUILDINGS, HEROES, UNITS, ENEMIES, QUESTS, PERKS, RAID_BASES, RARITIES, GUARDIANS, WEAPONS, SKINS, TROPHY_ROAD, EVENTS, PEDESTAL_SPOTS, makeWave };
 })(window);

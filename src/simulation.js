@@ -22,6 +22,9 @@
       wave: 1,
       bestWave: 1,
       heroLv: 1,
+      activeHeroId: "commander",
+      unlockedHeroes: ["commander"],
+      heroLvs: { commander: 1 },
       weaponTier: 0,
       skinId: "royal",
       ownedSkins: ["royal"],
@@ -29,6 +32,8 @@
       vault: [], // extra collected guardian IDs
       freeDropAt: Date.now() - 1000, // 1st Mystery Drop READY right away!
       dropStock: 0,
+      stats: { wavesCleared: 0, raidsWon: 0, kills: 0, dropsOpened: 0, bossKills: 0, heroesUnlocked: 0 },
+      claimedQuests: {},
       unitLvs: { knight: 1, archer: 1, giant: 1, mage: 1 },
       perks: [],
       raidStars: {}, // baseId -> 1..3
@@ -51,6 +56,10 @@
       return {
         ...b, ...s,
         unitLvs: { ...b.unitLvs, ...(s.unitLvs || {}) },
+        heroLvs: { ...b.heroLvs, ...(s.heroLvs || {}), commander: (s.heroLvs && s.heroLvs.commander) || s.heroLv || 1 },
+        unlockedHeroes: Array.isArray(s.unlockedHeroes) && s.unlockedHeroes.length ? s.unlockedHeroes : ["commander"],
+        stats: { ...b.stats, ...(s.stats || {}) },
+        claimedQuests: s.claimedQuests || {},
         perks: Array.isArray(s.perks) ? s.perks : [],
         claimedTR: s.claimedTR || {},
         ownedSkins: Array.isArray(s.ownedSkins) ? s.ownedSkins : ["royal"],
@@ -114,6 +123,8 @@
     currentEvent() { return M.EVENTS[this.eventIdx % M.EVENTS.length]; }
     currentWeapon() { return M.WEAPONS[Math.min(this.save.weaponTier || 0, M.WEAPONS.length - 1)]; }
     currentSkin() { return M.SKINS.find((s) => s.id === this.save.skinId) || M.SKINS[0]; }
+    currentHeroDef() { return M.HEROES.find((h) => h.id === this.save.activeHeroId) || M.HEROES[0]; }
+    heroLevel(id = this.save.activeHeroId) { return (this.save.heroLvs && this.save.heroLvs[id]) || 1; }
     guardianDef(id) { return M.GUARDIANS.find((g) => g.id === id) || null; }
 
     hasPerk(id) { return this.save.perks.includes(id); }
@@ -207,20 +218,24 @@
     }
 
     makeUnit(type, team, x, y, extra = {}) {
-      const isEnemyDef = !!M.ENEMIES[type];
-      const def = isEnemyDef && team === "enemy" ? M.ENEMIES[type] : (M.UNITS[type] || M.ENEMIES[type]);
-      const lv = team === "player" ? (type === "hero" ? this.save.heroLv : (this.save.unitLvs[type] || 1)) : 1;
-      const lvScale = 1 + (lv - 1) * 0.22;
-      const waveScale = team === "enemy" && this.mode === "home" ? (1 + (this.save.wave - 1) * 0.14) : 1;
       const isHero = type === "hero" && team === "player";
+      const hDef = isHero ? this.currentHeroDef() : null;
+      const isEnemyDef = !!M.ENEMIES[type];
+      const def = isHero ? hDef : (isEnemyDef && team === "enemy" ? M.ENEMIES[type] : (M.UNITS[type] || M.ENEMIES[type]));
+      const lv = isHero ? this.heroLevel() : (team === "player" ? (this.save.unitLvs[type] || 1) : 1);
+      const lvScale = 1 + (lv - 1) * 0.24;
+      const waveScale = team === "enemy" && this.mode === "home" ? (1 + (this.save.wave - 1) * 0.16) : 1;
+      const isElite = !!extra.elite && team === "enemy";
       const wp = isHero ? this.currentWeapon() : null;
       const sk = isHero ? this.currentSkin() : null;
-      const maxHp = Math.round(def.hp * lvScale * waveScale);
-      const dmg = Math.round((def.dmg * lvScale + (wp ? wp.dmg : 0)) * waveScale * (team === "player" ? this.dmgMult() : 1));
+      const maxHp = Math.round(def.hp * lvScale * waveScale * (isElite ? 1.95 : 1));
+      const dmg = Math.round((def.dmg * lvScale + (wp ? wp.dmg : 0)) * waveScale * (isElite ? 1.45 : 1) * (team === "player" ? this.dmgMult() : 1));
       const rate = (def.rate || 0.9) / (team === "player" ? this.spdMult() : 1);
       return {
         id: uid(type),
         type,
+        heroId: isHero ? hDef.id : null,
+        attackKind: isHero ? hDef.attackKind : null,
         team,
         x, y,
         vx: 0, vy: 0,
@@ -232,13 +247,19 @@
         atkRate: rate,
         atkCd: 0.2,
         speed: def.speed,
-        gold: def.gold || 0,
-        color: sk ? sk.body : def.color,
+        gold: Math.round((def.gold || 0) * (isElite ? 2.2 : 1)),
+        color: isHero && sk && sk.id !== "royal" ? sk.body : def.color,
         accent: wp ? wp.color : def.accent,
         capeColor: sk ? sk.cape : "#e63946",
-        radius: def.radius || 0.3,
+        radius: (def.radius || 0.3) * (isElite ? 1.15 : 1),
         siege: def.siege || 1,
         splash: def.splash || 0,
+        flying: !!def.flying,
+        summoner: !!def.summoner,
+        summonCd: 4.5,
+        isBoss: !!def.isBoss,
+        isElite,
+        slowTimer: 0,
         state: F.STATES.IDLE,
         stateTime: 0,
         facing: team === "player" ? 1 : -1,
@@ -399,21 +420,73 @@
       return true;
     }
 
+    unlockHero(heroId, useGems = false) {
+      const def = M.HEROES.find((h) => h.id === heroId);
+      if (!def || this.save.unlockedHeroes.includes(heroId)) return false;
+      if (useGems) {
+        if (!def.costGems || this.save.gems < def.costGems) return false;
+        this.save.gems -= def.costGems;
+      } else if (def.unlockType === "trophy") {
+        if ((this.save.trophies || 0) < def.cost) return false;
+      } else {
+        if (this.save.gold < def.cost) return false;
+        this.save.gold -= def.cost;
+      }
+      this.save.unlockedHeroes.push(heroId);
+      this.save.heroLvs[heroId] = 1;
+      this.save.stats.heroesUnlocked = (this.save.stats.heroesUnlocked || 0) + 1;
+      this.selectHero(heroId);
+      A.win();
+      return true;
+    }
+
+    selectHero(heroId) {
+      if (!this.save.unlockedHeroes.includes(heroId)) return false;
+      this.save.activeHeroId = heroId;
+      this.save.heroLv = this.heroLevel(heroId);
+      if (this.mode === "home") this.spawnHeroAndGuards();
+      A.upgrade();
+      this.persist();
+      this.notifyUI();
+      return true;
+    }
+
+    getActiveBoss() {
+      return this.units.find((u) => u.team === "enemy" && u.isBoss && u.hp > 0) || null;
+    }
+
+    claimQuest(qid) {
+      const q = M.QUESTS.find((x) => x.id === qid);
+      if (!q || this.save.claimedQuests[qid]) return null;
+      if ((this.save.stats[q.stat] || 0) < q.target) return null;
+      this.save.claimedQuests[qid] = true;
+      this.save.gold += q.gold;
+      this.save.gems += q.gems;
+      this.save.dropStock = (this.save.dropStock || 0) + 1;
+      A.win();
+      this.persist();
+      this.notifyUI();
+      return q;
+    }
+
     upgradeHero() {
-      const cost = Math.round(70 * Math.pow(1.42, this.save.heroLv - 1));
-      if (this.save.heroLv >= 10 || this.save.gold < cost) return false;
+      const id = this.save.activeHeroId || "commander";
+      const curLv = this.heroLevel(id);
+      const cost = Math.round(70 * Math.pow(1.42, curLv - 1));
+      if (curLv >= 15 || this.save.gold < cost) return false;
       this.save.gold -= cost;
-      this.save.heroLv += 1;
+      this.save.heroLvs[id] = curLv + 1;
+      this.save.heroLv = curLv + 1;
       const h = this.units.find((u) => u.type === "hero" && u.team === "player");
       if (h) {
-        const def = M.UNITS.hero;
+        const def = this.currentHeroDef();
         const wp = this.currentWeapon();
-        const sc = 1 + (this.save.heroLv - 1) * 0.22;
+        const sc = 1 + (curLv) * 0.24;
         h.maxHp = Math.round(def.hp * sc); h.hp = h.maxHp;
         h.dmg = Math.round((def.dmg * sc + wp.dmg) * this.dmgMult());
         h.range = def.range + wp.range;
         this.spawnDust(h.x, h.y, 20, "#ffd84d");
-        this.addFloat(h.x, h.y - 0.6, `HERO LV.${this.save.heroLv}!`, "#ffe678", 1.3);
+        this.addFloat(h.x, h.y - 0.6, `${def.name} LV.${curLv + 1}!`, "#ffe678", 1.3);
       }
       A.upgrade();
       this.persist();
@@ -441,9 +514,10 @@
       this.save.weaponTier = cur + 1;
       const h = this.units.find((u) => u.type === "hero" && u.team === "player");
       if (h) {
-        const sc = 1 + (this.save.heroLv - 1) * 0.22;
-        h.dmg = Math.round((M.UNITS.hero.dmg * sc + next.dmg) * this.dmgMult());
-        h.range = M.UNITS.hero.range + next.range;
+        const def = this.currentHeroDef();
+        const sc = 1 + (this.heroLevel() - 1) * 0.24;
+        h.dmg = Math.round((def.dmg * sc + next.dmg) * this.dmgMult());
+        h.range = def.range + next.range;
         h.accent = next.color;
         this.spawnDust(h.x, h.y, 22, next.color);
         this.addFloat(h.x, h.y - 0.7, `${next.ico} ${next.name}!`, next.color, 1.25);
@@ -578,18 +652,65 @@
     triggerHeroDash() {
       const h = this.units.find((u) => u.team === "player" && u.type === "hero" && u.hp > 0);
       if (!h || this.dashCd > 0) return false;
-      this.dashCd = 4.0;
+      const hd = this.currentHeroDef();
+      this.dashCd = hd.id === "dragonlord" ? 7.0 : (hd.id === "phoenix" ? 6.0 : 4.2);
       A.dash();
-      this.shake = Math.max(this.shake, 0.55);
-      this.hitstop = 0.045;
-      this.spawnDust(h.x, h.y, 26, "#5be8ff");
-      this.addFloat(h.x, h.y - 0.7, "WHIRLWIND!", "#7cf2ff", 1.3);
-      const r = 2.6 + (this.currentWeapon().range || 0);
-      this.units.forEach((u) => {
-        if (u.team !== "enemy" || u.hp <= 0) return;
-        const d = Math.hypot(u.x - h.x, u.y - h.y);
-        if (d <= r) this.damageUnit(u, Math.round(h.dmg * 2.5), true);
-      });
+      this.shake = Math.max(this.shake, 0.65);
+      this.hitstop = 0.048;
+
+      if (hd.id === "frostmage") {
+        // Blizzard: freezes & slows ALL nearby enemies!
+        this.spawnDust(h.x, h.y, 32, "#7dd3fc");
+        this.addFloat(h.x, h.y - 0.75, "BLIZZARD!", "#7ef2ff", 1.4);
+        this.units.forEach((u) => {
+          if (u.team !== "enemy" || u.hp <= 0) return;
+          if (Math.hypot(u.x - h.x, u.y - h.y) <= 4.8) {
+            u.slowTimer = 4.5;
+            this.damageUnit(u, Math.round(h.dmg * 1.8), true);
+          }
+        });
+      } else if (hd.id === "titan") {
+        // Quake Slam: massive shockwave + slow!
+        this.spawnDust(h.x, h.y, 36, "#38bdf8");
+        this.addFloat(h.x, h.y - 0.8, "QUAKE SLAM!", "#93c5fd", 1.45);
+        this.units.forEach((u) => {
+          if (u.team !== "enemy" || u.hp <= 0) return;
+          if (Math.hypot(u.x - h.x, u.y - h.y) <= 3.8) {
+            u.slowTimer = 2.6;
+            this.damageUnit(u, Math.round(h.dmg * 2.9), true);
+          }
+        });
+      } else if (hd.id === "phoenix") {
+        // Solar Nova: heals Keep + burns all enemies!
+        const keep = this.getKeep("player");
+        if (keep) keep.hp = Math.min(keep.maxHp, keep.hp + 80);
+        this.spawnDust(h.x, h.y, 34, "#fde047");
+        this.addFloat(h.x, h.y - 0.8, "SOLAR NOVA +80HP!", "#fde047", 1.4);
+        this.units.forEach((u) => {
+          if (u.team !== "enemy" || u.hp <= 0) return;
+          if (Math.hypot(u.x - h.x, u.y - h.y) <= 5.5) this.damageUnit(u, Math.round(h.dmg * 2.4), true);
+        });
+      } else if (hd.id === "dragonlord") {
+        // Dragon Rain: drops 5 flaming meteors onto enemy clusters!
+        this.addFloat(h.x, h.y - 0.85, "DRAGON RAIN!", "#facc15", 1.5);
+        const foes = this.units.filter((u) => u.team === "enemy" && u.hp > 0);
+        for (let i = 0; i < 5; i++) {
+          const tgt = foes[i % Math.max(1, foes.length)];
+          const tx = tgt ? tgt.x : (4 + Math.random() * 8);
+          const ty = tgt ? tgt.y : (2.5 + Math.random() * 5);
+          this.fireProjectile("fire", "player", tx - 0.9, Math.max(0.2, ty - 3.2), tx, ty, Math.round(h.dmg * 2.6), 1.9, null);
+        }
+      } else {
+        // Commander Whirlwind / Flame Valkyrie Inferno Spin
+        const isFire = hd.id === "valkyrie";
+        this.spawnDust(h.x, h.y, 28, isFire ? "#fb923c" : "#5be8ff");
+        this.addFloat(h.x, h.y - 0.7, hd.skillName + "!", isFire ? "#fde047" : "#7cf2ff", 1.35);
+        const r = (isFire ? 3.2 : 2.7) + (this.currentWeapon().range || 0);
+        this.units.forEach((u) => {
+          if (u.team !== "enemy" || u.hp <= 0) return;
+          if (Math.hypot(u.x - h.x, u.y - h.y) <= r) this.damageUnit(u, Math.round(h.dmg * (isFire ? 3.1 : 2.6)), true);
+        });
+      }
       return true;
     }
 
@@ -597,7 +718,7 @@
       if (this.meteorCd > 0) return false;
       this.meteorCd = 11.0;
       A.cannon();
-      this.fireProjectile("fire", "player", tx - 1.2, Math.max(0.2, ty - 3.6), tx, ty, Math.round(95 + this.save.heroLv * 24), 2.15, null);
+      this.fireProjectile("fire", "player", tx - 1.2, Math.max(0.2, ty - 3.6), tx, ty, Math.round(105 + this.heroLevel() * 28), 2.25, null);
       this.addFloat(tx, ty - 0.9, "METEOR!", "#ff9b42", 1.35);
       this.shake = Math.max(this.shake, 0.75);
       this.hitstop = 0.05;
@@ -620,7 +741,7 @@
       return true;
     }
 
-    // ====== RAID MODE (TRUE CLASH-OF-CLANS DROP & DESTROY!) ======
+    // ====== RAID MODE (TRUE CLASH-OF-CLANS DROP & DESTROY + HERO DEPLOY!) ======
     startRaid(baseId) {
       const base = M.RAID_BASES.find((b) => b.id === baseId) || M.RAID_BASES[0];
       this.mode = "raid";
@@ -635,12 +756,13 @@
       this.raidStarsEarned = 0;
       this.raidGoldLooted = 0;
       this.raidTroopBudget = {
-        knight: 5 + Math.floor(this.save.heroLv / 2),
-        archer: 4 + Math.floor(this.save.heroLv / 3),
+        hero: 1,
+        knight: 5 + Math.floor(this.heroLevel() / 2),
+        archer: 4 + Math.floor(this.heroLevel() / 3),
         giant: 2,
         mage: 2
       };
-      this.raidSelectedTroop = "knight";
+      this.raidSelectedTroop = "hero";
       this.units = base.guards.map((g) => this.makeUnit(g.type, "enemy", g.x + 0.5, g.y + 0.5));
       this.projectiles = [];
       this.coins = [];
@@ -741,12 +863,14 @@
       this.spawnDust(u.x, u.y, isCrit ? 8 : 4, u.team === "enemy" ? "#ff8a8a" : "#8ad4ff");
       if (u.hp <= 0) {
         F.setState(u, F.STATES.DEAD);
-        this.spawnDust(u.x, u.y, u.type === "boss" ? 30 : 12, u.color);
+        this.spawnDust(u.x, u.y, u.isBoss ? 34 : 12, u.color);
         if (u.team === "enemy") {
-          const drops = u.type === "boss" ? 7 : (u.type === "brute" ? 2 : 1);
+          this.save.stats.kills = (this.save.stats.kills || 0) + 1;
+          if (u.isBoss) this.save.stats.bossKills = (this.save.stats.bossKills || 0) + 1;
+          const drops = u.isBoss ? 8 : (u.type === "juggernaut" || u.type === "brute" ? 2 : 1);
           for (let i = 0; i < drops; i++) this.dropCoin(u.x, u.y, Math.ceil((u.gold || 10) / drops));
-          this.shake = Math.max(this.shake, u.type === "boss" ? 0.85 : 0.18);
-          if (u.type === "boss") this.hitstop = 0.07;
+          this.shake = Math.max(this.shake, u.isBoss ? 0.9 : 0.18);
+          if (u.isBoss) this.hitstop = 0.07;
         }
       }
     }
@@ -823,7 +947,7 @@
         this.waveTimer += dt;
         while (this.spawnQueue.length > 0 && this.spawnQueue[0].delay <= this.waveTimer) {
           const sp = this.spawnQueue.shift();
-          this.units.push(this.makeUnit(sp.type, "enemy", sp.x, sp.y));
+          this.units.push(this.makeUnit(sp.type, "enemy", sp.x, sp.y, { elite: !!sp.elite }));
         }
       }
 
@@ -885,7 +1009,7 @@
         }
       });
 
-      // 4. Units update (Player Hero direct control + FSM AI for all other units!)
+      // 4. Units update (Player Hero direct control + FSM AI + Necromancer summoning + Frost slow!)
       const unitCtx = {
         findTarget: (u) => this.findBestTarget(u),
         moveToward: (u, tx, ty, d) => this.moveDirect(u, tx, ty, d),
@@ -895,6 +1019,19 @@
       this.units.forEach((u) => {
         if (u.hp <= 0) return;
         u.lunge = Math.max(0, (u.lunge || 0) - dt * 4.5);
+        u.slowTimer = Math.max(0, (u.slowTimer || 0) - dt);
+        if (u.summoner && u.team === "enemy" && this.units.length < 48) {
+          u.summonCd -= dt;
+          if (u.summonCd <= 0) {
+            u.summonCd = u.isBoss ? 6.0 : 7.5;
+            const n = u.isBoss ? 2 : 1;
+            for (let k = 0; k < n; k++) {
+              this.units.push(this.makeUnit("goblin", "enemy", u.x + (Math.random() - 0.5) * 0.8, u.y + (Math.random() - 0.5) * 0.8));
+            }
+            this.spawnDust(u.x, u.y, 12, "#c084fc");
+            this.addFloat(u.x, u.y - 0.65, "SUMMON!", "#d8b4fe", 1.0);
+          }
+        }
         if (u.type === "hero" && u.team === "player" && this.mode === "home") {
           this.updateHero(u, dt);
         } else {
@@ -995,6 +1132,7 @@
           this.save.gems += 5 + (this.save.wave % 3 === 0 ? 10 : 0);
           this.save.trophies = (this.save.trophies || 0) + 15 + this.save.wave * 2;
           this.save.dropStock = (this.save.dropStock || 0) + 1;
+          this.save.stats.wavesCleared = (this.save.stats.wavesCleared || 0) + 1;
           this.save.wave += 1;
           this.save.bestWave = Math.max(this.save.bestWave, this.save.wave);
           const keep = this.getKeep("player");
@@ -1031,6 +1169,7 @@
       this.save.gold += bonusG;
       this.save.gems += bonusGem;
       this.save.trophies = (this.save.trophies || 0) + trophyGain;
+      if (stars >= 1) this.save.stats.raidsWon = (this.save.stats.raidsWon || 0) + 1;
       let stolen = null;
       if (stars >= 2 || this.raidKeepDead) {
         const sg = this.raidBase.stealGuardian;
@@ -1114,12 +1253,14 @@
       const dx = tx - u.x, dy = ty - u.y;
       const d = Math.hypot(dx, dy);
       if (d < 0.05) return;
+      const slow = (u.slowTimer || 0) > 0 ? 0.5 : 1.0;
       u.facing = dx >= 0 ? 1 : -1;
-      u.x += (dx / d) * u.speed * dt;
-      u.y += (dy / d) * u.speed * dt;
+      u.x += (dx / d) * u.speed * slow * dt;
+      u.y += (dy / d) * u.speed * slow * dt;
     }
 
     chaseWithAStar(u, tgt, dt) {
+      if (u.flying) { this.moveDirect(u, tgt.x, tgt.y, dt); return; }
       u.pathCd = (u.pathCd || 0) - dt;
       if (u.pathCd <= 0 || !u.path.length) {
         u.pathCd = 0.65;
@@ -1129,7 +1270,6 @@
       if (u.path.length > 0) {
         const wp = u.path[0];
         const wx = wp.x + 0.5, wy = wp.y + 0.5;
-        // If blocked by an enemy wall right ahead, attack it immediately!
         const wb = this.getBuildingAt(wp.x, wp.y);
         if (wb && wb.team !== u.team && wb.hp > 0 && Math.hypot(wb.x - u.x, wb.y - u.y) <= (u.range + wb.radius + 0.15)) {
           if (u.atkCd <= 0) { this.performUnitAttack(u, wb); u.atkCd = u.atkRate; u.lunge = 1; }
@@ -1151,14 +1291,27 @@
       if (u.type === "archer") {
         A.bow();
         this.fireProjectile("arrow", u.team, u.x, u.y - 0.2, tgt.x, tgt.y, dmg, 0, isBuilding ? null : tgt);
-      } else if (u.type === "mage") {
+      } else if (u.type === "mage" || u.type === "necromancer" || u.type === "wyrm" || u.attackKind === "fire") {
         A.magic();
         const boom = dmg * (u.team === "player" && this.hasPerk("big_boom") ? 1.45 : 1);
         this.fireProjectile("fire", u.team, u.x, u.y - 0.25, tgt.x, tgt.y, Math.round(boom), u.splash || 1.0, null);
+      } else if (u.attackKind === "frost") {
+        A.magic();
+        if (!isBuilding) tgt.slowTimer = 3.0;
+        this.fireProjectile("arrow", u.team, u.x, u.y - 0.25, tgt.x, tgt.y, dmg, u.splash || 1.1, isBuilding ? null : tgt);
       } else {
         A.sword();
         if (isBuilding) this.damageBuilding(tgt, dmg);
-        else this.damageUnit(tgt, dmg, isCrit);
+        else {
+          this.damageUnit(tgt, dmg, isCrit);
+          if (u.splash > 0) {
+            this.units.forEach((o) => {
+              if (o !== tgt && o.team !== u.team && o.hp > 0 && Math.hypot(o.x - tgt.x, o.y - tgt.y) <= u.splash) {
+                this.damageUnit(o, Math.round(dmg * 0.5), false);
+              }
+            });
+          }
+        }
       }
     }
 

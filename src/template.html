@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <meta name="description" content="CROWNVALE — Sunlit real-time strategy, base defense, fortress raids, rarity-tier Guardian pedestals, Trophy Road, weapon evolutions, and live events." />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="CROWNVALE — Sunlit full-screen real-time strategy, base defense, fortress raids, 6 unlockable super-heroes, elite bosses, Guardian pedestals & Trophy Road." />
   <title>CROWNVALE — Build, Defend, Steal &amp; Raid</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%232499c4' stroke='%23ffe066' stroke-width='4'/%3E%3Cpath d='M16 42L20 22L32 32L44 22L48 42Z' fill='%23ffd647' stroke='%237a4e00' stroke-width='3'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -15,9 +15,20 @@
   <div id="gameRoot">
     <canvas id="gameCanvas"></canvas>
 
-    <!-- Floating Toast & Live Rotating Event Pill -->
+    <!-- Floating Toast, Live Rotating Event Pill & Boss HP Bar -->
     <div id="toast" class="toast"></div>
     <div id="eventPill" class="event-pill hidden">💰 2× GOLD RUSH • 90s</div>
+    <div id="bossBar" class="boss-bar hidden">
+      <div class="boss-bar-head"><span id="bossName">EMPEROR TITAN</span><span id="bossHpTxt">1850/1850</span></div>
+      <div class="boss-bar-track"><div id="bossHpFill" class="boss-bar-fill" style="width:100%"></div></div>
+    </div>
+
+    <!-- Subtle Camera Zoom / Recenter Controls (Clash-style full-screen phone pan/zoom!) -->
+    <div id="camControls" class="cam-controls hidden">
+      <button id="btnZoomIn" class="cam-btn" type="button" aria-label="Zoom in">+</button>
+      <button id="btnZoomOut" class="cam-btn" type="button" aria-label="Zoom out">−</button>
+      <button id="btnRecenter" class="cam-btn" type="button" aria-label="Recenter">⌖</button>
+    </div>
 
     <!-- Title Overlay over live animated sunlit island -->
     <div id="titleOverlay" class="title-overlay">
@@ -60,7 +71,8 @@
       <div class="hud-group">
         <button id="btnOpenRaid" class="hud-btn red-btn" type="button">⚔ RAID</button>
         <button id="btnOpenDrop" class="hud-btn purple-btn" type="button">🎁 DROP<span id="dropBadge" class="mini-badge hidden">1</span></button>
-        <button id="btnOpenArmy" class="hud-btn blue-btn" type="button">🛡 GEAR<span id="armyDot" class="dot hidden"></span></button>
+        <button id="btnOpenArmy" class="hud-btn blue-btn" type="button">🛡 HERO<span id="armyDot" class="dot hidden"></span></button>
+        <button id="btnQuests" class="hud-icon" type="button" title="Quests" style="position:relative;">🎯<span id="questDot" class="dot hidden"></span></button>
         <button id="btnSpeed" class="hud-icon speed-btn" type="button" title="Toggle 1x/2x Speed">1×</button>
         <button id="btnMute" class="hud-icon" type="button" aria-label="Sound">🔊</button>
         <button id="btnReset" class="hud-icon" type="button" aria-label="Reset">↻</button>
@@ -101,7 +113,7 @@
           <strong id="enemiesLeft">0</strong>
         </div>
         <button id="btnDash" class="btn-skill" type="button">
-          <span>⚡</span><strong id="dashLabel">SPIN</strong>
+          <span id="dashIco">⚡</span><strong id="dashLabel">SPIN</strong>
         </button>
         <button id="btnMeteor" class="btn-skill meteor-btn" type="button">
           <span>🔥</span><strong id="meteorLabel">METEOR</strong>
@@ -120,7 +132,7 @@
       </div>
     </footer>
 
-    <!-- Modal: Raid Scout Map (Shows Stealable Guardians!) -->
+    <!-- Modal: Raid Scout Map -->
     <div id="raidModal" class="modal-bg">
       <div class="modal-box">
         <div class="modal-head">
@@ -131,19 +143,31 @@
       </div>
     </div>
 
-    <!-- Modal: Hero, Weapons & Skins (3 Clean Tabs!) -->
+    <!-- Modal: 6 Heroes, Squad, Weapons & Skins (4 Clean Tabs!) -->
     <div id="armyModal" class="modal-bg">
       <div class="modal-box">
         <div class="modal-head">
-          <h2>🛡 HERO, WEAPONS &amp; SKINS</h2>
+          <h2>🛡 HEROES &amp; GEAR</h2>
           <button id="btnCloseArmy" class="btn-ghost-sm" type="button">✕</button>
         </div>
         <div class="tabs-row" id="gearTabs">
-          <button class="tab-btn active" type="button" data-gt="squad">SQUAD</button>
+          <button class="tab-btn active" type="button" data-gt="heroes">HEROES</button>
+          <button class="tab-btn" type="button" data-gt="squad">SQUAD</button>
           <button class="tab-btn" type="button" data-gt="weapons">WEAPONS</button>
           <button class="tab-btn" type="button" data-gt="skins">SKINS</button>
         </div>
         <div id="armyList" class="card-grid"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Quests -->
+    <div id="questModal" class="modal-bg">
+      <div class="modal-box">
+        <div class="modal-head">
+          <h2>🎯 QUESTS &amp; REWARDS</h2>
+          <button id="btnCloseQuests" class="btn-ghost-sm" type="button">✕</button>
+        </div>
+        <div id="questList" class="card-grid"></div>
       </div>
     </div>
 

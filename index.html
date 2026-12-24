@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <meta name="description" content="CROWNVALE — Sunlit real-time strategy, base defense, fortress raids, rarity-tier Guardian pedestals, Trophy Road, weapon evolutions, and live events." />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="CROWNVALE — Sunlit full-screen real-time strategy, base defense, fortress raids, 6 unlockable super-heroes, elite bosses, Guardian pedestals & Trophy Road." />
   <title>CROWNVALE — Build, Defend, Steal &amp; Raid</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%232499c4' stroke='%23ffe066' stroke-width='4'/%3E%3Cpath d='M16 42L20 22L32 32L44 22L48 42Z' fill='%23ffd647' stroke='%237a4e00' stroke-width='3'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -286,28 +286,60 @@ button:disabled { opacity: 0.48; cursor: default; }
 .rew-chip { padding: 6px 12px; border-radius: 999px; background: #fffdf5; border: 2px solid #f2be38; font-weight: 800; font-size: 13px; }
 .res-btns { display: flex; justify-content: center; gap: 10px; }
 
+/* ====== LIVE BOSS HP BAR & CAMERA CONTROLS ====== */
+.boss-bar {
+  position: absolute; top: 82px; left: 50%; transform: translateX(-50%); z-index: 33;
+  width: min(320px, 78vw); padding: 5px 10px; border-radius: 12px; pointer-events: none;
+  background: rgba(34,12,26,0.92); border: 2px solid #f43f5e;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+}
+.boss-bar-head { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; color: #ffd4dc; letter-spacing: 0.08em; margin-bottom: 3px; }
+.boss-bar-track { height: 7px; border-radius: 99px; background: rgba(255,255,255,0.16); overflow: hidden; }
+.boss-bar-fill { height: 100%; background: linear-gradient(90deg, #ff3355, #ff9933); transition: width 0.15s ease; }
+
+.cam-controls {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%); z-index: 32;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.cam-btn {
+  width: 34px; height: 34px; border-radius: 11px; border: 2.5px solid #e6d19e;
+  background: rgba(255,250,237,0.9); color: #24303e; font-size: 17px; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 3px 0 rgba(89,59,31,0.26);
+}
+
 /* ====== MOBILE (390×844) ====== */
 @media (max-width: 680px) {
-  .hud-top { top: 6px; left: 6px; right: 6px; gap: 4px; flex-wrap: wrap; justify-content: space-between; }
-  .hud-group { gap: 3.5px; max-width: 100%; }
-  .pill { padding: 3.5px 6.5px; gap: 2.5px; font-size: 10.5px; border-width: 2px; }
+  .hud-top { top: max(6px, env(safe-area-inset-top)); left: 6px; right: 6px; gap: 4px; flex-wrap: wrap; justify-content: space-between; }
+  .hud-group { gap: 3px; max-width: 100%; }
+  .pill { padding: 3.5px 6px; gap: 2.5px; font-size: 10px; border-width: 2px; }
   .pill strong { font-size: 11px; }
-  .pill em { font-size: 8.5px; }
-  .hud-btn { padding: 4.5px 7.5px; font-size: 10px; border-radius: 9px; border-width: 2px; }
-  .hud-icon { width: 27px; height: 27px; font-size: 11.5px; border-radius: 8px; border-width: 2px; }
-  .event-pill { top: 70px; font-size: 9.5px; padding: 2px 10px; }
+  .pill em { font-size: 8px; }
+  .hud-btn { padding: 4px 7px; font-size: 9.5px; border-radius: 9px; border-width: 2px; }
+  .hud-icon { width: 26px; height: 26px; font-size: 11px; border-radius: 8px; border-width: 2px; }
+  .event-pill { top: 68px; font-size: 9.5px; padding: 2px 10px; }
+  .boss-bar { top: 92px; }
   .toast { top: 96px; font-size: 11px; padding: 6px 13px; }
+  .cam-controls { right: 7px; }
+  .cam-btn { width: 31px; height: 31px; font-size: 15px; }
+  .hud-bottom { bottom: max(8px, env(safe-area-inset-bottom)); }
   .dock { padding: 4.5px 5px; gap: 3.5px; border-radius: 15px; max-width: 98vw; }
   .build-cards { gap: 3px; }
   .b-card { min-width: 41px; padding: 4px 3px; border-radius: 9px; border-width: 2px; }
   .b-card .b-ico { font-size: 15px; }
   .b-card strong { font-size: 7.5px; }
   .b-card small { font-size: 7.5px; }
+  #raidDock { gap: 2.5px; padding: 4px; max-width: 98vw; }
+  #raidDock .build-cards { gap: 2.5px; }
+  #raidDock .b-card { min-width: 36px; padding: 3.5px 2px; }
+  #raidDock .b-card strong { font-size: 6.8px; }
+  #raidDock .big-exit { padding: 8px 7px; font-size: 10px; border-radius: 9px; }
   .btn-wave { padding: 6px 8px; border-radius: 10px; border-width: 2px; }
   .btn-wave small { font-size: 7.5px; }
   .btn-wave strong { font-size: 11px; }
   .btn-skill { padding: 7px 9px; font-size: 10.5px; }
-  .sel-bar { bottom: 68px; padding: 7px 10px; gap: 8px; }
+  .tabs-row { flex-wrap: wrap; }
+  .sel-bar { bottom: 70px; padding: 7px 10px; gap: 8px; }
   .perk-grid { grid-template-columns: 1fr; }
   .card-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .item-card { padding: 10px 7px; }
@@ -318,9 +350,20 @@ button:disabled { opacity: 0.48; cursor: default; }
   <div id="gameRoot">
     <canvas id="gameCanvas"></canvas>
 
-    <!-- Floating Toast & Live Rotating Event Pill -->
+    <!-- Floating Toast, Live Rotating Event Pill & Boss HP Bar -->
     <div id="toast" class="toast"></div>
     <div id="eventPill" class="event-pill hidden">💰 2× GOLD RUSH • 90s</div>
+    <div id="bossBar" class="boss-bar hidden">
+      <div class="boss-bar-head"><span id="bossName">EMPEROR TITAN</span><span id="bossHpTxt">1850/1850</span></div>
+      <div class="boss-bar-track"><div id="bossHpFill" class="boss-bar-fill" style="width:100%"></div></div>
+    </div>
+
+    <!-- Subtle Camera Zoom / Recenter Controls (Clash-style full-screen phone pan/zoom!) -->
+    <div id="camControls" class="cam-controls hidden">
+      <button id="btnZoomIn" class="cam-btn" type="button" aria-label="Zoom in">+</button>
+      <button id="btnZoomOut" class="cam-btn" type="button" aria-label="Zoom out">−</button>
+      <button id="btnRecenter" class="cam-btn" type="button" aria-label="Recenter">⌖</button>
+    </div>
 
     <!-- Title Overlay over live animated sunlit island -->
     <div id="titleOverlay" class="title-overlay">
@@ -363,7 +406,8 @@ button:disabled { opacity: 0.48; cursor: default; }
       <div class="hud-group">
         <button id="btnOpenRaid" class="hud-btn red-btn" type="button">⚔ RAID</button>
         <button id="btnOpenDrop" class="hud-btn purple-btn" type="button">🎁 DROP<span id="dropBadge" class="mini-badge hidden">1</span></button>
-        <button id="btnOpenArmy" class="hud-btn blue-btn" type="button">🛡 GEAR<span id="armyDot" class="dot hidden"></span></button>
+        <button id="btnOpenArmy" class="hud-btn blue-btn" type="button">🛡 HERO<span id="armyDot" class="dot hidden"></span></button>
+        <button id="btnQuests" class="hud-icon" type="button" title="Quests" style="position:relative;">🎯<span id="questDot" class="dot hidden"></span></button>
         <button id="btnSpeed" class="hud-icon speed-btn" type="button" title="Toggle 1x/2x Speed">1×</button>
         <button id="btnMute" class="hud-icon" type="button" aria-label="Sound">🔊</button>
         <button id="btnReset" class="hud-icon" type="button" aria-label="Reset">↻</button>
@@ -404,7 +448,7 @@ button:disabled { opacity: 0.48; cursor: default; }
           <strong id="enemiesLeft">0</strong>
         </div>
         <button id="btnDash" class="btn-skill" type="button">
-          <span>⚡</span><strong id="dashLabel">SPIN</strong>
+          <span id="dashIco">⚡</span><strong id="dashLabel">SPIN</strong>
         </button>
         <button id="btnMeteor" class="btn-skill meteor-btn" type="button">
           <span>🔥</span><strong id="meteorLabel">METEOR</strong>
@@ -423,7 +467,7 @@ button:disabled { opacity: 0.48; cursor: default; }
       </div>
     </footer>
 
-    <!-- Modal: Raid Scout Map (Shows Stealable Guardians!) -->
+    <!-- Modal: Raid Scout Map -->
     <div id="raidModal" class="modal-bg">
       <div class="modal-box">
         <div class="modal-head">
@@ -434,19 +478,31 @@ button:disabled { opacity: 0.48; cursor: default; }
       </div>
     </div>
 
-    <!-- Modal: Hero, Weapons & Skins (3 Clean Tabs!) -->
+    <!-- Modal: 6 Heroes, Squad, Weapons & Skins (4 Clean Tabs!) -->
     <div id="armyModal" class="modal-bg">
       <div class="modal-box">
         <div class="modal-head">
-          <h2>🛡 HERO, WEAPONS &amp; SKINS</h2>
+          <h2>🛡 HEROES &amp; GEAR</h2>
           <button id="btnCloseArmy" class="btn-ghost-sm" type="button">✕</button>
         </div>
         <div class="tabs-row" id="gearTabs">
-          <button class="tab-btn active" type="button" data-gt="squad">SQUAD</button>
+          <button class="tab-btn active" type="button" data-gt="heroes">HEROES</button>
+          <button class="tab-btn" type="button" data-gt="squad">SQUAD</button>
           <button class="tab-btn" type="button" data-gt="weapons">WEAPONS</button>
           <button class="tab-btn" type="button" data-gt="skins">SKINS</button>
         </div>
         <div id="armyList" class="card-grid"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Quests -->
+    <div id="questModal" class="modal-bg">
+      <div class="modal-box">
+        <div class="modal-head">
+          <h2>🎯 QUESTS &amp; REWARDS</h2>
+          <button id="btnCloseQuests" class="btn-ghost-sm" type="button">✕</button>
+        </div>
+        <div id="questList" class="card-grid"></div>
       </div>
     </div>
 
@@ -847,23 +903,82 @@ button:disabled { opacity: 0.48; cursor: default; }
     }
   };
 
+  // 6 Unlockable Playable Super-Heroes (each with unique attack, active skill, & unlock requirement!)
+  const HEROES = [
+    {
+      id: "commander", name: "Commander", ico: "👑", unlockType: "free", cost: 0,
+      hp: 240, dmg: 28, range: 1.1, rate: 0.60, speed: 3.15,
+      color: "#2d7ff9", accent: "#ffd24a", radius: 0.39,
+      skillName: "WHIRLWIND", skillIco: "⚡", skillDesc: "Spin slash AoE around hero.",
+      attackKind: "melee", tag: "STARTER"
+    },
+    {
+      id: "valkyrie", name: "Flame Valkyrie", ico: "🔥", unlockType: "gold", cost: 650,
+      hp: 320, dmg: 44, range: 1.25, rate: 0.48, speed: 3.65,
+      color: "#f97316", accent: "#fde047", radius: 0.39,
+      skillName: "INFERNO SPIN", skillIco: "💥", skillDesc: "Massive blazing cleave + burn!",
+      attackKind: "melee_fire", tag: "RARE HERO"
+    },
+    {
+      id: "frostmage", name: "Frost Archmage", ico: "❄️", unlockType: "gold", cost: 1400, costGems: 45,
+      hp: 230, dmg: 48, range: 3.9, rate: 0.68, speed: 3.0,
+      color: "#06b6d4", accent: "#cffafe", radius: 0.38,
+      skillName: "BLIZZARD", skillIco: "❄️", skillDesc: "Freezes & slows ALL nearby foes!",
+      attackKind: "frost", splash: 1.25, tag: "EPIC HERO"
+    },
+    {
+      id: "titan", name: "Storm Titan", ico: "⚡", unlockType: "gold", cost: 2800, costGems: 80,
+      hp: 680, dmg: 64, range: 1.35, rate: 0.85, speed: 2.55,
+      color: "#475569", accent: "#38bdf8", radius: 0.50, siege: 1.8,
+      skillName: "QUAKE SLAM", skillIco: "🌩", skillDesc: "Giant shockwave stuns & crushes!",
+      attackKind: "melee", splash: 1.1, tag: "CRYSTAL HERO"
+    },
+    {
+      id: "phoenix", name: "Phoenix Queen", ico: "☀️", unlockType: "trophy", cost: 160, costGems: 110,
+      hp: 390, dmg: 76, range: 4.3, rate: 0.58, speed: 3.55, flying: true,
+      color: "#e11d48", accent: "#fde047", radius: 0.41,
+      skillName: "SOLAR NOVA", skillIco: "☀️", skillDesc: "Burns enemies & heals Keep +80!",
+      attackKind: "fire", splash: 1.4, tag: "MYTHIC HERO"
+    },
+    {
+      id: "dragonlord", name: "Dragonlord", ico: "🐉", unlockType: "gold", cost: 5500, costGems: 170,
+      hp: 860, dmg: 115, range: 4.5, rate: 0.52, speed: 3.7, flying: true,
+      color: "#4c1d95", accent: "#facc15", radius: 0.49, siege: 2.0,
+      skillName: "DRAGON RAIN", skillIco: "☄️", skillDesc: "Drops 5 meteors across the map!",
+      attackKind: "fire", splash: 1.8, tag: "PRISMATIC"
+    }
+  ];
+
   // Player trainable / raidable unit stats
   const UNITS = {
-    hero:   { id: "hero",   name: "Commander", ico: "👑", cost: 0,  hp: 210, dmg: 26, range: 1.05, rate: 0.62, speed: 3.1, color: "#2d7ff9", accent: "#ffd24a", radius: 0.38 },
-    knight: { id: "knight", name: "Knight",    ico: "⚔", cost: 35, hp: 105, dmg: 16, range: 0.85, rate: 0.85, speed: 2.05, color: "#2f6fd6", accent: "#e8eef7", radius: 0.30 },
-    archer: { id: "archer", name: "Archer",    ico: "🏹", cost: 40, hp: 58,  dmg: 18, range: 3.35, rate: 0.92, speed: 2.15, color: "#2e9c63", accent: "#f2c14e", radius: 0.27 },
-    giant:  { id: "giant",  name: "Golem",     ico: "🛡", cost: 75, hp: 280, dmg: 26, range: 0.95, rate: 1.25, speed: 1.45, color: "#69778f", accent: "#ffd166", radius: 0.44, siege: 1.8 },
-    mage:   { id: "mage",   name: "Pyromage",  ico: "🔥", cost: 65, hp: 64,  dmg: 32, range: 3.05, rate: 1.32, speed: 1.85, color: "#7b43c9", accent: "#ff9b42", radius: 0.29, splash: 1.0 }
+    hero:   { id: "hero",   name: "Commander", ico: "👑", cost: 0,  hp: 240, dmg: 28, range: 1.1, rate: 0.60, speed: 3.15, color: "#2d7ff9", accent: "#ffd24a", radius: 0.39 },
+    knight: { id: "knight", name: "Knight",    ico: "⚔", cost: 35, hp: 110, dmg: 17, range: 0.85, rate: 0.85, speed: 2.1, color: "#2f6fd6", accent: "#e8eef7", radius: 0.30 },
+    archer: { id: "archer", name: "Archer",    ico: "🏹", cost: 40, hp: 62,  dmg: 20, range: 3.45, rate: 0.90, speed: 2.2, color: "#2e9c63", accent: "#f2c14e", radius: 0.27 },
+    giant:  { id: "giant",  name: "Golem",     ico: "🛡", cost: 75, hp: 310, dmg: 29, range: 0.95, rate: 1.22, speed: 1.5, color: "#69778f", accent: "#ffd166", radius: 0.44, siege: 1.8 },
+    mage:   { id: "mage",   name: "Pyromage",  ico: "🔥", cost: 65, hp: 70,  dmg: 35, range: 3.15, rate: 1.28, speed: 1.9, color: "#7b43c9", accent: "#ff9b42", radius: 0.29, splash: 1.1 }
   };
 
-  // Enemy wave archetypes
+  // Much stronger, diverse enemy wave archetypes (summoner, tank, flying wall-skipper, titan boss!)
   const ENEMIES = {
-    goblin: { id: "goblin", name: "Raider",   hp: 46,  dmg: 9,  range: 0.72, rate: 0.72, speed: 2.25, gold: 10, color: "#d64545", accent: "#ffd166", radius: 0.25 },
-    brute:  { id: "brute",  name: "Bruiser",  hp: 135, dmg: 19, range: 0.85, rate: 1.15, speed: 1.42, gold: 22, color: "#8f2d3b", accent: "#d9822b", radius: 0.37 },
-    archer: { id: "archer", name: "Crossbow", hp: 55,  dmg: 14, range: 3.0,  rate: 1.08, speed: 1.82, gold: 16, color: "#b33a5c", accent: "#ffe08a", radius: 0.27 },
-    bomber: { id: "bomber", name: "Sapper",   hp: 68,  dmg: 36, range: 0.85, rate: 1.5,  speed: 1.9,  gold: 20, color: "#4d3448", accent: "#ff7847", radius: 0.29, siege: 2.2 },
-    boss:   { id: "boss",   name: "Warlord",  hp: 580, dmg: 38, range: 1.05, rate: 1.1,  speed: 1.25, gold: 160, color: "#4d1422", accent: "#ffca3a", radius: 0.50, siege: 1.6 }
+    goblin:      { id: "goblin",      name: "Raider",      hp: 52,   dmg: 10, range: 0.72, rate: 0.70, speed: 2.35, gold: 12,  color: "#d64545", accent: "#ffd166", radius: 0.25 },
+    brute:       { id: "brute",       name: "Bruiser",     hp: 165,  dmg: 22, range: 0.85, rate: 1.12, speed: 1.48, gold: 28,  color: "#8f2d3b", accent: "#d9822b", radius: 0.37 },
+    archer:      { id: "archer",      name: "Crossbow",    hp: 68,   dmg: 17, range: 3.15, rate: 1.02, speed: 1.88, gold: 20,  color: "#b33a5c", accent: "#ffe08a", radius: 0.27 },
+    bomber:      { id: "bomber",      name: "Sapper",      hp: 82,   dmg: 42, range: 0.85, rate: 1.4,  speed: 2.05, gold: 24,  color: "#4d3448", accent: "#ff7847", radius: 0.29, siege: 2.4 },
+    necromancer: { id: "necromancer", name: "Necromancer", hp: 195,  dmg: 26, range: 3.2,  rate: 1.35, speed: 1.5,  gold: 52,  color: "#3b175c", accent: "#c084fc", radius: 0.34, summoner: true },
+    juggernaut:  { id: "juggernaut",  name: "Juggernaut",  hp: 460,  dmg: 42, range: 0.98, rate: 1.25, speed: 1.22, gold: 80,  color: "#27272a", accent: "#f43f5e", radius: 0.45, siege: 1.9, splash: 1.0 },
+    wyrm:        { id: "wyrm",        name: "Sky Wyrm",    hp: 210,  dmg: 32, range: 2.8,  rate: 1.05, speed: 2.15, gold: 65,  color: "#0f766e", accent: "#fb923c", radius: 0.36, flying: true },
+    boss:        { id: "boss",        name: "Warlord",     hp: 760,  dmg: 44, range: 1.08, rate: 1.05, speed: 1.28, gold: 210, color: "#4d1422", accent: "#ffca3a", radius: 0.52, siege: 1.7, isBoss: true },
+    titan_boss:  { id: "titan_boss",  name: "Emperor Titan", hp: 1850, dmg: 68, range: 1.25, rate: 1.15, speed: 1.12, gold: 520, color: "#1e0b2e", accent: "#f43f5e", radius: 0.62, siege: 2.0, summoner: true, splash: 1.4, isBoss: true }
   };
+
+  const QUESTS = [
+    { id: "q_wave",   title: "Clear 2 Waves",      stat: "wavesCleared", target: 2, gold: 280, gems: 15 },
+    { id: "q_raid",   title: "Win 1 Fortress Raid", stat: "raidsWon",    target: 1, gold: 320, gems: 18 },
+    { id: "q_kill",   title: "Defeat 25 Enemies",   stat: "kills",       target: 25, gold: 250, gems: 12 },
+    { id: "q_drop",   title: "Open 2 Drops",        stat: "dropsOpened", target: 2, gold: 300, gems: 15 },
+    { id: "q_boss",   title: "Slay 1 Boss",         stat: "bossKills",   target: 1, gold: 500, gems: 25 },
+    { id: "q_hero",   title: "Unlock a New Hero",   stat: "heroesUnlocked", target: 1, gold: 600, gems: 30 }
+  ];
 
   // Between-wave Roguelike Perks
   const PERKS = [
@@ -1080,10 +1195,10 @@ button:disabled { opacity: 0.48; cursor: default; }
     { x: 6, y: 2 }, { x: 8, y: 2 }, { x: 6, y: 6 }, { x: 8, y: 6 }
   ];
 
-  // Dynamic enemy wave generator
+  // Escalating wave generator with Necromancers, Flying Wyrms, Juggernauts, Elites & Emperor Titan Boss!
   function makeWave(waveNum) {
     const spawns = [];
-    const totalCount = 5 + waveNum * 3;
+    const totalCount = 6 + waveNum * 4;
     const lanes = [
       { x: 0.4, y: 4.5 }, { x: 15.6, y: 4.5 }, { x: 7.5, y: 0.4 }, { x: 7.5, y: 9.6 }
     ];
@@ -1091,23 +1206,39 @@ button:disabled { opacity: 0.48; cursor: default; }
     for (let i = 0; i < totalCount; i++) {
       let type = "goblin";
       const r = Math.random();
-      if (waveNum >= 3 && r < 0.24) type = "archer";
-      if (waveNum >= 2 && r >= 0.24 && r < 0.42) type = "brute";
-      if (waveNum >= 4 && r >= 0.42 && r < 0.56) type = "bomber";
+      if (waveNum >= 2 && r < 0.22) type = "brute";
+      if (waveNum >= 2 && r >= 0.22 && r < 0.34) type = "archer";
+      if (waveNum >= 3 && r >= 0.34 && r < 0.46) type = "necromancer";
+      if (waveNum >= 3 && r >= 0.46 && r < 0.58) type = "wyrm";
+      if (waveNum >= 4 && r >= 0.58 && r < 0.70) type = "bomber";
+      if (waveNum >= 4 && r >= 0.70 && r < 0.80) type = "juggernaut";
       const lane = activeLanes[i % activeLanes.length];
-      spawns.push({ type, x: lane.x, y: lane.y, delay: i * Math.max(0.32, 0.85 - waveNum * 0.05) });
+      const elite = waveNum >= 5 && Math.random() < Math.min(0.42, (waveNum - 4) * 0.08);
+      spawns.push({ type, elite, x: lane.x, y: lane.y, delay: i * Math.max(0.24, 0.76 - waveNum * 0.045) });
     }
-    if (waveNum % 3 === 0) {
-      spawns.push({ type: "boss", x: activeLanes[0].x, y: activeLanes[0].y, delay: 1.8 });
+    if (waveNum % 5 === 0) {
+      spawns.push({ type: "titan_boss", elite: waveNum >= 10, x: activeLanes[0].x, y: activeLanes[0].y, delay: 1.6 });
+    } else if (waveNum % 3 === 0) {
+      spawns.push({ type: "boss", elite: waveNum >= 6, x: activeLanes[0].x, y: activeLanes[0].y, delay: 1.6 });
+    } else if (waveNum === 2) {
+      spawns.push({ type: "juggernaut", elite: false, x: lanes[1].x, y: lanes[1].y, delay: 2.0 });
     }
     return { spawns, activeLanes };
   }
+
+  // Upgrade high-tier Raid fortress guards with new threats!
+  const r3 = RAID_BASES.find((b) => b.id === "r3");
+  if (r3) r3.guards.push({ type: "necromancer", x: 7, y: 3 });
+  const r4 = RAID_BASES.find((b) => b.id === "r4");
+  if (r4) r4.guards.push({ type: "wyrm", x: 6, y: 3 }, { type: "juggernaut", x: 8, y: 5 });
+  const r5 = RAID_BASES.find((b) => b.id === "r5");
+  if (r5) r5.guards = [{ type: "titan_boss", x: 8, y: 4 }, { type: "necromancer", x: 6, y: 4 }, { type: "wyrm", x: 9, y: 3 }, { type: "juggernaut", x: 7, y: 2 }];
 
   // Assign a stealable Guardian relic to each Raid Fortress!
   const RAID_LOOT_GUARDIANS = { r1: "fox_spark", r2: "wolf_storm", r3: "stag_frost", r4: "phoenix_sun", r5: "dragon_prism" };
   RAID_BASES.forEach((b) => { b.stealGuardian = RAID_LOOT_GUARDIANS[b.id] || "fox_spark"; });
 
-  root.CV_MAPS = { COLS, ROWS, HOME_GRID, BUILDINGS, UNITS, ENEMIES, PERKS, RAID_BASES, RARITIES, GUARDIANS, WEAPONS, SKINS, TROPHY_ROAD, EVENTS, PEDESTAL_SPOTS, makeWave };
+  root.CV_MAPS = { COLS, ROWS, HOME_GRID, BUILDINGS, HEROES, UNITS, ENEMIES, QUESTS, PERKS, RAID_BASES, RARITIES, GUARDIANS, WEAPONS, SKINS, TROPHY_ROAD, EVENTS, PEDESTAL_SPOTS, makeWave };
 })(window);
 
 ;
@@ -1135,6 +1266,9 @@ button:disabled { opacity: 0.48; cursor: default; }
       wave: 1,
       bestWave: 1,
       heroLv: 1,
+      activeHeroId: "commander",
+      unlockedHeroes: ["commander"],
+      heroLvs: { commander: 1 },
       weaponTier: 0,
       skinId: "royal",
       ownedSkins: ["royal"],
@@ -1142,6 +1276,8 @@ button:disabled { opacity: 0.48; cursor: default; }
       vault: [], // extra collected guardian IDs
       freeDropAt: Date.now() - 1000, // 1st Mystery Drop READY right away!
       dropStock: 0,
+      stats: { wavesCleared: 0, raidsWon: 0, kills: 0, dropsOpened: 0, bossKills: 0, heroesUnlocked: 0 },
+      claimedQuests: {},
       unitLvs: { knight: 1, archer: 1, giant: 1, mage: 1 },
       perks: [],
       raidStars: {}, // baseId -> 1..3
@@ -1164,6 +1300,10 @@ button:disabled { opacity: 0.48; cursor: default; }
       return {
         ...b, ...s,
         unitLvs: { ...b.unitLvs, ...(s.unitLvs || {}) },
+        heroLvs: { ...b.heroLvs, ...(s.heroLvs || {}), commander: (s.heroLvs && s.heroLvs.commander) || s.heroLv || 1 },
+        unlockedHeroes: Array.isArray(s.unlockedHeroes) && s.unlockedHeroes.length ? s.unlockedHeroes : ["commander"],
+        stats: { ...b.stats, ...(s.stats || {}) },
+        claimedQuests: s.claimedQuests || {},
         perks: Array.isArray(s.perks) ? s.perks : [],
         claimedTR: s.claimedTR || {},
         ownedSkins: Array.isArray(s.ownedSkins) ? s.ownedSkins : ["royal"],
@@ -1227,6 +1367,8 @@ button:disabled { opacity: 0.48; cursor: default; }
     currentEvent() { return M.EVENTS[this.eventIdx % M.EVENTS.length]; }
     currentWeapon() { return M.WEAPONS[Math.min(this.save.weaponTier || 0, M.WEAPONS.length - 1)]; }
     currentSkin() { return M.SKINS.find((s) => s.id === this.save.skinId) || M.SKINS[0]; }
+    currentHeroDef() { return M.HEROES.find((h) => h.id === this.save.activeHeroId) || M.HEROES[0]; }
+    heroLevel(id = this.save.activeHeroId) { return (this.save.heroLvs && this.save.heroLvs[id]) || 1; }
     guardianDef(id) { return M.GUARDIANS.find((g) => g.id === id) || null; }
 
     hasPerk(id) { return this.save.perks.includes(id); }
@@ -1320,20 +1462,24 @@ button:disabled { opacity: 0.48; cursor: default; }
     }
 
     makeUnit(type, team, x, y, extra = {}) {
-      const isEnemyDef = !!M.ENEMIES[type];
-      const def = isEnemyDef && team === "enemy" ? M.ENEMIES[type] : (M.UNITS[type] || M.ENEMIES[type]);
-      const lv = team === "player" ? (type === "hero" ? this.save.heroLv : (this.save.unitLvs[type] || 1)) : 1;
-      const lvScale = 1 + (lv - 1) * 0.22;
-      const waveScale = team === "enemy" && this.mode === "home" ? (1 + (this.save.wave - 1) * 0.14) : 1;
       const isHero = type === "hero" && team === "player";
+      const hDef = isHero ? this.currentHeroDef() : null;
+      const isEnemyDef = !!M.ENEMIES[type];
+      const def = isHero ? hDef : (isEnemyDef && team === "enemy" ? M.ENEMIES[type] : (M.UNITS[type] || M.ENEMIES[type]));
+      const lv = isHero ? this.heroLevel() : (team === "player" ? (this.save.unitLvs[type] || 1) : 1);
+      const lvScale = 1 + (lv - 1) * 0.24;
+      const waveScale = team === "enemy" && this.mode === "home" ? (1 + (this.save.wave - 1) * 0.16) : 1;
+      const isElite = !!extra.elite && team === "enemy";
       const wp = isHero ? this.currentWeapon() : null;
       const sk = isHero ? this.currentSkin() : null;
-      const maxHp = Math.round(def.hp * lvScale * waveScale);
-      const dmg = Math.round((def.dmg * lvScale + (wp ? wp.dmg : 0)) * waveScale * (team === "player" ? this.dmgMult() : 1));
+      const maxHp = Math.round(def.hp * lvScale * waveScale * (isElite ? 1.95 : 1));
+      const dmg = Math.round((def.dmg * lvScale + (wp ? wp.dmg : 0)) * waveScale * (isElite ? 1.45 : 1) * (team === "player" ? this.dmgMult() : 1));
       const rate = (def.rate || 0.9) / (team === "player" ? this.spdMult() : 1);
       return {
         id: uid(type),
         type,
+        heroId: isHero ? hDef.id : null,
+        attackKind: isHero ? hDef.attackKind : null,
         team,
         x, y,
         vx: 0, vy: 0,
@@ -1345,13 +1491,19 @@ button:disabled { opacity: 0.48; cursor: default; }
         atkRate: rate,
         atkCd: 0.2,
         speed: def.speed,
-        gold: def.gold || 0,
-        color: sk ? sk.body : def.color,
+        gold: Math.round((def.gold || 0) * (isElite ? 2.2 : 1)),
+        color: isHero && sk && sk.id !== "royal" ? sk.body : def.color,
         accent: wp ? wp.color : def.accent,
         capeColor: sk ? sk.cape : "#e63946",
-        radius: def.radius || 0.3,
+        radius: (def.radius || 0.3) * (isElite ? 1.15 : 1),
         siege: def.siege || 1,
         splash: def.splash || 0,
+        flying: !!def.flying,
+        summoner: !!def.summoner,
+        summonCd: 4.5,
+        isBoss: !!def.isBoss,
+        isElite,
+        slowTimer: 0,
         state: F.STATES.IDLE,
         stateTime: 0,
         facing: team === "player" ? 1 : -1,
@@ -1512,21 +1664,73 @@ button:disabled { opacity: 0.48; cursor: default; }
       return true;
     }
 
+    unlockHero(heroId, useGems = false) {
+      const def = M.HEROES.find((h) => h.id === heroId);
+      if (!def || this.save.unlockedHeroes.includes(heroId)) return false;
+      if (useGems) {
+        if (!def.costGems || this.save.gems < def.costGems) return false;
+        this.save.gems -= def.costGems;
+      } else if (def.unlockType === "trophy") {
+        if ((this.save.trophies || 0) < def.cost) return false;
+      } else {
+        if (this.save.gold < def.cost) return false;
+        this.save.gold -= def.cost;
+      }
+      this.save.unlockedHeroes.push(heroId);
+      this.save.heroLvs[heroId] = 1;
+      this.save.stats.heroesUnlocked = (this.save.stats.heroesUnlocked || 0) + 1;
+      this.selectHero(heroId);
+      A.win();
+      return true;
+    }
+
+    selectHero(heroId) {
+      if (!this.save.unlockedHeroes.includes(heroId)) return false;
+      this.save.activeHeroId = heroId;
+      this.save.heroLv = this.heroLevel(heroId);
+      if (this.mode === "home") this.spawnHeroAndGuards();
+      A.upgrade();
+      this.persist();
+      this.notifyUI();
+      return true;
+    }
+
+    getActiveBoss() {
+      return this.units.find((u) => u.team === "enemy" && u.isBoss && u.hp > 0) || null;
+    }
+
+    claimQuest(qid) {
+      const q = M.QUESTS.find((x) => x.id === qid);
+      if (!q || this.save.claimedQuests[qid]) return null;
+      if ((this.save.stats[q.stat] || 0) < q.target) return null;
+      this.save.claimedQuests[qid] = true;
+      this.save.gold += q.gold;
+      this.save.gems += q.gems;
+      this.save.dropStock = (this.save.dropStock || 0) + 1;
+      A.win();
+      this.persist();
+      this.notifyUI();
+      return q;
+    }
+
     upgradeHero() {
-      const cost = Math.round(70 * Math.pow(1.42, this.save.heroLv - 1));
-      if (this.save.heroLv >= 10 || this.save.gold < cost) return false;
+      const id = this.save.activeHeroId || "commander";
+      const curLv = this.heroLevel(id);
+      const cost = Math.round(70 * Math.pow(1.42, curLv - 1));
+      if (curLv >= 15 || this.save.gold < cost) return false;
       this.save.gold -= cost;
-      this.save.heroLv += 1;
+      this.save.heroLvs[id] = curLv + 1;
+      this.save.heroLv = curLv + 1;
       const h = this.units.find((u) => u.type === "hero" && u.team === "player");
       if (h) {
-        const def = M.UNITS.hero;
+        const def = this.currentHeroDef();
         const wp = this.currentWeapon();
-        const sc = 1 + (this.save.heroLv - 1) * 0.22;
+        const sc = 1 + (curLv) * 0.24;
         h.maxHp = Math.round(def.hp * sc); h.hp = h.maxHp;
         h.dmg = Math.round((def.dmg * sc + wp.dmg) * this.dmgMult());
         h.range = def.range + wp.range;
         this.spawnDust(h.x, h.y, 20, "#ffd84d");
-        this.addFloat(h.x, h.y - 0.6, `HERO LV.${this.save.heroLv}!`, "#ffe678", 1.3);
+        this.addFloat(h.x, h.y - 0.6, `${def.name} LV.${curLv + 1}!`, "#ffe678", 1.3);
       }
       A.upgrade();
       this.persist();
@@ -1554,9 +1758,10 @@ button:disabled { opacity: 0.48; cursor: default; }
       this.save.weaponTier = cur + 1;
       const h = this.units.find((u) => u.type === "hero" && u.team === "player");
       if (h) {
-        const sc = 1 + (this.save.heroLv - 1) * 0.22;
-        h.dmg = Math.round((M.UNITS.hero.dmg * sc + next.dmg) * this.dmgMult());
-        h.range = M.UNITS.hero.range + next.range;
+        const def = this.currentHeroDef();
+        const sc = 1 + (this.heroLevel() - 1) * 0.24;
+        h.dmg = Math.round((def.dmg * sc + next.dmg) * this.dmgMult());
+        h.range = def.range + next.range;
         h.accent = next.color;
         this.spawnDust(h.x, h.y, 22, next.color);
         this.addFloat(h.x, h.y - 0.7, `${next.ico} ${next.name}!`, next.color, 1.25);
@@ -1691,18 +1896,65 @@ button:disabled { opacity: 0.48; cursor: default; }
     triggerHeroDash() {
       const h = this.units.find((u) => u.team === "player" && u.type === "hero" && u.hp > 0);
       if (!h || this.dashCd > 0) return false;
-      this.dashCd = 4.0;
+      const hd = this.currentHeroDef();
+      this.dashCd = hd.id === "dragonlord" ? 7.0 : (hd.id === "phoenix" ? 6.0 : 4.2);
       A.dash();
-      this.shake = Math.max(this.shake, 0.55);
-      this.hitstop = 0.045;
-      this.spawnDust(h.x, h.y, 26, "#5be8ff");
-      this.addFloat(h.x, h.y - 0.7, "WHIRLWIND!", "#7cf2ff", 1.3);
-      const r = 2.6 + (this.currentWeapon().range || 0);
-      this.units.forEach((u) => {
-        if (u.team !== "enemy" || u.hp <= 0) return;
-        const d = Math.hypot(u.x - h.x, u.y - h.y);
-        if (d <= r) this.damageUnit(u, Math.round(h.dmg * 2.5), true);
-      });
+      this.shake = Math.max(this.shake, 0.65);
+      this.hitstop = 0.048;
+
+      if (hd.id === "frostmage") {
+        // Blizzard: freezes & slows ALL nearby enemies!
+        this.spawnDust(h.x, h.y, 32, "#7dd3fc");
+        this.addFloat(h.x, h.y - 0.75, "BLIZZARD!", "#7ef2ff", 1.4);
+        this.units.forEach((u) => {
+          if (u.team !== "enemy" || u.hp <= 0) return;
+          if (Math.hypot(u.x - h.x, u.y - h.y) <= 4.8) {
+            u.slowTimer = 4.5;
+            this.damageUnit(u, Math.round(h.dmg * 1.8), true);
+          }
+        });
+      } else if (hd.id === "titan") {
+        // Quake Slam: massive shockwave + slow!
+        this.spawnDust(h.x, h.y, 36, "#38bdf8");
+        this.addFloat(h.x, h.y - 0.8, "QUAKE SLAM!", "#93c5fd", 1.45);
+        this.units.forEach((u) => {
+          if (u.team !== "enemy" || u.hp <= 0) return;
+          if (Math.hypot(u.x - h.x, u.y - h.y) <= 3.8) {
+            u.slowTimer = 2.6;
+            this.damageUnit(u, Math.round(h.dmg * 2.9), true);
+          }
+        });
+      } else if (hd.id === "phoenix") {
+        // Solar Nova: heals Keep + burns all enemies!
+        const keep = this.getKeep("player");
+        if (keep) keep.hp = Math.min(keep.maxHp, keep.hp + 80);
+        this.spawnDust(h.x, h.y, 34, "#fde047");
+        this.addFloat(h.x, h.y - 0.8, "SOLAR NOVA +80HP!", "#fde047", 1.4);
+        this.units.forEach((u) => {
+          if (u.team !== "enemy" || u.hp <= 0) return;
+          if (Math.hypot(u.x - h.x, u.y - h.y) <= 5.5) this.damageUnit(u, Math.round(h.dmg * 2.4), true);
+        });
+      } else if (hd.id === "dragonlord") {
+        // Dragon Rain: drops 5 flaming meteors onto enemy clusters!
+        this.addFloat(h.x, h.y - 0.85, "DRAGON RAIN!", "#facc15", 1.5);
+        const foes = this.units.filter((u) => u.team === "enemy" && u.hp > 0);
+        for (let i = 0; i < 5; i++) {
+          const tgt = foes[i % Math.max(1, foes.length)];
+          const tx = tgt ? tgt.x : (4 + Math.random() * 8);
+          const ty = tgt ? tgt.y : (2.5 + Math.random() * 5);
+          this.fireProjectile("fire", "player", tx - 0.9, Math.max(0.2, ty - 3.2), tx, ty, Math.round(h.dmg * 2.6), 1.9, null);
+        }
+      } else {
+        // Commander Whirlwind / Flame Valkyrie Inferno Spin
+        const isFire = hd.id === "valkyrie";
+        this.spawnDust(h.x, h.y, 28, isFire ? "#fb923c" : "#5be8ff");
+        this.addFloat(h.x, h.y - 0.7, hd.skillName + "!", isFire ? "#fde047" : "#7cf2ff", 1.35);
+        const r = (isFire ? 3.2 : 2.7) + (this.currentWeapon().range || 0);
+        this.units.forEach((u) => {
+          if (u.team !== "enemy" || u.hp <= 0) return;
+          if (Math.hypot(u.x - h.x, u.y - h.y) <= r) this.damageUnit(u, Math.round(h.dmg * (isFire ? 3.1 : 2.6)), true);
+        });
+      }
       return true;
     }
 
@@ -1710,7 +1962,7 @@ button:disabled { opacity: 0.48; cursor: default; }
       if (this.meteorCd > 0) return false;
       this.meteorCd = 11.0;
       A.cannon();
-      this.fireProjectile("fire", "player", tx - 1.2, Math.max(0.2, ty - 3.6), tx, ty, Math.round(95 + this.save.heroLv * 24), 2.15, null);
+      this.fireProjectile("fire", "player", tx - 1.2, Math.max(0.2, ty - 3.6), tx, ty, Math.round(105 + this.heroLevel() * 28), 2.25, null);
       this.addFloat(tx, ty - 0.9, "METEOR!", "#ff9b42", 1.35);
       this.shake = Math.max(this.shake, 0.75);
       this.hitstop = 0.05;
@@ -1733,7 +1985,7 @@ button:disabled { opacity: 0.48; cursor: default; }
       return true;
     }
 
-    // ====== RAID MODE (TRUE CLASH-OF-CLANS DROP & DESTROY!) ======
+    // ====== RAID MODE (TRUE CLASH-OF-CLANS DROP & DESTROY + HERO DEPLOY!) ======
     startRaid(baseId) {
       const base = M.RAID_BASES.find((b) => b.id === baseId) || M.RAID_BASES[0];
       this.mode = "raid";
@@ -1748,12 +2000,13 @@ button:disabled { opacity: 0.48; cursor: default; }
       this.raidStarsEarned = 0;
       this.raidGoldLooted = 0;
       this.raidTroopBudget = {
-        knight: 5 + Math.floor(this.save.heroLv / 2),
-        archer: 4 + Math.floor(this.save.heroLv / 3),
+        hero: 1,
+        knight: 5 + Math.floor(this.heroLevel() / 2),
+        archer: 4 + Math.floor(this.heroLevel() / 3),
         giant: 2,
         mage: 2
       };
-      this.raidSelectedTroop = "knight";
+      this.raidSelectedTroop = "hero";
       this.units = base.guards.map((g) => this.makeUnit(g.type, "enemy", g.x + 0.5, g.y + 0.5));
       this.projectiles = [];
       this.coins = [];
@@ -1854,12 +2107,14 @@ button:disabled { opacity: 0.48; cursor: default; }
       this.spawnDust(u.x, u.y, isCrit ? 8 : 4, u.team === "enemy" ? "#ff8a8a" : "#8ad4ff");
       if (u.hp <= 0) {
         F.setState(u, F.STATES.DEAD);
-        this.spawnDust(u.x, u.y, u.type === "boss" ? 30 : 12, u.color);
+        this.spawnDust(u.x, u.y, u.isBoss ? 34 : 12, u.color);
         if (u.team === "enemy") {
-          const drops = u.type === "boss" ? 7 : (u.type === "brute" ? 2 : 1);
+          this.save.stats.kills = (this.save.stats.kills || 0) + 1;
+          if (u.isBoss) this.save.stats.bossKills = (this.save.stats.bossKills || 0) + 1;
+          const drops = u.isBoss ? 8 : (u.type === "juggernaut" || u.type === "brute" ? 2 : 1);
           for (let i = 0; i < drops; i++) this.dropCoin(u.x, u.y, Math.ceil((u.gold || 10) / drops));
-          this.shake = Math.max(this.shake, u.type === "boss" ? 0.85 : 0.18);
-          if (u.type === "boss") this.hitstop = 0.07;
+          this.shake = Math.max(this.shake, u.isBoss ? 0.9 : 0.18);
+          if (u.isBoss) this.hitstop = 0.07;
         }
       }
     }
@@ -1936,7 +2191,7 @@ button:disabled { opacity: 0.48; cursor: default; }
         this.waveTimer += dt;
         while (this.spawnQueue.length > 0 && this.spawnQueue[0].delay <= this.waveTimer) {
           const sp = this.spawnQueue.shift();
-          this.units.push(this.makeUnit(sp.type, "enemy", sp.x, sp.y));
+          this.units.push(this.makeUnit(sp.type, "enemy", sp.x, sp.y, { elite: !!sp.elite }));
         }
       }
 
@@ -1998,7 +2253,7 @@ button:disabled { opacity: 0.48; cursor: default; }
         }
       });
 
-      // 4. Units update (Player Hero direct control + FSM AI for all other units!)
+      // 4. Units update (Player Hero direct control + FSM AI + Necromancer summoning + Frost slow!)
       const unitCtx = {
         findTarget: (u) => this.findBestTarget(u),
         moveToward: (u, tx, ty, d) => this.moveDirect(u, tx, ty, d),
@@ -2008,6 +2263,19 @@ button:disabled { opacity: 0.48; cursor: default; }
       this.units.forEach((u) => {
         if (u.hp <= 0) return;
         u.lunge = Math.max(0, (u.lunge || 0) - dt * 4.5);
+        u.slowTimer = Math.max(0, (u.slowTimer || 0) - dt);
+        if (u.summoner && u.team === "enemy" && this.units.length < 48) {
+          u.summonCd -= dt;
+          if (u.summonCd <= 0) {
+            u.summonCd = u.isBoss ? 6.0 : 7.5;
+            const n = u.isBoss ? 2 : 1;
+            for (let k = 0; k < n; k++) {
+              this.units.push(this.makeUnit("goblin", "enemy", u.x + (Math.random() - 0.5) * 0.8, u.y + (Math.random() - 0.5) * 0.8));
+            }
+            this.spawnDust(u.x, u.y, 12, "#c084fc");
+            this.addFloat(u.x, u.y - 0.65, "SUMMON!", "#d8b4fe", 1.0);
+          }
+        }
         if (u.type === "hero" && u.team === "player" && this.mode === "home") {
           this.updateHero(u, dt);
         } else {
@@ -2108,6 +2376,7 @@ button:disabled { opacity: 0.48; cursor: default; }
           this.save.gems += 5 + (this.save.wave % 3 === 0 ? 10 : 0);
           this.save.trophies = (this.save.trophies || 0) + 15 + this.save.wave * 2;
           this.save.dropStock = (this.save.dropStock || 0) + 1;
+          this.save.stats.wavesCleared = (this.save.stats.wavesCleared || 0) + 1;
           this.save.wave += 1;
           this.save.bestWave = Math.max(this.save.bestWave, this.save.wave);
           const keep = this.getKeep("player");
@@ -2144,6 +2413,7 @@ button:disabled { opacity: 0.48; cursor: default; }
       this.save.gold += bonusG;
       this.save.gems += bonusGem;
       this.save.trophies = (this.save.trophies || 0) + trophyGain;
+      if (stars >= 1) this.save.stats.raidsWon = (this.save.stats.raidsWon || 0) + 1;
       let stolen = null;
       if (stars >= 2 || this.raidKeepDead) {
         const sg = this.raidBase.stealGuardian;
@@ -2227,12 +2497,14 @@ button:disabled { opacity: 0.48; cursor: default; }
       const dx = tx - u.x, dy = ty - u.y;
       const d = Math.hypot(dx, dy);
       if (d < 0.05) return;
+      const slow = (u.slowTimer || 0) > 0 ? 0.5 : 1.0;
       u.facing = dx >= 0 ? 1 : -1;
-      u.x += (dx / d) * u.speed * dt;
-      u.y += (dy / d) * u.speed * dt;
+      u.x += (dx / d) * u.speed * slow * dt;
+      u.y += (dy / d) * u.speed * slow * dt;
     }
 
     chaseWithAStar(u, tgt, dt) {
+      if (u.flying) { this.moveDirect(u, tgt.x, tgt.y, dt); return; }
       u.pathCd = (u.pathCd || 0) - dt;
       if (u.pathCd <= 0 || !u.path.length) {
         u.pathCd = 0.65;
@@ -2242,7 +2514,6 @@ button:disabled { opacity: 0.48; cursor: default; }
       if (u.path.length > 0) {
         const wp = u.path[0];
         const wx = wp.x + 0.5, wy = wp.y + 0.5;
-        // If blocked by an enemy wall right ahead, attack it immediately!
         const wb = this.getBuildingAt(wp.x, wp.y);
         if (wb && wb.team !== u.team && wb.hp > 0 && Math.hypot(wb.x - u.x, wb.y - u.y) <= (u.range + wb.radius + 0.15)) {
           if (u.atkCd <= 0) { this.performUnitAttack(u, wb); u.atkCd = u.atkRate; u.lunge = 1; }
@@ -2264,14 +2535,27 @@ button:disabled { opacity: 0.48; cursor: default; }
       if (u.type === "archer") {
         A.bow();
         this.fireProjectile("arrow", u.team, u.x, u.y - 0.2, tgt.x, tgt.y, dmg, 0, isBuilding ? null : tgt);
-      } else if (u.type === "mage") {
+      } else if (u.type === "mage" || u.type === "necromancer" || u.type === "wyrm" || u.attackKind === "fire") {
         A.magic();
         const boom = dmg * (u.team === "player" && this.hasPerk("big_boom") ? 1.45 : 1);
         this.fireProjectile("fire", u.team, u.x, u.y - 0.25, tgt.x, tgt.y, Math.round(boom), u.splash || 1.0, null);
+      } else if (u.attackKind === "frost") {
+        A.magic();
+        if (!isBuilding) tgt.slowTimer = 3.0;
+        this.fireProjectile("arrow", u.team, u.x, u.y - 0.25, tgt.x, tgt.y, dmg, u.splash || 1.1, isBuilding ? null : tgt);
       } else {
         A.sword();
         if (isBuilding) this.damageBuilding(tgt, dmg);
-        else this.damageUnit(tgt, dmg, isCrit);
+        else {
+          this.damageUnit(tgt, dmg, isCrit);
+          if (u.splash > 0) {
+            this.units.forEach((o) => {
+              if (o !== tgt && o.team !== u.team && o.hp > 0 && Math.hypot(o.x - tgt.x, o.y - tgt.y) <= u.splash) {
+                this.damageUnit(o, Math.round(dmg * 0.5), false);
+              }
+            });
+          }
+        }
       }
     }
 
@@ -2339,16 +2623,20 @@ button:disabled { opacity: 0.48; cursor: default; }
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d");
       this.sim = sim;
+      this.baseTileSize = 60;
       this.tileSize = 60;
+      this.zoom = 1.0;
+      this.camX = sim.cols / 2;
+      this.camY = sim.rows / 2;
       this.offsetX = 0;
       this.offsetY = 0;
       this.dpr = 1;
       this.hoverTile = null;
       this.selectedTile = null;
-      this.resize();
+      this.resize(true);
     }
 
-    resize() {
+    resize(resetCam = false) {
       this.dpr = Math.min(2, window.devicePixelRatio || 1);
       const w = this.canvas.clientWidth || window.innerWidth;
       const h = this.canvas.clientHeight || window.innerHeight;
@@ -2357,18 +2645,55 @@ button:disabled { opacity: 0.48; cursor: default; }
       this.viewW = w;
       this.viewH = h;
 
-      // Smart auto-fit preserving margins for sleek top/bottom HUD pills on BOTH desktop and mobile!
-      const padX = w < 640 ? 12 : 44;
-      const padTop = w < 640 ? 64 : 68;
-      const padBot = w < 640 ? 104 : 88;
+      const portrait = w < h;
+      const padX = portrait ? 8 : 36;
+      const padTop = portrait ? 68 : 66;
+      const padBot = portrait ? 78 : 82;
       const availW = Math.max(200, w - padX * 2);
-      const availH = Math.max(180, h - padTop - padBot);
-      this.tileSize = Math.floor(Math.min(availW / this.sim.cols, availH / this.sim.rows));
-      this.tileSize = Math.max(20, Math.min(82, this.tileSize));
+      const availH = Math.max(200, h - padTop - padBot);
+
+      const fitBoth = Math.min(availW / this.sim.cols, availH / this.sim.rows);
+      // On portrait phones, zoom IN by default (Clash of Clans feel!) so the sunlit island fills the whole display!
+      const fitHeightBoost = Math.min(availH / (this.sim.rows * 1.12), availW / 7.5);
+      this.baseTileSize = portrait ? Math.max(fitBoth, fitHeightBoost) : Math.max(24, Math.min(84, fitBoth));
+      if (resetCam) {
+        this.zoom = 1.0;
+        this.camX = this.sim.cols / 2;
+        this.camY = this.sim.rows / 2;
+      }
+      this.updateProjection();
+    }
+
+    updateProjection() {
+      this.tileSize = Math.max(20, Math.min(110, this.baseTileSize * this.zoom));
       const mapW = this.sim.cols * this.tileSize;
       const mapH = this.sim.rows * this.tileSize;
-      this.offsetX = Math.round((w - mapW) / 2);
-      this.offsetY = Math.round(padTop + (availH - mapH) / 2);
+      // Keep camera cleanly inside island bounds so players never get lost in blank water
+      const maxPanX = Math.max(0, (mapW - this.viewW) / (2 * this.tileSize) + 1.2);
+      const maxPanY = Math.max(0, (mapH - this.viewH) / (2 * this.tileSize) + 1.0);
+      const cx = this.sim.cols / 2, cy = this.sim.rows / 2;
+      this.camX = Math.max(cx - maxPanX, Math.min(cx + maxPanX, this.camX));
+      this.camY = Math.max(cy - maxPanY, Math.min(cy + maxPanY, this.camY));
+      this.offsetX = Math.round(this.viewW / 2 - this.camX * this.tileSize);
+      this.offsetY = Math.round(this.viewH / 2 - this.camY * this.tileSize);
+    }
+
+    panBy(dxPx, dyPx) {
+      this.camX -= dxPx / this.tileSize;
+      this.camY -= dyPx / this.tileSize;
+      this.updateProjection();
+    }
+
+    zoomBy(mult) {
+      this.zoom = Math.max(0.55, Math.min(2.2, this.zoom * mult));
+      this.updateProjection();
+    }
+
+    recenter() {
+      this.camX = this.sim.cols / 2;
+      this.camY = this.sim.rows / 2;
+      this.zoom = this.viewW < this.viewH ? 1.0 : 1.0;
+      this.updateProjection();
     }
 
     screenToGrid(sx, sy) {
@@ -2423,6 +2748,18 @@ button:disabled { opacity: 0.48; cursor: default; }
       sunG.addColorStop(1, "rgba(255,244,195,0)");
       ctx.fillStyle = sunG;
       ctx.fillRect(0, 0, this.viewW, this.viewH);
+
+      // Gentle drifting cloud puffs over the sea
+      ctx.fillStyle = "rgba(255,255,255,0.14)";
+      for (let c = 0; c < 4; c++) {
+        const cx = ((c * 340 + t * (12 + c * 3)) % (this.viewW + 260)) - 130;
+        const cy = 90 + c * (this.viewH * 0.22);
+        ctx.beginPath();
+        ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+        ctx.arc(cx + 28, cy + 6, 26, 0, Math.PI * 2);
+        ctx.arc(cx - 26, cy + 8, 22, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // 2. Shoreline animated foam + cliff skirt underneath island tiles
       const foamPulse = Math.sin(t * 2.2) * 2.2;
@@ -2835,10 +3172,36 @@ button:disabled { opacity: 0.48; cursor: default; }
         ctx.lineWidth = 2.4;
         ctx.beginPath(); ctx.ellipse(x, y + r * 0.42, r * 1.15 + Math.sin(t * 9) * 2, r * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
       }
+      // ELITE Crimson-Gold Danger Ring!
+      if (u.isElite) {
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.ellipse(x, y + r * 0.44, r * 1.24 + Math.sin(t * 7) * 2.5, r * 0.55, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      // Frost Slow Ring!
+      if ((u.slowTimer || 0) > 0) {
+        ctx.strokeStyle = "#7dd3fc";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(x, y + r * 0.42, r * 1.1, r * 0.48, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      const hoverY = u.flying ? ts * 0.34 + Math.sin(t * 6 + u.phase) * ts * 0.08 : 0;
 
       ctx.save();
-      ctx.translate(x, y - bob);
+      ctx.translate(x, y - bob - hoverY);
       ctx.scale(u.facing, 1);
+
+      // Flapping Wings for Flying Wyrm / Phoenix Queen / Dragonlord!
+      if (u.flying) {
+        const wingFlap = Math.sin(t * 14 + u.phase) * r * 0.55;
+        ctx.fillStyle = u.team === "enemy" ? "#fb923c" : (u.heroId === "dragonlord" ? "#facc15" : "#fb7185");
+        ctx.strokeStyle = "#18202c"; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.2, -r * 0.2);
+        ctx.lineTo(-r * 1.35, -r * 0.95 + wingFlap);
+        ctx.lineTo(-r * 0.95, r * 0.15 + wingFlap * 0.5);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
 
       // Fluttering Hero Cape (reflects equipped Skin!)
       if (u.type === "hero") {
@@ -2851,60 +3214,60 @@ button:disabled { opacity: 0.48; cursor: default; }
       }
 
       // Body Torso
-      ctx.fillStyle = u.hitFlash > 0 ? "#ffffff" : u.color;
+      ctx.fillStyle = u.hitFlash > 0 ? "#ffffff" : ((u.slowTimer || 0) > 0 ? "#7dd3fc" : u.color);
       ctx.beginPath(); ctx.ellipse(0, 0, r * 0.72, r * 0.68, 0, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = "#18202c"; ctx.lineWidth = 2; ctx.stroke();
 
       // Head / Helmet
-      ctx.fillStyle = u.hitFlash > 0 ? "#ffffff" : (u.type === "giant" ? "#8b97ab" : (u.type === "goblin" ? "#66bd4b" : "#f7d4b2"));
+      ctx.fillStyle = u.hitFlash > 0 ? "#ffffff" : (u.type === "giant" || u.type === "juggernaut" ? "#64748b" : (u.type === "goblin" ? "#66bd4b" : (u.type === "titan_boss" ? "#3b0764" : "#f7d4b2")));
       ctx.beginPath(); ctx.arc(0, -r * 0.62, r * 0.48, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = "#18202c"; ctx.lineWidth = 1.8; ctx.stroke();
 
-      // Expressive eyes (Kingdom Rush / Polytopia charm!)
-      ctx.fillStyle = u.team === "enemy" ? "#ffe375" : "#1a2433";
+      // Expressive eyes
+      ctx.fillStyle = u.team === "enemy" ? (u.isBoss ? "#ff4257" : "#ffe375") : "#1a2433";
       ctx.beginPath();
       ctx.arc(r * 0.14, -r * 0.63, Math.max(1.2, r * 0.09), 0, Math.PI * 2);
       ctx.arc(r * 0.32, -r * 0.63, Math.max(1.1, r * 0.08), 0, Math.PI * 2);
       ctx.fill();
 
-      // Role Silhouette Detail (Crown / Helmet / Wizard Hat / Boss Horns!)
-      if (u.type === "hero" || u.type === "boss") {
-        ctx.fillStyle = "#ffd647";
+      // Role Silhouette Detail (Crown / Horns / Wizard Hood / Helmet!)
+      if (u.type === "hero" || u.type === "boss" || u.type === "titan_boss") {
+        ctx.fillStyle = u.type === "titan_boss" ? "#f43f5e" : "#ffd647";
         ctx.beginPath();
-        ctx.moveTo(-r * 0.36, -r * 0.96);
-        ctx.lineTo(-r * 0.2, -r * 1.32);
+        ctx.moveTo(-r * 0.4, -r * 0.96);
+        ctx.lineTo(-r * 0.22, -r * (u.type === "titan_boss" ? 1.52 : 1.32));
         ctx.lineTo(0, -r * 1.08);
-        ctx.lineTo(r * 0.2, -r * 1.32);
-        ctx.lineTo(r * 0.36, -r * 0.96);
+        ctx.lineTo(r * 0.22, -r * (u.type === "titan_boss" ? 1.52 : 1.32));
+        ctx.lineTo(r * 0.4, -r * 0.96);
         ctx.closePath(); ctx.fill();
-      } else if (u.type === "mage") {
-        ctx.fillStyle = "#5c2aa3";
+      } else if (u.type === "mage" || u.type === "necromancer") {
+        ctx.fillStyle = u.type === "necromancer" ? "#4c1d95" : "#5c2aa3";
         ctx.beginPath(); ctx.moveTo(0, -r * 1.55); ctx.lineTo(r * 0.56, -r * 0.9); ctx.lineTo(-r * 0.56, -r * 0.9); ctx.closePath(); ctx.fill();
-      } else if (u.type === "knight") {
-        ctx.fillStyle = "#d9e3f0";
-        ctx.beginPath(); ctx.arc(0, -r * 0.72, r * 0.5, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = "#3b82f6";
+      } else if (u.type === "knight" || u.type === "juggernaut") {
+        ctx.fillStyle = u.type === "juggernaut" ? "#1e293b" : "#d9e3f0";
+        ctx.beginPath(); ctx.arc(0, -r * 0.72, r * 0.52, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = u.type === "juggernaut" ? "#f43f5e" : "#3b82f6";
         ctx.strokeStyle = "#e8f1ff"; ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.arc(-r * 0.42, r * 0.06, r * 0.32, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(-r * 0.42, r * 0.06, r * 0.34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
 
-      // Weapon / Prop (Hero blade scales in color & reach with Weapon Evolution!)
-      if (u.type === "hero" || u.type === "knight" || u.type === "boss") {
-        const wLen = u.type === "hero" ? (1.05 + (this.sim.save.weaponTier || 0) * 0.14) : 1.05;
-        ctx.strokeStyle = u.type === "hero" ? (u.accent || "#ffe675") : "#eef4ff";
-        ctx.lineWidth = Math.max(2.5, r * (u.type === "hero" ? 0.28 : 0.22));
+      // Weapon / Prop
+      if (u.type === "hero" || u.type === "knight" || u.type === "boss" || u.type === "titan_boss" || u.type === "juggernaut") {
+        const wLen = u.type === "hero" ? (1.05 + (this.sim.save.weaponTier || 0) * 0.14) : 1.1;
+        ctx.strokeStyle = u.type === "hero" ? (u.accent || "#ffe675") : (u.isBoss ? "#ff6b76" : "#eef4ff");
+        ctx.lineWidth = Math.max(2.5, r * (u.type === "hero" || u.isBoss ? 0.28 : 0.22));
         ctx.beginPath(); ctx.moveTo(r * 0.4, r * 0.1); ctx.lineTo(r * wLen, -r * (0.65 + (wLen - 1.05))); ctx.stroke();
       } else if (u.type === "archer") {
         ctx.strokeStyle = "#f2c14e"; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.arc(r * 0.48, -r * 0.05, r * 0.45, -1.2, 1.2); ctx.stroke();
-      } else if (u.type === "mage") {
-        ctx.fillStyle = "#ff9f43";
-        ctx.beginPath(); ctx.arc(r * 0.78, -r * 0.38, r * 0.26, 0, Math.PI * 2); ctx.fill();
+      } else if (u.type === "mage" || u.type === "necromancer") {
+        ctx.fillStyle = u.type === "necromancer" ? "#c084fc" : "#ff9f43";
+        ctx.beginPath(); ctx.arc(r * 0.78, -r * 0.38, r * 0.28, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
 
-      if (u.hp < u.maxHp || u.type === "hero" || u.type === "boss") {
-        this.drawHpBar(x, y - r * 1.65 - bob, Math.max(26, r * 2.1), u.hp / u.maxHp, u.team === "enemy" ? "#ff5268" : (u.type === "hero" ? "#ffe05c" : "#4fe38c"));
+      if (u.hp < u.maxHp || u.type === "hero" || u.isBoss || u.isElite) {
+        this.drawHpBar(x, y - r * 1.68 - bob - hoverY, Math.max(28, r * 2.2), u.hp / u.maxHp, u.team === "enemy" ? (u.isElite ? "#facc15" : "#ff5268") : (u.type === "hero" ? "#ffe05c" : "#4fe38c"));
       }
     }
 
@@ -3001,9 +3364,8 @@ button:disabled { opacity: 0.48; cursor: default; }
   root.CV_RENDER = Renderer;
 })(window);
 </script>
-  <script>/* Crownvale v2 — UI Controller: Building, Wave Defense, Active Spells (Meteor/Rage/Spin),
- * Fortress Raids + Stealing Guardians, 3-Tap Starr-Drops, Guardian Vault + 3→1 Fuse,
- * Trophy Road, Weapon Evolutions, Hero Skins, Live Rotating Events & 2× Speed!
+  <script>/* Crownvale v3 — Full-Screen Mobile Pan/Pinch Zoom, 6 Unlockable Super-Heroes,
+ * Raid Hero Deployment, Elite Boss HP Bar, Quests, Guardian Pedestals, Drops & Trophy Road!
  */
 (function () {
   "use strict";
@@ -3015,7 +3377,7 @@ button:disabled { opacity: 0.48; cursor: default; }
   let selectedBuildType = null;
   let selectedBuildingId = null;
   let targetingMeteor = false;
-  let gearTab = "squad"; // "squad" | "weapons" | "skins"
+  let gearTab = "heroes"; // "heroes" | "squad" | "weapons" | "skins"
   let toastTimer = null;
 
   function showToast(msg) {
@@ -3034,14 +3396,14 @@ button:disabled { opacity: 0.48; cursor: default; }
     onWaveClear: (waveNum, bonus) => openPerkDraft(waveNum, bonus),
     onRaidEnd: (res) => openRaidResult(res),
     onGameOver: () => openGameOver(),
-    onHome: () => { selectedBuildType = null; selectedBuildingId = null; targetingMeteor = false; if (ren) { ren.selectedTile = null; ren.resize(); } syncUI(); }
+    onHome: () => { selectedBuildType = null; selectedBuildingId = null; targetingMeteor = false; if (ren) { ren.selectedTile = null; ren.resize(true); } syncUI(); }
   });
 
   const canvas = $("gameCanvas");
   ren = new window.CV_RENDER(canvas, sim);
-  window.addEventListener("resize", () => ren.resize());
+  window.addEventListener("resize", () => ren.resize(false));
 
-  // ====== KEYBOARD CONTROLS (WASD/Arrows Hero, Space = Spin, E = Rage) ======
+  // ====== KEYBOARD CONTROLS ======
   const keys = new Set();
   function updateHeroKeys() {
     let dx = 0, dy = 0;
@@ -3060,18 +3422,17 @@ button:disabled { opacity: 0.48; cursor: default; }
   });
   window.addEventListener("keyup", (e) => { keys.delete(e.code); updateHeroKeys(); });
 
-  // ====== CANVAS TAP / POINTER INPUT ======
-  canvas.addEventListener("pointermove", (e) => {
+  // ====== CLASH-STYLE 1-FINGER PAN + 2-FINGER PINCH ZOOM + TAP ======
+  const activePointers = new Map();
+  let dragStart = null;
+  let didDrag = false;
+  let lastPinchDist = null;
+
+  function handleCanvasTap(clientX, clientY) {
     const r = canvas.getBoundingClientRect();
-    ren.hoverTile = ren.screenToGrid(e.clientX - r.left, e.clientY - r.top);
-  });
-  canvas.addEventListener("pointerleave", () => { ren.hoverTile = null; });
-  canvas.addEventListener("pointerdown", (e) => {
-    const r = canvas.getBoundingClientRect();
-    const pt = ren.screenToGrid(e.clientX - r.left, e.clientY - r.top);
+    const pt = ren.screenToGrid(clientX - r.left, clientY - r.top);
     const { gx, gy, x, y } = pt;
 
-    // Active Meteor targeting mode (works in BOTH Wave & Raid!)
     if (targetingMeteor) {
       if (sim.castMeteor(x, y)) {
         targetingMeteor = false;
@@ -3086,7 +3447,6 @@ button:disabled { opacity: 0.48; cursor: default; }
       return;
     }
 
-    // Clicking a Guardian Pedestal opens the Vault!
     if (M.PEDESTAL_SPOTS && M.PEDESTAL_SPOTS.some((sp) => sp.x === gx && sp.y === gy)) {
       openVaultModal();
       return;
@@ -3102,8 +3462,7 @@ button:disabled { opacity: 0.48; cursor: default; }
       return;
     }
     if (selectedBuildType && sim.canBuildAt(gx, gy)) {
-      const built = sim.buildOnTile(gx, gy, selectedBuildType);
-      if (built) {
+      if (sim.buildOnTile(gx, gy, selectedBuildType)) {
         const b = sim.getBuildingAt(gx, gy);
         selectedBuildingId = b ? b.id : null;
         ren.selectedTile = { gx, gy };
@@ -3120,11 +3479,54 @@ button:disabled { opacity: 0.48; cursor: default; }
       sim.heroInput.moveTo = { x, y };
       syncUI();
     }
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 1) {
+      dragStart = { x: e.clientX, y: e.clientY };
+      didDrag = false;
+      lastPinchDist = null;
+    } else if (activePointers.size === 2) {
+      didDrag = true;
+      const pts = Array.from(activePointers.values());
+      lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    }
   });
+  canvas.addEventListener("pointermove", (e) => {
+    const r = canvas.getBoundingClientRect();
+    ren.hoverTile = ren.screenToGrid(e.clientX - r.left, e.clientY - r.top);
+    if (!activePointers.has(e.pointerId)) return;
+    const prev = activePointers.get(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      if (lastPinchDist && dist > 10) ren.zoomBy(dist / lastPinchDist);
+      lastPinchDist = dist;
+    } else if (activePointers.size === 1 && dragStart && !targetingMeteor) {
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      if (Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y) > 9) didDrag = true;
+      if (didDrag) ren.panBy(dx, dy);
+    }
+  });
+  const endPtr = (e) => {
+    const wasTap = activePointers.size === 1 && !didDrag && dragStart;
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) lastPinchDist = null;
+    if (wasTap) handleCanvasTap(e.clientX, e.clientY);
+    if (activePointers.size === 0) { dragStart = null; didDrag = false; }
+  };
+  canvas.addEventListener("pointerup", endPtr);
+  canvas.addEventListener("pointercancel", endPtr);
+  canvas.addEventListener("pointerleave", () => { ren.hoverTile = null; });
+  canvas.addEventListener("wheel", (e) => { e.preventDefault(); ren.zoomBy(e.deltaY > 0 ? 0.9 : 1.12); }, { passive: false });
 
   // ====== HUD & DOCK RENDERING ======
   const BUILD_ORDER = ["mine", "archer", "cannon", "barracks", "wall"];
-  const RAID_ORDER = ["knight", "archer", "giant", "mage"];
+  const RAID_ORDER = ["hero", "knight", "archer", "giant", "mage"];
 
   function fmt(n) {
     n = Math.floor(Number(n) || 0);
@@ -3141,9 +3543,17 @@ button:disabled { opacity: 0.48; cursor: default; }
     $("hudWave").textContent = `W${sim.save.wave}`;
     $("vaultCps").textContent = `+${fmt(sim.pedestalCps() * sim.goldMult())}/s`;
 
-    // Live Rotating Event Pill
     const ev = sim.currentEvent();
     $("eventPill").textContent = `${ev.ico} ${ev.name} • ${Math.ceil(sim.eventTimer)}s`;
+
+    // Live Boss HP Bar!
+    const boss = sim.getActiveBoss();
+    $("bossBar").classList.toggle("hidden", !boss);
+    if (boss) {
+      $("bossName").textContent = `${(M.ENEMIES[boss.type]?.name || "BOSS").toUpperCase()}${boss.isElite ? " ★" : ""}`;
+      $("bossHpTxt").textContent = `${Math.max(0, Math.ceil(boss.hp))}/${boss.maxHp}`;
+      $("bossHpFill").style.width = `${Math.max(0, Math.round((boss.hp / boss.maxHp) * 100))}%`;
+    }
 
     const isRaid = sim.mode === "raid";
     $("hudCps").classList.toggle("hidden", isRaid);
@@ -3157,21 +3567,22 @@ button:disabled { opacity: 0.48; cursor: default; }
       $("hudRaidTime").textContent = `${Math.ceil(sim.raidTimer)}s`;
     }
 
-    // Notification Badges (Drives immediate curiosity & retention!)
+    // Notification dots
     const trReady = M.TROPHY_ROAD.some((tr) => !sim.save.claimedTR[tr.id] && (sim.save.trophies || 0) >= tr.trophies);
     $("trophyDot").classList.toggle("hidden", !trReady);
+
+    const qReady = M.QUESTS.some((q) => !sim.save.claimedQuests[q.id] && (sim.save.stats[q.stat] || 0) >= q.target);
+    $("questDot").classList.toggle("hidden", !qReady);
 
     const freeDropReady = Date.now() >= (sim.save.freeDropAt || 0);
     const totalDrops = (freeDropReady ? 1 : 0) + (sim.save.dropStock || 0);
     $("dropBadge").classList.toggle("hidden", totalDrops === 0);
     if (totalDrops > 0) $("dropBadge").textContent = String(totalDrops);
 
-    const hCost = Math.round(70 * Math.pow(1.42, sim.save.heroLv - 1));
-    const wpNext = M.WEAPONS[(sim.save.weaponTier || 0) + 1];
-    const canGear = (sim.save.heroLv < 10 && sim.save.gold >= hCost) || (wpNext && sim.save.gold >= wpNext.cost);
-    $("armyDot").classList.toggle("hidden", !canGear);
+    const canUnlockHero = M.HEROES.some((h) => !sim.save.unlockedHeroes.includes(h.id) && ((h.unlockType === "trophy" ? (sim.save.trophies || 0) >= h.cost : sim.save.gold >= h.cost) || (h.costGems && sim.save.gems >= h.costGems)));
+    const hCost = Math.round(70 * Math.pow(1.42, sim.heroLevel() - 1));
+    $("armyDot").classList.toggle("hidden", !(canUnlockHero || sim.save.gold >= hCost));
 
-    // Speed toggle
     $("btnSpeed").textContent = `${sim.speedMult}×`;
     $("btnSpeed").classList.toggle("fast", sim.speedMult > 1);
 
@@ -3182,19 +3593,15 @@ button:disabled { opacity: 0.48; cursor: default; }
 
     if (!isRaid && sim.phase === "build") {
       $("waveBtnSub").textContent = `WAVE ${sim.save.wave}`;
-      const bc = $("buildCards");
-      bc.innerHTML = "";
+      const bc = $("buildCards"); bc.innerHTML = "";
       BUILD_ORDER.forEach((id) => {
         const d = M.BUILDINGS[id];
-        const btn = document.createElement("button");
-        btn.type = "button";
+        const btn = document.createElement("button"); btn.type = "button";
         btn.className = `b-card ${selectedBuildType === id ? "active" : ""} ${sim.save.gold < d.cost ? "poor" : ""}`;
         btn.innerHTML = `<span class="b-ico">${d.ico}</span><strong>${d.name.split(" ")[0]}</strong><small>🪙${d.cost}</small>`;
         btn.onclick = () => {
-          A.tap();
-          selectedBuildType = selectedBuildType === id ? null : id;
-          selectedBuildingId = null;
-          ren.selectedTile = null;
+          A.tap(); selectedBuildType = selectedBuildType === id ? null : id;
+          selectedBuildingId = null; ren.selectedTile = null;
           if (selectedBuildType) showToast(`Tap grass to build ${d.name}!`);
           syncUI();
         };
@@ -3202,8 +3609,10 @@ button:disabled { opacity: 0.48; cursor: default; }
       });
     } else if (!isRaid && sim.phase === "wave") {
       const left = sim.units.filter((u) => u.team === "enemy").length + sim.spawnQueue.length;
+      const hd = sim.currentHeroDef();
       $("enemiesLeft").textContent = String(left);
-      $("dashLabel").textContent = sim.dashCd > 0 ? `${sim.dashCd.toFixed(1)}s` : "SPIN";
+      $("dashIco").textContent = hd.skillIco || "⚡";
+      $("dashLabel").textContent = sim.dashCd > 0 ? `${sim.dashCd.toFixed(1)}s` : hd.skillName.split(" ")[0];
       $("btnDash").disabled = sim.dashCd > 0;
       $("meteorLabel").textContent = sim.meteorCd > 0 ? `${sim.meteorCd.toFixed(1)}s` : (targetingMeteor ? "TAP MAP!" : "METEOR");
       $("btnMeteor").disabled = sim.meteorCd > 0;
@@ -3211,14 +3620,14 @@ button:disabled { opacity: 0.48; cursor: default; }
       $("rageLabel").textContent = sim.rageCd > 0 ? `${sim.rageCd.toFixed(1)}s` : "RAGE";
       $("btnRage").disabled = sim.rageCd > 0;
     } else if (isRaid) {
-      const rc = $("raidCards");
-      rc.innerHTML = "";
+      const rc = $("raidCards"); rc.innerHTML = "";
+      const hd = sim.currentHeroDef();
       RAID_ORDER.forEach((id) => {
-        const d = M.UNITS[id];
+        const d = id === "hero" ? { ico: hd.ico, name: hd.name.split(" ")[0] } : M.UNITS[id];
         const cnt = sim.raidTroopBudget[id] || 0;
-        const btn = document.createElement("button");
-        btn.type = "button";
+        const btn = document.createElement("button"); btn.type = "button";
         btn.className = `b-card ${sim.raidSelectedTroop === id ? "active" : ""} ${cnt <= 0 ? "poor" : ""}`;
+        if (id === "hero") btn.style.borderColor = "#f59e0b";
         btn.innerHTML = `<span class="b-ico">${d.ico}</span><strong>${d.name}</strong><small>×${cnt}</small>`;
         btn.onclick = () => { A.tap(); targetingMeteor = false; canvas.classList.remove("targeting"); sim.raidSelectedTroop = id; syncUI(); };
         rc.appendChild(btn);
@@ -3228,7 +3637,6 @@ button:disabled { opacity: 0.48; cursor: default; }
       $("raidRagLbl").textContent = sim.rageCd > 0 ? `${sim.rageCd.toFixed(0)}s` : "RDY";
     }
 
-    // Selected Building Action Bar
     const selB = selectedBuildingId && !isRaid ? sim.buildings.find((b) => b.id === selectedBuildingId && b.hp > 0) : null;
     if (selB) {
       const def = M.BUILDINGS[selB.type];
@@ -3247,7 +3655,7 @@ button:disabled { opacity: 0.48; cursor: default; }
 
   // ====== MODALS ======
   function closeModals() {
-    ["raidModal", "armyModal", "vaultModal", "dropModal", "dropOpenModal", "trophyModal", "perkModal", "resultModal"].forEach((id) => {
+    ["raidModal", "armyModal", "vaultModal", "dropModal", "dropOpenModal", "trophyModal", "questModal", "perkModal", "resultModal"].forEach((id) => {
       const el = $(id); if (el) el.classList.remove("open");
     });
   }
@@ -3259,22 +3667,12 @@ button:disabled { opacity: 0.48; cursor: default; }
       const st = sim.save.raidStars[b.id] || 0;
       const g = sim.guardianDef(b.stealGuardian);
       const rar = g ? M.RARITIES[g.rar] : M.RARITIES.common;
-      const el = document.createElement("div");
-      el.className = "item-card";
-      el.innerHTML = `
-        <span class="diff-tag ${b.diff.toLowerCase()}">${b.diff}</span>
-        <h3>${b.name}</h3>
-        <div class="stars-badge">${"★".repeat(st)}${"☆".repeat(3 - st)}</div>
-        ${g ? `<div class="steal-chip" style="border-color:${rar.color};color:${rar.color};">Steal: ${g.ico} ${g.name}</div>` : ""}
-        <p>🪙${b.rewardGold} • 💎${b.rewardGems} • 🏆+${3 * 18}</p>
-        <button class="btn-red-sm" style="width:100%;padding:9px;" type="button">ATTACK</button>
-      `;
+      const el = document.createElement("div"); el.className = "item-card";
+      el.innerHTML = `<span class="diff-tag ${b.diff.toLowerCase()}">${b.diff}</span><h3>${b.name}</h3><div class="stars-badge">${"★".repeat(st)}${"☆".repeat(3 - st)}</div>${g ? `<div class="steal-chip" style="border-color:${rar.color};color:${rar.color};">Steal: ${g.ico} ${g.name}</div>` : ""}<p>🪙${b.rewardGold} • 💎${b.rewardGems} • 🏆+54</p><button class="btn-red-sm" style="width:100%;padding:9px;" type="button">ATTACK</button>`;
       el.querySelector("button").onclick = () => {
-        closeModals();
-        selectedBuildType = null; selectedBuildingId = null; targetingMeteor = false; ren.selectedTile = null;
-        sim.startRaid(b.id);
-        ren.resize();
-        showToast("Tap blue rim to deploy! Hit 2★ to STEAL the Guardian!");
+        closeModals(); selectedBuildType = null; selectedBuildingId = null; targetingMeteor = false; ren.selectedTile = null;
+        sim.startRaid(b.id); ren.resize(true);
+        showToast("Drop your SUPER-HERO & army on the blue rim!");
       };
       list.appendChild(el);
     });
@@ -3289,15 +3687,37 @@ button:disabled { opacity: 0.48; cursor: default; }
     });
     const list = $("armyList"); list.innerHTML = "";
 
-    if (gearTab === "squad") {
-      const hCost = Math.round(70 * Math.pow(1.42, sim.save.heroLv - 1));
-      const hCard = document.createElement("div");
-      hCard.className = "item-card"; hCard.style.borderColor = "#f7be38";
-      hCard.innerHTML = `<div class="ic-ico">👑</div><h3>Commander Hero</h3><p>LV.${sim.save.heroLv}/10 • ${sim.currentWeapon().name}</p><button class="btn-green" style="width:100%" type="button" ${sim.save.heroLv >= 10 || sim.save.gold < hCost ? "disabled" : ""}>${sim.save.heroLv >= 10 ? "MAX LV" : `UP 🪙${fmt(hCost)}`}</button>`;
-      hCard.querySelector("button").onclick = () => { if (sim.upgradeHero()) openArmyModal(); };
-      list.appendChild(hCard);
-
-      RAID_ORDER.forEach((id) => {
+    if (gearTab === "heroes") {
+      M.HEROES.forEach((h) => {
+        const owned = sim.save.unlockedHeroes.includes(h.id);
+        const eq = sim.save.activeHeroId === h.id;
+        const lv = sim.heroLevel(h.id);
+        const upCost = Math.round(70 * Math.pow(1.42, lv - 1));
+        const c = document.createElement("div"); c.className = "item-card";
+        if (eq) c.style.borderColor = "#f59e0b";
+        const unlockLine = h.unlockType === "trophy"
+          ? `<button class="btn-gold" style="width:100%;font-size:11px;" data-ut="1" ${(sim.save.trophies || 0) < h.cost ? "disabled" : ""}>🏆 ${h.cost}</button>`
+          : `<button class="btn-green" style="width:100%;font-size:11px;" data-ug="1" ${sim.save.gold < h.cost ? "disabled" : ""}>🪙 ${fmt(h.cost)}</button>`;
+        const gemBtn = h.costGems ? `<button class="btn-purple-sm" style="width:100%;margin-top:3px;" data-um="1" ${sim.save.gems < h.costGems ? "disabled" : ""}>💎 ${h.costGems}</button>` : "";
+        c.innerHTML = `
+          <span class="diff-tag" style="background:${h.color};color:#fff;">${h.tag}</span>
+          <div class="ic-ico">${h.ico}</div>
+          <h3>${h.name}</h3>
+          <p>${h.skillIco} <strong>${h.skillName}</strong>: ${h.skillDesc}<br/>HP ${Math.round(h.hp * (1 + (lv - 1) * 0.24))} • DMG ${Math.round(h.dmg * (1 + (lv - 1) * 0.24))}${h.flying ? " • 🪽FLY" : ""}</p>
+          ${owned ? `
+            <button class="${eq ? "btn-gold" : "btn-green"}" style="width:100%;" data-eq="1">${eq ? `ACTIVE • LV.${lv}` : `SELECT LV.${lv}`}</button>
+            ${lv < 15 ? `<button class="btn-purple-sm" style="width:100%;margin-top:3px;" data-up="1" ${sim.save.gold < upCost ? "disabled" : ""}>UP 🪙${fmt(upCost)}</button>` : `<span class="diff-tag">MAX LV</span>`}
+          ` : `${unlockLine}${gemBtn}`}
+        `;
+        const bEq = c.querySelector("[data-eq]"); if (bEq) bEq.onclick = () => { sim.selectHero(h.id); openArmyModal(); };
+        const bUp = c.querySelector("[data-up]"); if (bUp) bUp.onclick = () => { sim.save.activeHeroId = h.id; if (sim.upgradeHero()) openArmyModal(); };
+        const bUg = c.querySelector("[data-ug]"); if (bUg) bUg.onclick = () => { if (sim.unlockHero(h.id, false)) { showToast(`Unlocked ${h.name}!`); openArmyModal(); } };
+        const bUt = c.querySelector("[data-ut]"); if (bUt) bUt.onclick = () => { if (sim.unlockHero(h.id, false)) { showToast(`Unlocked ${h.name}!`); openArmyModal(); } };
+        const bUm = c.querySelector("[data-um]"); if (bUm) bUm.onclick = () => { if (sim.unlockHero(h.id, true)) { showToast(`Unlocked ${h.name}!`); openArmyModal(); } };
+        list.appendChild(c);
+      });
+    } else if (gearTab === "squad") {
+      ["knight", "archer", "giant", "mage"].forEach((id) => {
         const d = M.UNITS[id], lv = sim.save.unitLvs[id] || 1;
         const cost = Math.round(65 * Math.pow(1.48, lv - 1));
         const c = document.createElement("div"); c.className = "item-card";
@@ -3317,8 +3737,7 @@ button:disabled { opacity: 0.48; cursor: default; }
       });
     } else {
       M.SKINS.forEach((sk) => {
-        const owned = sim.save.ownedSkins.includes(sk.id);
-        const eq = sim.save.skinId === sk.id;
+        const owned = sim.save.ownedSkins.includes(sk.id), eq = sim.save.skinId === sk.id;
         const c = document.createElement("div"); c.className = "item-card";
         if (eq) c.style.borderColor = "#2d7ff9";
         c.innerHTML = `<div style="width:42px;height:42px;border-radius:50%;background:${sk.body};border:4px solid ${sk.cape};"></div><h3>${sk.name}</h3><p>${sk.bonus}</p><button class="${eq ? "btn-gold" : (owned ? "btn-green" : "btn-purple-sm")}" style="width:100%" type="button" ${eq || (!owned && sim.save.gems < sk.costGems) ? "disabled" : ""}>${eq ? "EQUIPPED" : (owned ? "EQUIP" : `BUY 💎${sk.costGems}`)}</button>`;
@@ -3329,7 +3748,22 @@ button:disabled { opacity: 0.48; cursor: default; }
     $("armyModal").classList.add("open");
   }
 
-  // ====== GUARDIAN VAULT (PEDESTALS + SWAP + SELL + 3→1 FUSE!) ======
+  function openQuestsModal() {
+    A.tap();
+    const list = $("questList"); list.innerHTML = "";
+    M.QUESTS.forEach((q) => {
+      const done = !!sim.save.claimedQuests[q.id];
+      const cur = Math.min(q.target, sim.save.stats[q.stat] || 0);
+      const ok = !done && cur >= q.target;
+      const c = document.createElement("div"); c.className = "item-card";
+      if (ok) c.style.borderColor = "#22c55e";
+      c.innerHTML = `<span class="diff-tag">${cur}/${q.target}</span><h3>${q.title}</h3><p>🪙${q.gold} • 💎${q.gems} • 🎁+1 Drop</p><button class="${done ? "btn-ghost-sm" : (ok ? "btn-green" : "btn-ghost-sm")}" style="width:100%" type="button" ${!ok ? "disabled" : ""}>${done ? "CLAIMED" : (ok ? "CLAIM!" : "IN PROGRESS")}</button>`;
+      c.querySelector("button").onclick = () => { if (sim.claimQuest(q.id)) { showToast(`Quest claimed: +${q.gold}g +${q.gems}💎 +Drop!`); openQuestsModal(); } };
+      list.appendChild(c);
+    });
+    $("questModal").classList.add("open");
+  }
+
   function openVaultModal() {
     A.tap();
     const pg = $("pedestalGrid"); pg.innerHTML = "";
@@ -3338,15 +3772,12 @@ button:disabled { opacity: 0.48; cursor: default; }
       const rar = g ? M.RARITIES[g.rar] : null;
       const c = document.createElement("div"); c.className = "item-card";
       if (rar) c.style.borderColor = rar.color;
-      c.innerHTML = g
-        ? `<span class="rar-pill" style="background:${rar.color}">${rar.label}</span><div class="ic-ico">${g.ico}</div><h3>${g.name}</h3><p style="color:#1c9c4e;">🪙 +${g.cps}/s</p>`
-        : `<div class="ic-ico">＋</div><h3>Slot ${slotIdx + 1}</h3><p>Open Drops or Raid to fill!</p>`;
+      c.innerHTML = g ? `<span class="rar-pill" style="background:${rar.color}">${rar.label}</span><div class="ic-ico">${g.ico}</div><h3>${g.name}</h3><p style="color:#1c9c4e;">🪙 +${g.cps}/s</p>` : `<div class="ic-ico">＋</div><h3>Slot ${slotIdx + 1}</h3><p>Open Drops or Raid to fill!</p>`;
       pg.appendChild(c);
     });
-
     const vl = $("vaultList"); vl.innerHTML = "";
     if (!sim.save.vault.length) {
-      vl.innerHTML = `<div class="item-card" style="grid-column:1/-1;"><p>Extra Guardians you collect or steal appear here! Get 3 of the same rarity to <strong>FUSE → NEXT TIER!</strong></p></div>`;
+      vl.innerHTML = `<div class="item-card" style="grid-column:1/-1;"><p>Collect 3 extra Guardians of the same rarity to <strong>FUSE → NEXT TIER!</strong></p></div>`;
     } else {
       sim.save.vault.forEach((gid, idx) => {
         const g = sim.guardianDef(gid); if (!g) return;
@@ -3354,7 +3785,6 @@ button:disabled { opacity: 0.48; cursor: default; }
         const c = document.createElement("div"); c.className = "item-card"; c.style.borderColor = rar.color;
         c.innerHTML = `<span class="rar-pill" style="background:${rar.color}">${rar.label}</span><div class="ic-ico">${g.ico}</div><h3>${g.name}</h3><p>🪙 +${g.cps}/s</p><div style="display:flex;gap:4px;width:100%;"><button class="btn-green" style="flex:1;padding:6px 4px;font-size:10px;" data-eq="${idx}">EQUIP</button><button class="btn-red-sm" style="padding:6px 7px;" data-sl="${idx}">+${rar.sell}g</button></div>`;
         c.querySelector("[data-eq]").onclick = () => {
-          // Swap into lowest-income pedestal slot automatically!
           let worst = 0, wCps = Infinity;
           sim.save.pedestals.forEach((pid, si) => { const pgd = pid ? sim.guardianDef(pid) : null; const val = pgd ? pgd.cps : -1; if (val < wCps) { wCps = val; worst = si; } });
           sim.equipGuardianToSlot(idx, worst); openVaultModal();
@@ -3366,17 +3796,14 @@ button:disabled { opacity: 0.48; cursor: default; }
     $("vaultModal").classList.add("open");
   }
 
-  // ====== MYSTERY STARR-DROP SHOP & 3-TAP UPGRADING OPENER ======
   let activeDrop = null;
   function openDropShop() {
     A.tap();
     const shop = $("dropShop"); shop.innerHTML = "";
     const left = Math.max(0, Math.ceil(((sim.save.freeDropAt || 0) - Date.now()) / 1000));
-    const hasStock = (sim.save.dropStock || 0) > 0;
-    const freeReady = left === 0;
-
+    const hasStock = (sim.save.dropStock || 0) > 0, freeReady = left === 0;
     const freeCard = document.createElement("div"); freeCard.className = "item-card"; freeCard.style.borderColor = "#4ade80";
-    freeCard.innerHTML = `<div class="ic-ico">🎁</div><h3>${hasStock ? `Saved Drop (×${sim.save.dropStock})` : "Free Drop"}</h3><p>Refreshes every 45s • Random Rarity Guardian!</p><button class="btn-green" style="width:100%" type="button" ${!hasStock && !freeReady ? "disabled" : ""}>${hasStock ? "OPEN FREE!" : (freeReady ? "CLAIM FREE!" : `${left}s`)}</button>`;
+    freeCard.innerHTML = `<div class="ic-ico">🎁</div><h3>${hasStock ? `Saved Drop (×${sim.save.dropStock})` : "Free Drop"}</h3><p>Every 45s • Random Rarity Guardian!</p><button class="btn-green" style="width:100%" type="button" ${!hasStock && !freeReady ? "disabled" : ""}>${hasStock ? "OPEN FREE!" : (freeReady ? "CLAIM FREE!" : `${left}s`)}</button>`;
     freeCard.querySelector("button").onclick = () => {
       if (hasStock) sim.save.dropStock -= 1;
       else if (freeReady) sim.save.freeDropAt = Date.now() + 45000;
@@ -3394,7 +3821,6 @@ button:disabled { opacity: 0.48; cursor: default; }
     pCard.innerHTML = `<div class="ic-ico">💎</div><h3>Crystal Drop</h3><p>Guaranteed Crystal / Mythic / Prismatic!</p><button class="btn-purple-sm" style="width:100%;padding:9px;" type="button" ${sim.save.gems < 22 ? "disabled" : ""}>💎 22</button>`;
     pCard.querySelector("button").onclick = () => { if (sim.save.gems < 22) return; sim.save.gems -= 22; startDropOpen("crystal"); };
     shop.appendChild(pCard);
-
     $("dropModal").classList.add("open");
   }
 
@@ -3417,45 +3843,32 @@ button:disabled { opacity: 0.48; cursor: default; }
     if (!activeDrop || activeDrop.opened) return;
     const btn = $("dropStageBtn");
     btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake");
-    activeDrop.taps -= 1;
-    A.hit();
-    if (activeDrop.taps > 0) {
-      $("dropHint").textContent = `TAP ${activeDrop.taps}× MORE!`;
-      return;
-    }
+    activeDrop.taps -= 1; A.hit();
+    if (activeDrop.taps > 0) { $("dropHint").textContent = `TAP ${activeDrop.taps}× MORE!`; return; }
     activeDrop.opened = true;
-    const { res } = activeDrop;
-    const rar = M.RARITIES[res.rar];
-    sim.save.gold += res.gold;
-    sim.save.gems += res.gems;
-    sim.addGuardian(res.guardian.id);
-    sim.persist();
+    sim.save.stats.dropsOpened = (sim.save.stats.dropsOpened || 0) + 1;
+    const { res } = activeDrop, rar = M.RARITIES[res.rar];
+    sim.save.gold += res.gold; sim.save.gems += res.gems;
+    sim.addGuardian(res.guardian.id); sim.persist();
     $("dropRarTag").textContent = rar.label;
     $("dropRarTag").style.background = rar.color;
     $("dropBigIcon").textContent = res.guardian.ico;
     $("dropHint").textContent = res.guardian.name;
     $("dropLoot").innerHTML = `<div class="rew-chip">${res.guardian.ico} +${res.guardian.cps}/s</div><div class="rew-chip">🪙 +${res.gold}</div>${res.gems ? `<div class="rew-chip">💎 +${res.gems}</div>` : ""}`;
-    $("dropLoot").classList.remove("hidden");
-    $("btnClaimDrop").classList.remove("hidden");
-    A.win();
-    syncUI();
+    $("dropLoot").classList.remove("hidden"); $("btnClaimDrop").classList.remove("hidden");
+    A.win(); syncUI();
   }
 
-  // ====== TROPHY ROAD ======
   function openTrophyModal() {
     A.tap();
     $("trCount").textContent = fmt(sim.save.trophies || 0);
     const list = $("trophyList"); list.innerHTML = "";
     M.TROPHY_ROAD.forEach((tr) => {
-      const done = !!sim.save.claimedTR[tr.id];
-      const ok = !done && (sim.save.trophies || 0) >= tr.trophies;
+      const done = !!sim.save.claimedTR[tr.id], ok = !done && (sim.save.trophies || 0) >= tr.trophies;
       const c = document.createElement("div"); c.className = "item-card";
       if (ok) c.style.borderColor = "#22c55e";
       c.innerHTML = `<span class="diff-tag">🏆 ${tr.trophies}</span><div class="ic-ico">${tr.ico}</div><h3>${tr.label}</h3><button class="${done ? "btn-ghost-sm" : (ok ? "btn-green" : "btn-ghost-sm")}" style="width:100%" type="button" ${!ok ? "disabled" : ""}>${done ? "CLAIMED" : (ok ? "CLAIM!" : "LOCKED")}</button>`;
-      c.querySelector("button").onclick = () => {
-        const claimed = sim.claimTrophy(tr.id);
-        if (claimed) { showToast(`Claimed ${claimed.label}!`); openTrophyModal(); }
-      };
+      c.querySelector("button").onclick = () => { const cl = sim.claimTrophy(tr.id); if (cl) { showToast(`Claimed ${cl.label}!`); openTrophyModal(); } };
       list.appendChild(c);
     });
     $("trophyModal").classList.add("open");
@@ -3482,7 +3895,7 @@ button:disabled { opacity: 0.48; cursor: default; }
     const idx = M.RAID_BASES.findIndex((x) => x.id === res.base.id);
     const next = M.RAID_BASES[idx + 1] || M.RAID_BASES[0];
     $("btnResAction").textContent = res.stars >= 1 ? (idx < M.RAID_BASES.length - 1 ? "NEXT RAID" : "PLAY AGAIN") : "RETRY";
-    $("btnResAction").onclick = () => { closeModals(); sim.startRaid(res.stars >= 1 ? next.id : res.base.id); ren.resize(); };
+    $("btnResAction").onclick = () => { closeModals(); sim.startRaid(res.stars >= 1 ? next.id : res.base.id); ren.resize(true); };
     $("resultModal").classList.add("open");
   }
 
@@ -3504,22 +3917,28 @@ button:disabled { opacity: 0.48; cursor: default; }
     $("hudTop").classList.remove("hidden");
     $("hudBottom").classList.remove("hidden");
     $("eventPill").classList.remove("hidden");
+    $("camControls").classList.remove("hidden");
+    ren.resize(true);
     syncUI();
-    showToast("Claim your FREE 🎁 DROP, build Mines & DEFEND!");
+    showToast("Drag/pinch to explore! Open 🎁 DROP or unlock 6 HEROES!");
   };
+  $("btnZoomIn").onclick = () => ren.zoomBy(1.22);
+  $("btnZoomOut").onclick = () => ren.zoomBy(0.82);
+  $("btnRecenter").onclick = () => ren.recenter();
   $("btnStartWave").onclick = () => { selectedBuildType = null; selectedBuildingId = null; ren.selectedTile = null; sim.startWave(); };
   $("btnDash").onclick = () => sim.triggerHeroDash();
-  $("btnMeteor").onclick = () => { if (sim.meteorCd > 0) return; targetingMeteor = !targetingMeteor; canvas.classList.toggle("targeting", targetingMeteor); if (targetingMeteor) showToast("Tap ANYWHERE on the island for METEOR!"); syncUI(); };
-  $("btnRaidMeteor").onclick = () => { if (sim.meteorCd > 0) return; targetingMeteor = !targetingMeteor; canvas.classList.toggle("targeting", targetingMeteor); if (targetingMeteor) showToast("Tap the fortress to drop METEOR!"); syncUI(); };
+  $("btnMeteor").onclick = () => { if (sim.meteorCd > 0) return; targetingMeteor = !targetingMeteor; canvas.classList.toggle("targeting", targetingMeteor); if (targetingMeteor) showToast("Tap ANYWHERE for METEOR!"); syncUI(); };
+  $("btnRaidMeteor").onclick = () => { if (sim.meteorCd > 0) return; targetingMeteor = !targetingMeteor; canvas.classList.toggle("targeting", targetingMeteor); if (targetingMeteor) showToast("Tap fortress for METEOR!"); syncUI(); };
   $("btnRage").onclick = () => sim.castRage();
   $("btnRaidRage").onclick = () => sim.castRage();
   $("btnSpeed").onclick = () => { A.tap(); sim.speedMult = sim.speedMult === 1 ? 2 : 1; showToast(`Combat Speed: ${sim.speedMult}×`); syncUI(); };
   $("btnOpenRaid").onclick = openRaidModal; $("btnCloseRaid").onclick = closeModals;
   $("btnOpenArmy").onclick = openArmyModal; $("btnCloseArmy").onclick = closeModals;
+  $("btnQuests").onclick = openQuestsModal; $("btnCloseQuests").onclick = closeModals;
   $("btnOpenVault").onclick = openVaultModal; $("btnCloseVault").onclick = closeModals;
   $("btnFuse").onclick = () => {
     const r = sim.fuseGuardians();
-    if (r) { showToast(`FUSED → ${r.ico} ${r.name} (${M.RARITIES[r.rar].label})!`); openVaultModal(); }
+    if (r) { showToast(`FUSED → ${r.ico} ${r.name}!`); openVaultModal(); }
     else showToast("Need 3 extra Guardians of same rarity in Backpack!");
   };
   $("btnOpenDrop").onclick = openDropShop; $("btnCloseDrop").onclick = closeModals;
@@ -3530,9 +3949,9 @@ button:disabled { opacity: 0.48; cursor: default; }
   $("btnSelSell").onclick = () => { if (selectedBuildingId) { sim.sellBuilding(selectedBuildingId); selectedBuildingId = null; ren.selectedTile = null; syncUI(); } };
   $("btnSelClose").onclick = () => { selectedBuildingId = null; ren.selectedTile = null; syncUI(); };
   $("btnMute").onclick = () => { const m = !A.isMuted(); A.setMuted(m); $("btnMute").textContent = m ? "🔇" : "🔊"; };
-  $("btnReset").onclick = () => { if (confirm("Restart Crownvale from scratch?")) { sim.resetAll(); selectedBuildType = null; selectedBuildingId = null; ren.selectedTile = null; syncUI(); } };
+  $("btnReset").onclick = () => { if (confirm("Restart Crownvale from scratch?")) { sim.resetAll(); selectedBuildType = null; selectedBuildingId = null; ren.selectedTile = null; ren.resize(true); syncUI(); } };
 
-  // ====== MAIN 60FPS LOOP ======
+  // ====== 60FPS LOOP ======
   let last = performance.now(), uiTick = 0;
   function frame(now) {
     const dt = (now - last) / 1000; last = now;
