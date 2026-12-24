@@ -8,5 +8,6 @@ services:
     name: mindisles
     runtime: static
     branch: main
+    autoDeployTrigger: commit
     buildCommand: "true"
     staticPublishPath: .
