@@ -1,6 +1,6 @@
 from pathlib import Path
 root = Path(__file__).resolve().parent
-css = (root / "style-v2.css").read_text(encoding="utf-8")
+css = (root / "unciv-style.css").read_text(encoding="utf-8")
 data_files = [
     "data-roles.js",
     "variants.js",
@@ -12,10 +12,11 @@ data_files = [
     "questions-software-b2.js",
     "ruleset-data.js",
     "campaign-data.js",
+    "unciv-map-data.js",
 ]
 data = "\n;\n".join((root / name).read_text(encoding="utf-8") for name in data_files)
-engine = (root / "game-v2.js").read_text(encoding="utf-8")
-html = (root / "template-v2.html").read_text(encoding="utf-8")
+engine = (root / "unciv-engine.js").read_text(encoding="utf-8")
+html = (root / "unciv-template.html").read_text(encoding="utf-8")
 html = html.replace("/*__CSS__*/", css)
 html = html.replace("/*__DATA__*/", data)
 html = html.replace("/*__ENGINE__*/", engine)

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="description" content="MindIsles — Unciv-style 4X hex knowledge strategy game with real PNG characters, Fog of War, 10-level paths, LV 11 Boss Wars, and NPC turn clashes." />
+  <title>MindIsles — Knowledge 4X Strategy</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,3 59,18 59,46 32,61 5,46 5,18' fill='%23ffb52e' stroke='%23fff0b3' stroke-width='4'/%3E%3Cpolygon points='32,16 46,24 46,40 32,48 18,40 18,24' fill='%230c1a2e'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" as="image" href="assets/bg-path-arena.jpg" />
+  <link rel="preload" as="image" href="assets/bg-boss-arena.jpg" />
+  <link rel="preload" as="image" href="assets/sprites/math.png" />
+  <link rel="preload" as="image" href="assets/sprites/chem.png" />
+  <link rel="preload" as="image" href="assets/sprites/aero.png" />
+  <link rel="preload" as="image" href="assets/sprites/dev.png" />
+  <link rel="preload" as="image" href="assets/sprites/debug.png" />
+  <link rel="preload" as="image" href="assets/sprites/phys.png" />
+  <link rel="preload" as="image" href="assets/sprites/c_expert.png" />
+  <link rel="preload" as="image" href="assets/sprites/java_expert.png" />
+  <link rel="preload" as="image" href="assets/sprites/enemy_tech.png" />
+  <link rel="preload" as="image" href="assets/sprites/enemy_coder.png" />
+  <link rel="preload" as="image" href="assets/sprites/enemy_phys.png" />
+  <link rel="preload" as="image" href="assets/sprites/boss_crimson.png" />
+  <link rel="preload" as="image" href="assets/sprites/boss_obsidian.png" />
+  <link rel="preload" as="image" href="assets/portraits/math.png" />
+  <link rel="preload" as="image" href="assets/portraits/chem.png" />
+  <link rel="preload" as="image" href="assets/portraits/aero.png" />
+  <link rel="preload" as="image" href="assets/portraits/dev.png" />
+  <link rel="preload" as="image" href="assets/portraits/debug.png" />
+  <link rel="preload" as="image" href="assets/portraits/phys.png" />
+  <link rel="preload" as="image" href="assets/portraits/c_expert.png" />
+  <link rel="preload" as="image" href="assets/portraits/java_expert.png" />
+  <link rel="preload" as="image" href="assets/portraits/boss_crimson.png" />
+  <link rel="preload" as="image" href="assets/portraits/boss_obsidian.png" />
+  <style>/*__CSS__*/</style>
+</head>
+<body>
+  <div id="app">
+    <!-- ========== SCREEN 1: UNCIV-STYLE HEX WORLD SCREEN ========== -->
+    <section id="worldScreen" class="screen active" aria-label="Hex World Map">
+      <header class="unciv-topbar">
+        <div class="tb-group">
+          <div class="tb-stat" title="Knowledge Stars"><i class="dot star"></i><span id="tbStars">60</span><em id="tbStarY">+8</em></div>
+          <div class="tb-stat" title="Academia"><i class="dot acad"></i><span id="tbAcad">120</span><em id="tbAcadY">+10</em></div>
+          <button id="tbTechPill" class="tb-tech-pill" type="button" title="Current Research">
+            <span id="tbTechName">Choose Tech</span>
+            <span class="tb-tech-bar"><div id="tbTechFill" style="width:0%"></div></span>
+          </button>
+          <span id="tbEra" class="tb-era">ERA I</span>
+          <span id="tbTurn" class="tb-turn">T1</span>
+        </div>
+        <div class="tb-group">
+          <button id="btnTech" class="tb-btn accent" type="button">TECH</button>
+          <button id="btnArmy" class="tb-btn" type="button">ARMY</button>
+          <button id="btnOverview" class="tb-btn" type="button">EMP</button>
+          <button id="btnMenu" class="tb-btn" type="button" aria-label="Menu">≡</button>
+        </div>
+      </header>
+
+      <canvas id="worldCanvas"></canvas>
+
+      <div class="map-zoom-controls">
+        <button id="btnZoomIn" class="zoom-btn" type="button" title="Zoom in">+</button>
+        <button id="btnZoomOut" class="zoom-btn" type="button" title="Zoom out">−</button>
+        <button id="btnRecenter" class="zoom-btn" type="button" title="Center on Hero">⌂</button>
+      </div>
+
+      <div id="rivalBanner" class="rival-banner">RIVAL FACTIONS ACTING…</div>
+      <div id="worldToast" class="world-toast"></div>
+
+      <!-- Classic Unciv Bottom-Left Selected Unit / Tile Panel -->
+      <div id="unitTilePanel" class="unciv-unit-panel"></div>
+
+      <!-- Classic Unciv Bottom-Right Smart Next-Action Button -->
+      <button id="btnNextAction" class="unciv-next-btn" type="button">
+        <small id="nextActionSub">TURN 1</small>
+        <strong id="nextActionTitle">NEXT TURN</strong>
+      </button>
+    </section>
+
+    <!-- ========== SCREEN 2: MINDISLES KNOWLEDGE CLASH ARENA ========== -->
+    <section id="battleScreen" class="screen" aria-label="Knowledge Clash Arena">
+      <img id="arenaBg" class="screen-bg" src="assets/bg-path-arena.jpg" alt="" />
+      <canvas id="vfxCanvas"></canvas>
+
+      <div class="arena-hud-top">
+        <div id="playerShields" class="shields"></div>
+        <div class="arena-stage-tag">
+          <div id="stagePill" class="stage-pill">PATH 1 • LV 1</div>
+          <div id="bossHpWrap" class="boss-hp-wrap"><div id="bossHpFill" class="boss-hp-fill" style="width:100%"></div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div id="enemyShields" class="shields"></div>
+          <button id="btnExplain" class="icon-btn" type="button" title="Insight">?</button>
+          <button id="btnLeaveBattle" class="icon-btn" type="button" title="Retreat">←</button>
+        </div>
+      </div>
+
+      <div id="qPopup" class="q-popup hidden">
+        <div id="qBadge" class="q-badge">MATH • YOUR TURN</div>
+        <div id="qText" class="q-text"></div>
+        <div id="qOpts" class="q-opts"></div>
+        <div id="qReadonlyNote" class="q-readonly-note" style="display:none;"></div>
+      </div>
+
+      <div id="turnChoiceBox" class="turn-choice-box hidden">
+        <div id="turnChoiceTitle" class="turn-choice-title">WHO STARTS FIRST?</div>
+        <div id="combatPreview" class="combat-preview"></div>
+        <div class="turn-choice-btns">
+          <button id="btnYouFirst" class="act-btn primary" type="button" style="padding:10px 18px;font-size:12px;">YOU FIRST</button>
+          <button id="btnEnemyFirst" class="act-btn danger" type="button" style="padding:10px 18px;font-size:12px;">ENEMY FIRST</button>
+        </div>
+      </div>
+
+      <div id="arenaFloor" class="arena-floor"></div>
+      <div id="arenaSquadBar" class="arena-squad-bar"></div>
+    </section>
+
+    <!-- ========== MODALS: TECH, ARMY, CITY, OVERVIEW, PEDIA, MENU, RESULT, EXPLAIN ========== -->
+    <div id="techModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-head"><h2>ACADEMIA TECH TREE</h2><button id="btnCloseTech" class="icon-btn" type="button">×</button></div>
+        <div class="tech-era-row"><span>ERA I • FOUNDATIONS</span><span>ERA II • ENGINEERING</span><span>ERA III • FRONTIER</span></div>
+        <div class="tech-board-wrap">
+          <div id="techBoard" class="tech-board"><svg id="techLinesSvg" class="tech-lines-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="armyModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-head"><h2>ARMY &amp; PROMOTIONS</h2><button id="btnCloseArmy" class="icon-btn" type="button">×</button></div>
+        <div id="armyGrid" class="squad-grid"></div>
+      </div>
+    </div>
+
+    <div id="cityModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-head"><h2 id="cityTitle">SOLAR HIVE</h2><button id="btnCloseCity" class="icon-btn" type="button">×</button></div>
+        <div id="cityBody"></div>
+      </div>
+    </div>
+
+    <div id="overviewModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-head"><h2>EMPIRE OVERVIEW</h2><button id="btnCloseOverview" class="icon-btn" type="button">×</button></div>
+        <div id="overviewBody" class="two-col"></div>
+      </div>
+    </div>
+
+    <div id="pediaModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-head"><h2>HIVE-PEDIA</h2><button id="btnClosePedia" class="icon-btn" type="button">×</button></div>
+        <div id="pediaTabs" class="tabs-row"></div>
+        <div id="pediaBody" class="two-col"></div>
+      </div>
+    </div>
+
+    <div id="menuModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-card" style="width:min(360px,92vw);">
+        <div class="modal-head"><h2>MENU</h2><button id="btnCloseMenu" class="icon-btn" type="button">×</button></div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button id="btnOpenPedia" class="act-btn" type="button" style="padding:10px;">📖 HIVE-PEDIA (RULES)</button>
+          <button id="btnToggleMute" class="act-btn" type="button" style="padding:10px;">🔊 SOUND: ON</button>
+          <button id="btnResetGame" class="act-btn danger" type="button" style="padding:10px;">↺ NEW GAME (RESET)</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="resultModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-card result-card">
+        <div id="resultTitle" class="result-title">VICTORY</div>
+        <div id="resultSub" style="font-size:13px;color:var(--muted);font-weight:700;"></div>
+        <div id="resultRewards" class="result-rewards"></div>
+        <div id="resultBtns" class="result-btns"></div>
+      </div>
+    </div>
+
+    <div id="explainModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-card" style="width:min(420px,92vw);">
+        <div class="modal-head"><h2 id="explainTitle">KEY INSIGHT</h2><button id="btnCloseExplain" class="icon-btn" type="button">×</button></div>
+        <div id="explainBody" style="font-size:14px;line-height:1.5;color:#dce8f8;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>/*__DATA__*/</script>
+  <script>/*__ENGINE__*/</script>
+</body>
+</html>
