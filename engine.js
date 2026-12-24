@@ -128,7 +128,8 @@ function applyPassive(initial){
 function ensureAudio(){if(!state.sound)return null;try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==="suspended")audioCtx.resume();return audioCtx;}catch(e){return null;}}
 function tone(freq,dur,type,delay){const ctx=ensureAudio();if(!ctx)return;try{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type||"sine";o.frequency.value=freq;g.gain.setValueAtTime(.0001,ctx.currentTime+(delay||0));g.gain.exponentialRampToValueAtTime(.14,ctx.currentTime+(delay||0)+.02);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+(delay||0)+(dur||.15));o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+(delay||0));o.stop(ctx.currentTime+(delay||0)+(dur||.15)+.03);}catch(e){}}
 function sound(kind){if(kind==="click")tone(620,.07,"sine",0);else if(kind==="correct"){tone(660,.12,"sine",0);tone(880,.16,"sine",.09);}else if(kind==="wrong")tone(170,.22,"sawtooth",0);else if(kind==="power"){tone(440,.12,"triangle",0);tone(740,.18,"triangle",.08);}else if(kind==="win"){tone(523,.14,"triangle",0);tone(659,.14,"triangle",.1);tone(784,.16,"triangle",.2);tone(1046,.25,"triangle",.3);}else if(kind==="golden"){tone(784,.15,"triangle",0);tone(987,.15,"triangle",.1);tone(1318,.3,"triangle",.2);}}
-function toast(msg){const box=$("toastBox");const el=document.createElement("div");el.className="toast";el.textContent=msg;box.appendChild(el);setTimeout(()=>{el.style.opacity="0";setTimeout(()=>el.remove(),250);},3200);}
+function positionToastBox(){const box=$("toastBox");const bar=document.querySelector(".topbar");if(!box||!bar)return;let bottom=0;try{bottom=bar.getBoundingClientRect().bottom;}catch(e){bottom=0;}if(bottom>0)box.style.top=(bottom+10)+"px";}
+function toast(msg){positionToastBox();const box=$("toastBox");const el=document.createElement("div");el.className="toast";el.textContent=msg;box.appendChild(el);setTimeout(()=>{el.style.opacity="0";setTimeout(()=>el.remove(),250);},3200);}
 function checkAchievements(){
  const newly=[];
  ACHIEVEMENTS.forEach(a=>{if(state.achievements.indexOf(a.id)<0&&a.test(state)){state.achievements.push(a.id);newly.push(a);}});
@@ -407,6 +408,7 @@ function renderVault(){
 function setZoom(f){view.scale=Math.max(.55,Math.min(3.2,view.scale*f));renderView();}
 function resetView(){view={cx:0,cy:0,scale:1};renderView();}
 function attachEvents(){
+ window.addEventListener("resize",positionToastBox);
  $("enterBtn").addEventListener("click",()=>openRoleSwitcher(selectedCellId));
  $("vaultBtn").addEventListener("click",()=>{vaultFilterCell=null;renderVault();openModal("vaultModal");});
  $("helpBtn").addEventListener("click",()=>openModal("helpModal"));
@@ -460,7 +462,7 @@ function attachEvents(){
 }
 function init(){
  buildCells();loadState();applyPassive(true);
- attachEvents();renderAll();save();
+ attachEvents();renderAll();positionToastBox();save();
  setInterval(()=>{state.focus=Math.min(100,state.focus+focusGainPerTick());state.lastSeen=Date.now();save();renderResources();if(run)updateArenaHead();},5000);
  if(freshHive)setTimeout(()=>toast("Welcome to MindIsles! Tap the glowing Core Cell, scout a neighbor, then prove a role."),350);
  checkAchievements();

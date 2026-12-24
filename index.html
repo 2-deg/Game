@@ -157,7 +157,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(255,213,92,
 .ach.unlocked{opacity:1;border-color:rgba(255,211,92,.5);background:rgba(255,181,46,.10)}
 .ach b{display:block;margin:6px 0 4px}
 .ach span{color:var(--muted);font-size:12.5px;line-height:1.4}
-#toastBox{position:fixed;left:50%;top:14px;bottom:auto;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(92vw,560px)}
+#toastBox{position:fixed;left:50%;top:98px;bottom:auto;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(92vw,560px)}
 .toast{max-width:100%;padding:12px 15px;border-radius:999px;background:rgba(8,24,48,.96);border:1px solid rgba(255,211,92,.45);box-shadow:var(--shadow);font-weight:850;font-size:13.5px;text-align:center;animation:toastIn .25s ease;pointer-events:none}
 .footer{color:var(--muted);text-align:center;font-size:12.5px;padding:18px}
 .hex-cell{cursor:pointer}
@@ -181,7 +181,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(255,213,92,
   .pill{padding:7px 9px;font-size:12px}.map-wrap{height:58vh;min-height:360px}.options{grid-template-columns:1fr}
   .role-grid{grid-template-columns:1fr 1fr}.role-spec{min-height:48px}
   .modal{padding:14px}.foot-actions{width:100%}.foot-actions .btn{flex:1}
-  #toastBox{top:10px;width:min(94vw,560px)}
+  #toastBox{top:180px;width:min(94vw,560px)}
   .arena-top{gap:9px;flex-wrap:nowrap}
   .arena-tools .tries{font-size:18px;letter-spacing:2px}
   .arena-tools .small{font-size:11px}
@@ -194,7 +194,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(255,213,92,
 </head>
 <body>
 <div class="app">
-  <header class="topbar">
+  <header class="topbar" id="topbar">
     <div class="brand">
       <div class="logo" aria-hidden="true">⬡</div>
       <div>
@@ -872,7 +872,8 @@ function applyPassive(initial){
 function ensureAudio(){if(!state.sound)return null;try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==="suspended")audioCtx.resume();return audioCtx;}catch(e){return null;}}
 function tone(freq,dur,type,delay){const ctx=ensureAudio();if(!ctx)return;try{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type||"sine";o.frequency.value=freq;g.gain.setValueAtTime(.0001,ctx.currentTime+(delay||0));g.gain.exponentialRampToValueAtTime(.14,ctx.currentTime+(delay||0)+.02);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+(delay||0)+(dur||.15));o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+(delay||0));o.stop(ctx.currentTime+(delay||0)+(dur||.15)+.03);}catch(e){}}
 function sound(kind){if(kind==="click")tone(620,.07,"sine",0);else if(kind==="correct"){tone(660,.12,"sine",0);tone(880,.16,"sine",.09);}else if(kind==="wrong")tone(170,.22,"sawtooth",0);else if(kind==="power"){tone(440,.12,"triangle",0);tone(740,.18,"triangle",.08);}else if(kind==="win"){tone(523,.14,"triangle",0);tone(659,.14,"triangle",.1);tone(784,.16,"triangle",.2);tone(1046,.25,"triangle",.3);}else if(kind==="golden"){tone(784,.15,"triangle",0);tone(987,.15,"triangle",.1);tone(1318,.3,"triangle",.2);}}
-function toast(msg){const box=$("toastBox");const el=document.createElement("div");el.className="toast";el.textContent=msg;box.appendChild(el);setTimeout(()=>{el.style.opacity="0";setTimeout(()=>el.remove(),250);},3200);}
+function positionToastBox(){const box=$("toastBox");const bar=document.querySelector(".topbar");if(!box||!bar)return;let bottom=0;try{bottom=bar.getBoundingClientRect().bottom;}catch(e){bottom=0;}if(bottom>0)box.style.top=(bottom+10)+"px";}
+function toast(msg){positionToastBox();const box=$("toastBox");const el=document.createElement("div");el.className="toast";el.textContent=msg;box.appendChild(el);setTimeout(()=>{el.style.opacity="0";setTimeout(()=>el.remove(),250);},3200);}
 function checkAchievements(){
  const newly=[];
  ACHIEVEMENTS.forEach(a=>{if(state.achievements.indexOf(a.id)<0&&a.test(state)){state.achievements.push(a.id);newly.push(a);}});
@@ -1151,6 +1152,7 @@ function renderVault(){
 function setZoom(f){view.scale=Math.max(.55,Math.min(3.2,view.scale*f));renderView();}
 function resetView(){view={cx:0,cy:0,scale:1};renderView();}
 function attachEvents(){
+ window.addEventListener("resize",positionToastBox);
  $("enterBtn").addEventListener("click",()=>openRoleSwitcher(selectedCellId));
  $("vaultBtn").addEventListener("click",()=>{vaultFilterCell=null;renderVault();openModal("vaultModal");});
  $("helpBtn").addEventListener("click",()=>openModal("helpModal"));
@@ -1204,7 +1206,7 @@ function attachEvents(){
 }
 function init(){
  buildCells();loadState();applyPassive(true);
- attachEvents();renderAll();save();
+ attachEvents();renderAll();positionToastBox();save();
  setInterval(()=>{state.focus=Math.min(100,state.focus+focusGainPerTick());state.lastSeen=Date.now();save();renderResources();if(run)updateArenaHead();},5000);
  if(freshHive)setTimeout(()=>toast("Welcome to MindIsles! Tap the glowing Core Cell, scout a neighbor, then prove a role."),350);
  checkAchievements();

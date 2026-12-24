@@ -148,7 +148,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(255,213,92,
 .ach.unlocked{opacity:1;border-color:rgba(255,211,92,.5);background:rgba(255,181,46,.10)}
 .ach b{display:block;margin:6px 0 4px}
 .ach span{color:var(--muted);font-size:12.5px;line-height:1.4}
-#toastBox{position:fixed;left:50%;top:14px;bottom:auto;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(92vw,560px)}
+#toastBox{position:fixed;left:50%;top:98px;bottom:auto;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(92vw,560px)}
 .toast{max-width:100%;padding:12px 15px;border-radius:999px;background:rgba(8,24,48,.96);border:1px solid rgba(255,211,92,.45);box-shadow:var(--shadow);font-weight:850;font-size:13.5px;text-align:center;animation:toastIn .25s ease;pointer-events:none}
 .footer{color:var(--muted);text-align:center;font-size:12.5px;padding:18px}
 .hex-cell{cursor:pointer}
@@ -172,7 +172,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(255,213,92,
   .pill{padding:7px 9px;font-size:12px}.map-wrap{height:58vh;min-height:360px}.options{grid-template-columns:1fr}
   .role-grid{grid-template-columns:1fr 1fr}.role-spec{min-height:48px}
   .modal{padding:14px}.foot-actions{width:100%}.foot-actions .btn{flex:1}
-  #toastBox{top:10px;width:min(94vw,560px)}
+  #toastBox{top:180px;width:min(94vw,560px)}
   .arena-top{gap:9px;flex-wrap:nowrap}
   .arena-tools .tries{font-size:18px;letter-spacing:2px}
   .arena-tools .small{font-size:11px}
