@@ -121,9 +121,9 @@
   const UNITS = {
     hero:   { id: "hero",   name: "Commander", ico: "👑", cost: 0,  hp: 240, dmg: 28, range: 1.1, rate: 0.60, speed: 3.15, color: "#2d7ff9", accent: "#ffd24a", radius: 0.39 },
     knight: { id: "knight", name: "Knight",    ico: "⚔", cost: 35, hp: 110, dmg: 17, range: 0.85, rate: 0.85, speed: 2.1, color: "#2f6fd6", accent: "#e8eef7", radius: 0.30 },
-    archer: { id: "archer", name: "Archer",    ico: "🏹", cost: 40, hp: 62,  dmg: 20, range: 3.45, rate: 0.90, speed: 2.2, color: "#2e9c63", accent: "#f2c14e", radius: 0.27 },
+    archer: { id: "archer", name: "Archer",    ico: "🏹", cost: 40, hp: 62,  dmg: 20, range: 2.95, rate: 0.90, speed: 2.2, color: "#2e9c63", accent: "#f2c14e", radius: 0.27 },
     giant:  { id: "giant",  name: "Golem",     ico: "🛡", cost: 75, hp: 310, dmg: 29, range: 0.95, rate: 1.22, speed: 1.5, color: "#69778f", accent: "#ffd166", radius: 0.44, siege: 1.8 },
-    mage:   { id: "mage",   name: "Pyromage",  ico: "🔥", cost: 65, hp: 70,  dmg: 35, range: 3.15, rate: 1.28, speed: 1.9, color: "#7b43c9", accent: "#ff9b42", radius: 0.29, splash: 1.1 }
+    mage:   { id: "mage",   name: "Pyromage",  ico: "🔥", cost: 65, hp: 70,  dmg: 35, range: 2.65, rate: 1.28, speed: 1.9, color: "#7b43c9", accent: "#ff9b42", radius: 0.29, splash: 1.1 }
   };
 
   // Much stronger, diverse enemy wave archetypes (summoner, tank, flying wall-skipper, titan boss!)
@@ -163,7 +163,7 @@
   // 5 Raidable Enemy Fortresses (True Clash-of-Clans-style drop-and-raid!)
   const RAID_BASES = [
     {
-      id: "r1", name: "Oakwatch Camp", diff: "EASY", rewardGold: 180, rewardGems: 10,
+      id: "r1", name: "Oakwatch Camp", diff: "EASY", rewardGold: 220, rewardGems: 10, rewardTrophies: 21, hpMult: 1.65,
       grid: [
         "WWWWWWWWWWWWWWWW",
         "WWGGGGGGGGGGGGWW",
@@ -177,17 +177,18 @@
         "WWWWWWWWWWWWWWWW"
       ],
       buildings: [
-        { type: "keep",   x: 7, y: 4, lv: 1 },
+        { type: "keep",   x: 7, y: 4, lv: 2 },
         { type: "mine",   x: 6, y: 5, lv: 1 },
         { type: "mine",   x: 9, y: 5, lv: 1 },
-        { type: "archer", x: 9, y: 4, lv: 1 },
+        { type: "archer", x: 9, y: 4, lv: 2 },
+        { type: "archer", x: 6, y: 3, lv: 1 },
         { type: "wall",   x: 5, y: 4, lv: 1 },
         { type: "wall",   x: 5, y: 5, lv: 1 }
       ],
-      guards: [{ type: "goblin", x: 8, y: 4 }, { type: "goblin", x: 6, y: 4 }]
+      guards: [{ type: "goblin", x: 8, y: 4 }, { type: "goblin", x: 6, y: 4 }, { type: "archer", x: 8, y: 5 }]
     },
     {
-      id: "r2", name: "Timber Fort", diff: "MEDIUM", rewardGold: 340, rewardGems: 16,
+      id: "r2", name: "Timber Fort", diff: "MEDIUM", rewardGold: 420, rewardGems: 16, rewardTrophies: 36, hpMult: 1.95,
       grid: [
         "WWWWWWWWWWWWWWWW",
         "WWGGGGGGGGGGGGWW",
@@ -202,17 +203,20 @@
       ],
       buildings: [
         { type: "keep",   x: 7, y: 4, lv: 2 },
-        { type: "archer", x: 6, y: 3, lv: 1 },
-        { type: "archer", x: 9, y: 5, lv: 1 },
+        { type: "cannon", x: 8, y: 4, lv: 2 },
+        { type: "archer", x: 6, y: 3, lv: 2 },
+        { type: "archer", x: 9, y: 5, lv: 2 },
         { type: "mine",   x: 9, y: 3, lv: 2 },
         { type: "mine",   x: 6, y: 5, lv: 2 },
-        { type: "wall",   x: 5, y: 3, lv: 1 }, { type: "wall", x: 5, y: 4, lv: 1 }, { type: "wall", x: 5, y: 5, lv: 1 },
-        { type: "wall",   x: 10, y: 3, lv: 1 }, { type: "wall", x: 10, y: 4, lv: 1 }, { type: "wall", x: 10, y: 5, lv: 1 }
+        { type: "wall",   x: 5, y: 3, lv: 2 }, { type: "wall", x: 5, y: 4, lv: 2 }, { type: "wall", x: 5, y: 5, lv: 2 },
+        { type: "wall",   x: 10, y: 3, lv: 2 }, { type: "wall", x: 10, y: 4, lv: 2 }, { type: "wall", x: 10, y: 5, lv: 2 },
+        { type: "wall",   x: 6, y: 2, lv: 1 }, { type: "wall", x: 7, y: 2, lv: 1 },
+        { type: "wall",   x: 8, y: 6, lv: 1 }, { type: "wall", x: 9, y: 6, lv: 1 }
       ],
-      guards: [{ type: "goblin", x: 7, y: 3 }, { type: "archer", x: 8, y: 5 }, { type: "brute", x: 8, y: 4 }]
+      guards: [{ type: "brute", x: 7, y: 3 }, { type: "archer", x: 8, y: 5 }, { type: "brute", x: 8, y: 3 }]
     },
     {
-      id: "r3", name: "Iron Bastion", diff: "HARD", rewardGold: 560, rewardGems: 24,
+      id: "r3", name: "Iron Bastion", diff: "HARD", rewardGold: 680, rewardGems: 24, rewardTrophies: 54, hpMult: 2.25,
       grid: [
         "WWWWWWWWWWWWWWWW",
         "WWGGGGGGGGGGGGWW",
@@ -238,7 +242,7 @@
       guards: [{ type: "brute", x: 6, y: 5 }, { type: "brute", x: 8, y: 4 }, { type: "archer", x: 9, y: 4 }, { type: "goblin", x: 7, y: 3 }]
     },
     {
-      id: "r4", name: "Sunfire Citadel", diff: "EXPERT", rewardGold: 880, rewardGems: 35,
+      id: "r4", name: "Sunfire Citadel", diff: "EXPERT", rewardGold: 1050, rewardGems: 35, rewardTrophies: 81, hpMult: 2.55,
       grid: [
         "WWWWWWWWWWWWWWWW",
         "WWGGGGGGGGGGGGWW",
@@ -265,7 +269,7 @@
       guards: [{ type: "brute", x: 7, y: 5 }, { type: "brute", x: 8, y: 3 }, { type: "archer", x: 8, y: 4 }, { type: "bomber", x: 6, y: 4 }]
     },
     {
-      id: "r5", name: "Emperor's Crown", diff: "BOSS", rewardGold: 1600, rewardGems: 60,
+      id: "r5", name: "Emperor's Crown", diff: "BOSS", rewardGold: 1850, rewardGems: 60, rewardTrophies: 120, hpMult: 2.85,
       grid: [
         "WWWWWWWWWWWWWWWW",
         "WWGGGGGGGGGGGGWW",

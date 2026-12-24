@@ -195,9 +195,9 @@
     $("hudRaidPill").classList.toggle("hidden", !isRaid);
     $("btnOpenRaid").classList.toggle("hidden", isRaid);
     if (isRaid) {
-      const pct = Math.round((sim.raidDestroyed / Math.max(1, sim.raidTotalBuildings)) * 100);
+      const pct = Math.min(100, Math.round(sim.getRaidPct() * 100));
       $("hudRaidStars").textContent = "★".repeat(sim.raidStarsEarned) + "☆".repeat(3 - sim.raidStarsEarned);
-      $("hudRaidPct").textContent = `${pct}%`;
+      $("hudRaidPct").textContent = `${sim.raidBase ? sim.raidBase.name.split(" ")[0] + " • " : ""}${pct}%`;
       $("hudRaidTime").textContent = `${Math.ceil(sim.raidTimer)}s`;
     }
 
@@ -256,14 +256,22 @@
     } else if (isRaid) {
       const rc = $("raidCards"); rc.innerHTML = "";
       const hd = sim.currentHeroDef();
+      const heroAlive = sim.units.some((u) => u.team === "player" && u.type === "hero" && u.hp > 0);
       RAID_ORDER.forEach((id) => {
         const d = id === "hero" ? { ico: hd.ico, name: hd.name.split(" ")[0] } : M.UNITS[id];
         const cnt = sim.raidTroopBudget[id] || 0;
+        const heroSkillMode = id === "hero" && cnt <= 0 && heroAlive;
         const btn = document.createElement("button"); btn.type = "button";
-        btn.className = `b-card ${sim.raidSelectedTroop === id ? "active" : ""} ${cnt <= 0 ? "poor" : ""}`;
-        if (id === "hero") btn.style.borderColor = "#f59e0b";
-        btn.innerHTML = `<span class="b-ico">${d.ico}</span><strong>${d.name}</strong><small>×${cnt}</small>`;
-        btn.onclick = () => { A.tap(); targetingMeteor = false; canvas.classList.remove("targeting"); sim.raidSelectedTroop = id; syncUI(); };
+        btn.className = `b-card ${!heroSkillMode && sim.raidSelectedTroop === id ? "active" : ""} ${(!heroSkillMode && cnt <= 0) ? "poor" : ""}`;
+        if (id === "hero") btn.style.borderColor = heroSkillMode && sim.dashCd <= 0 ? "#22d3ee" : "#f59e0b";
+        const sub = heroSkillMode ? (sim.dashCd > 0 ? `${sim.dashCd.toFixed(0)}s` : (hd.skillIco || "⚡") + "CAST") : `×${cnt}`;
+        btn.innerHTML = `<span class="b-ico">${d.ico}</span><strong>${d.name}</strong><small>${sub}</small>`;
+        btn.onclick = () => {
+          A.tap(); targetingMeteor = false; canvas.classList.remove("targeting");
+          if (heroSkillMode) { sim.triggerHeroDash(); }
+          else { sim.raidSelectedTroop = id; }
+          syncUI();
+        };
         rc.appendChild(btn);
       });
       $("raidMetLbl").textContent = sim.meteorCd > 0 ? `${sim.meteorCd.toFixed(0)}s` : (targetingMeteor ? "TAP!" : "RDY");
@@ -302,7 +310,7 @@
       const g = sim.guardianDef(b.stealGuardian);
       const rar = g ? M.RARITIES[g.rar] : M.RARITIES.common;
       const el = document.createElement("div"); el.className = "item-card";
-      el.innerHTML = `<span class="diff-tag ${b.diff.toLowerCase()}">${b.diff}</span><h3>${b.name}</h3><div class="stars-badge">${"★".repeat(st)}${"☆".repeat(3 - st)}</div>${g ? `<div class="steal-chip" style="border-color:${rar.color};color:${rar.color};">Steal: ${g.ico} ${g.name}</div>` : ""}<p>🪙${b.rewardGold} • 💎${b.rewardGems} • 🏆+54</p><button class="btn-red-sm" style="width:100%;padding:9px;" type="button">ATTACK</button>`;
+      el.innerHTML = `<span class="diff-tag ${b.diff.toLowerCase()}">${b.diff}</span><h3>${b.name}</h3><div class="stars-badge">${"★".repeat(st)}${"☆".repeat(3 - st)}</div>${g ? `<div class="steal-chip" style="border-color:${rar.color};color:${rar.color};">Steal: ${g.ico} ${g.name}</div>` : ""}<p>🪙${b.rewardGold}+ • 💎${b.rewardGems} • 🏆+${b.rewardTrophies || 54}</p><button class="btn-red-sm" style="width:100%;padding:9px;" type="button">ATTACK</button>`;
       el.querySelector("button").onclick = () => {
         closeModals(); selectedBuildType = null; selectedBuildingId = null; targetingMeteor = false; ren.selectedTile = null;
         sim.startRaid(b.id); ren.resize(true);
@@ -525,7 +533,7 @@
     $("resTitle").textContent = res.stars >= 1 ? "VICTORY!" : "DEFEAT";
     $("resSub").textContent = `${res.base.name} — ${res.pct}% destroyed`;
     $("resRewards").innerHTML = `<div class="rew-chip">🪙 +${res.gold}</div><div class="rew-chip">💎 +${res.gems}</div><div class="rew-chip">🏆 +${res.trophies}</div>${res.stolen ? `<div class="rew-chip" style="border-color:#a855f7;">STOLE ${res.stolen.ico} ${res.stolen.name}!</div>` : ""}`;
-    $("btnResHome").onclick = () => { closeModals(); sim.returnHome(); };
+    $("btnResHome").onclick = () => { closeModals(); sim.returnHome(); ren.resize(true); };
     const idx = M.RAID_BASES.findIndex((x) => x.id === res.base.id);
     const next = M.RAID_BASES[idx + 1] || M.RAID_BASES[0];
     $("btnResAction").textContent = res.stars >= 1 ? (idx < M.RAID_BASES.length - 1 ? "NEXT RAID" : "PLAY AGAIN") : "RETRY";
@@ -554,7 +562,12 @@
     $("camControls").classList.remove("hidden");
     ren.resize(true);
     syncUI();
-    showToast("Drag/pinch to explore! Open 🎁 DROP or unlock 6 HEROES!");
+    if (sim.repairedOnLoad) {
+      sim.repairedOnLoad = false;
+      showToast("Realm auto-repaired! All buildings snapped cleanly onto grass.");
+    } else {
+      showToast("Drag/pinch to explore! Open 🎁 DROP or unlock 6 HEROES!");
+    }
   };
   $("btnZoomIn").onclick = () => ren.zoomBy(1.22);
   $("btnZoomOut").onclick = () => ren.zoomBy(0.82);
@@ -578,7 +591,7 @@
   $("btnOpenDrop").onclick = openDropShop; $("btnCloseDrop").onclick = closeModals;
   $("dropStageBtn").onclick = tapDropStage; $("btnClaimDrop").onclick = () => { closeModals(); syncUI(); };
   $("btnTrophy").onclick = openTrophyModal; $("btnCloseTrophy").onclick = closeModals;
-  $("btnExitRaid").onclick = () => sim.returnHome();
+  $("btnExitRaid").onclick = () => { sim.returnHome(); ren.resize(true); };
   $("btnSelUp").onclick = () => { if (selectedBuildingId) sim.upgradeBuilding(selectedBuildingId); };
   $("btnSelSell").onclick = () => { if (selectedBuildingId) { sim.sellBuilding(selectedBuildingId); selectedBuildingId = null; ren.selectedTile = null; syncUI(); } };
   $("btnSelClose").onclick = () => { selectedBuildingId = null; ren.selectedTile = null; syncUI(); };

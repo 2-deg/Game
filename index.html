@@ -316,12 +316,14 @@ button:disabled { opacity: 0.48; cursor: default; }
   .pill strong { font-size: 11px; }
   .pill em { font-size: 8px; }
   .hud-btn { padding: 4px 7px; font-size: 9.5px; border-radius: 9px; border-width: 2px; }
+  #btnOpenDrop { padding-right: 11px; margin-right: 3px; }
+  .mini-badge { top: -7px; right: -6px; min-width: 14px; height: 14px; padding: 0 3px; font-size: 8.5px; border-width: 1.5px; }
   .hud-icon { width: 26px; height: 26px; font-size: 11px; border-radius: 8px; border-width: 2px; }
   .event-pill { top: 68px; font-size: 9.5px; padding: 2px 10px; }
   .boss-bar { top: 92px; }
   .toast { top: 96px; font-size: 11px; padding: 6px 13px; }
-  .cam-controls { right: 7px; }
-  .cam-btn { width: 31px; height: 31px; font-size: 15px; }
+  .cam-controls { top: 124px; right: 7px; transform: none; flex-direction: row; gap: 4px; }
+  .cam-btn { width: 27px; height: 27px; font-size: 14px; border-radius: 9px; border-width: 2px; background: rgba(255,250,237,0.78); }
   .hud-bottom { bottom: max(8px, env(safe-area-inset-bottom)); }
   .dock { padding: 4.5px 5px; gap: 3.5px; border-radius: 15px; max-width: 98vw; }
   .build-cards { gap: 3px; }
@@ -953,9 +955,9 @@ button:disabled { opacity: 0.48; cursor: default; }
   const UNITS = {
     hero:   { id: "hero",   name: "Commander", ico: "👑", cost: 0,  hp: 240, dmg: 28, range: 1.1, rate: 0.60, speed: 3.15, color: "#2d7ff9", accent: "#ffd24a", radius: 0.39 },
     knight: { id: "knight", name: "Knight",    ico: "⚔", cost: 35, hp: 110, dmg: 17, range: 0.85, rate: 0.85, speed: 2.1, color: "#2f6fd6", accent: "#e8eef7", radius: 0.30 },
-    archer: { id: "archer", name: "Archer",    ico: "🏹", cost: 40, hp: 62,  dmg: 20, range: 3.45, rate: 0.90, speed: 2.2, color: "#2e9c63", accent: "#f2c14e", radius: 0.27 },
+    archer: { id: "archer", name: "Archer",    ico: "🏹", cost: 40, hp: 62,  dmg: 20, range: 2.95, rate: 0.90, speed: 2.2, color: "#2e9c63", accent: "#f2c14e", radius: 0.27 },
     giant:  { id: "giant",  name: "Golem",     ico: "🛡", cost: 75, hp: 310, dmg: 29, range: 0.95, rate: 1.22, speed: 1.5, color: "#69778f", accent: "#ffd166", radius: 0.44, siege: 1.8 },
-    mage:   { id: "mage",   name: "Pyromage",  ico: "🔥", cost: 65, hp: 70,  dmg: 35, range: 3.15, rate: 1.28, speed: 1.9, color: "#7b43c9", accent: "#ff9b42", radius: 0.29, splash: 1.1 }
+    mage:   { id: "mage",   name: "Pyromage",  ico: "🔥", cost: 65, hp: 70,  dmg: 35, range: 2.65, rate: 1.28, speed: 1.9, color: "#7b43c9", accent: "#ff9b42", radius: 0.29, splash: 1.1 }
   };
 
   // Much stronger, diverse enemy wave archetypes (summoner, tank, flying wall-skipper, titan boss!)
@@ -995,7 +997,7 @@ button:disabled { opacity: 0.48; cursor: default; }
   // 5 Raidable Enemy Fortresses (True Clash-of-Clans-style drop-and-raid!)
   const RAID_BASES = [
     {
-      id: "r1", name: "Oakwatch Camp", diff: "EASY", rewardGold: 180, rewardGems: 10,
+      id: "r1", name: "Oakwatch Camp", diff: "EASY", rewardGold: 220, rewardGems: 10, rewardTrophies: 21, hpMult: 1.65,
       grid: [
         "WWWWWWWWWWWWWWWW",
         "WWGGGGGGGGGGGGWW",
@@ -1009,17 +1011,18 @@ button:disabled { opacity: 0.48; cursor: default; }
         "WWWWWWWWWWWWWWWW"
       ],
       buildings: [
-        { type: "keep",   x: 7, y: 4, lv: 1 },
+        { type: "keep",   x: 7, y: 4, lv: 2 },
         { type: "mine",   x: 6, y: 5, lv: 1 },
         { type: "mine",   x: 9, y: 5, lv: 1 },
-        { type: "archer", x: 9, y: 4, lv: 1 },
+        { type: "archer", x: 9, y: 4, lv: 2 },
+        { type: "archer", x: 6, y: 3, lv: 1 },
         { type: "wall",   x: 5, y: 4, lv: 1 },
         { type: "wall",   x: 5, y: 5, lv: 1 }
       ],
-      guards: [{ type: "goblin", x: 8, y: 4 }, { type: "goblin", x: 6, y: 4 }]
+      guards: [{ type: "goblin", x: 8, y: 4 }, { type: "goblin", x: 6, y: 4 }, { type: "archer", x: 8, y: 5 }]
     },
     {
-      id: "r2", name: "Timber Fort", diff: "MEDIUM", rewardGold: 340, rewardGems: 16,
+      id: "r2", name: "Timber Fort", diff: "MEDIUM", rewardGold: 420, rewardGems: 16, rewardTrophies: 36, hpMult: 1.95,
       grid: [
         "WWWWWWWWWWWWWWWW",
         "WWGGGGGGGGGGGGWW",
@@ -1034,17 +1037,20 @@ button:disabled { opacity: 0.48; cursor: default; }
       ],
       buildings: [
         { type: "keep",   x: 7, y: 4, lv: 2 },
-        { type: "archer", x: 6, y: 3, lv: 1 },
-        { type: "archer", x: 9, y: 5, lv: 1 },
+        { type: "cannon", x: 8, y: 4, lv: 2 },
+        { type: "archer", x: 6, y: 3, lv: 2 },
+        { type: "archer", x: 9, y: 5, lv: 2 },
         { type: "mine",   x: 9, y: 3, lv: 2 },
         { type: "mine",   x: 6, y: 5, lv: 2 },
-        { type: "wall",   x: 5, y: 3, lv: 1 }, { type: "wall", x: 5, y: 4, lv: 1 }, { type: "wall", x: 5, y: 5, lv: 1 },
-        { type: "wall",   x: 10, y: 3, lv: 1 }, { type: "wall", x: 10, y: 4, lv: 1 }, { type: "wall", x: 10, y: 5, lv: 1 }
+        { type: "wall",   x: 5, y: 3, lv: 2 }, { type: "wall", x: 5, y: 4, lv: 2 }, { type: "wall", x: 5, y: 5, lv: 2 },
+        { type: "wall",   x: 10, y: 3, lv: 2 }, { type: "wall", x: 10, y: 4, lv: 2 }, { type: "wall", x: 10, y: 5, lv: 2 },
+        { type: "wall",   x: 6, y: 2, lv: 1 }, { type: "wall", x: 7, y: 2, lv: 1 },
+        { type: "wall",   x: 8, y: 6, lv: 1 }, { type: "wall", x: 9, y: 6, lv: 1 }
       ],
-      guards: [{ type: "goblin", x: 7, y: 3 }, { type: "archer", x: 8, y: 5 }, { type: "brute", x: 8, y: 4 }]
+      guards: [{ type: "brute", x: 7, y: 3 }, { type: "archer", x: 8, y: 5 }, { type: "brute", x: 8, y: 3 }]
     },
     {
-      id: "r3", name: "Iron Bastion", diff: "HARD", rewardGold: 560, rewardGems: 24,
+      id: "r3", name: "Iron Bastion", diff: "HARD", rewardGold: 680, rewardGems: 24, rewardTrophies: 54, hpMult: 2.25,
       grid: [
         "WWWWWWWWWWWWWWWW",
         "WWGGGGGGGGGGGGWW",
@@ -1070,7 +1076,7 @@ button:disabled { opacity: 0.48; cursor: default; }
       guards: [{ type: "brute", x: 6, y: 5 }, { type: "brute", x: 8, y: 4 }, { type: "archer", x: 9, y: 4 }, { type: "goblin", x: 7, y: 3 }]
     },
     {
-      id: "r4", name: "Sunfire Citadel", diff: "EXPERT", rewardGold: 880, rewardGems: 35,
+      id: "r4", name: "Sunfire Citadel", diff: "EXPERT", rewardGold: 1050, rewardGems: 35, rewardTrophies: 81, hpMult: 2.55,
       grid: [
         "WWWWWWWWWWWWWWWW",
         "WWGGGGGGGGGGGGWW",
@@ -1097,7 +1103,7 @@ button:disabled { opacity: 0.48; cursor: default; }
       guards: [{ type: "brute", x: 7, y: 5 }, { type: "brute", x: 8, y: 3 }, { type: "archer", x: 8, y: 4 }, { type: "bomber", x: 6, y: 4 }]
     },
     {
-      id: "r5", name: "Emperor's Crown", diff: "BOSS", rewardGold: 1600, rewardGems: 60,
+      id: "r5", name: "Emperor's Crown", diff: "BOSS", rewardGold: 1850, rewardGems: 60, rewardTrophies: 120, hpMult: 2.85,
       grid: [
         "WWWWWWWWWWWWWWWW",
         "WWGGGGGGGGGGGGWW",
@@ -1416,7 +1422,13 @@ button:disabled { opacity: 0.48; cursor: default; }
 
     persist() {
       if (this.mode === "home") {
-        this.save.buildings = this.buildings.map((b) => ({ id: b.id, type: b.type, x: b.x, y: b.y, lv: b.lv }));
+        this.save.buildings = this.buildings.map((b) => ({
+          id: b.id,
+          type: b.type,
+          x: Math.floor(b.gx),
+          y: Math.floor(b.gy),
+          lv: b.lv
+        }));
       }
       this.save.lastTs = Date.now();
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.save)); } catch (_) {}
@@ -1438,15 +1450,18 @@ button:disabled { opacity: 0.48; cursor: default; }
     makeBuildingEntity(spec, team) {
       const def = M.BUILDINGS[spec.type];
       const idx = Math.min(spec.lv - 1, def.hp.length - 1);
-      const maxHp = def.hp[idx] + (spec.type === "keep" && team === "player" ? this.keepBonusHp() : 0);
+      const hpMult = (team === "enemy" && this.mode === "raid" && this.raidBase) ? (this.raidBase.hpMult || 1) : 1;
+      const maxHp = Math.round((def.hp[idx] + (spec.type === "keep" && team === "player" ? this.keepBonusHp() : 0)) * hpMult);
+      const gx = Math.floor(Number.isFinite(spec.x) ? spec.x : 7);
+      const gy = Math.floor(Number.isFinite(spec.y) ? spec.y : 4);
       return {
         id: spec.id || uid(spec.type),
         type: spec.type,
         team,
-        x: spec.x + 0.5,
-        y: spec.y + 0.5,
-        gx: spec.x,
-        gy: spec.y,
+        x: gx + 0.5,
+        y: gy + 0.5,
+        gx,
+        gy,
         lv: spec.lv,
         hp: maxHp,
         maxHp,
@@ -1518,13 +1533,89 @@ button:disabled { opacity: 0.48; cursor: default; }
       };
     }
 
+    sanitizeHomeBuildings(rawList) {
+      const list = Array.isArray(rawList) ? rawList : [];
+      const occupied = new Set();
+      const isPedestal = (x, y) => !!(M.PEDESTAL_SPOTS && M.PEDESTAL_SPOTS.some((sp) => sp.x === x && sp.y === y));
+      const validGrass = (x, y) => (
+        x >= 0 && y >= 0 && x < this.cols && y < this.rows &&
+        this.getTile(x, y) === "G" &&
+        !isPedestal(x, y) &&
+        !occupied.has(`${x},${y}`)
+      );
+      const nearestFree = (fx, fy, allowRoad = false) => {
+        let best = null;
+        let bestD = Infinity;
+        for (let y = 0; y < this.rows; y++) {
+          for (let x = 0; x < this.cols; x++) {
+            const ch = this.getTile(x, y);
+            const okTile = allowRoad ? (ch === "G" || ch === "R") : (ch === "G");
+            if (!okTile || isPedestal(x, y) || occupied.has(`${x},${y}`)) continue;
+            // Slightly prefer inner island tiles on distance ties
+            const d = (x - fx) * (x - fx) + (y - fy) * (y - fy) + (Math.abs(x - 7) + Math.abs(y - 4)) * 0.001;
+            if (d < bestD) { bestD = d; best = { x, y }; }
+          }
+        }
+        return best;
+      };
+
+      let repaired = false;
+      const result = [];
+
+      // 1. Anchor the Keep cleanly at home center (7, 4)
+      const keepSpec = list.find((s) => s && s.type === "keep");
+      if (!keepSpec || keepSpec.x !== 7 || keepSpec.y !== 4) repaired = true;
+      result.push({
+        id: (keepSpec && keepSpec.id) || "keep_0",
+        type: "keep",
+        x: 7,
+        y: 4,
+        lv: (keepSpec && keepSpec.lv) || 1
+      });
+      occupied.add("7,4");
+
+      // 2. Restore every other building (highest level first gets priority near its spot)
+      const others = list
+        .filter((s) => s && s.type !== "keep" && M.BUILDINGS[s.type])
+        .slice()
+        .sort((a, b) => (b.lv || 1) - (a.lv || 1));
+
+      for (const s of others) {
+        const rawX = Number.isFinite(s.x) ? s.x : 7;
+        const rawY = Number.isFinite(s.y) ? s.y : 4;
+        if (!Number.isInteger(rawX) || !Number.isInteger(rawY)) repaired = true;
+        let gx = Math.floor(rawX);
+        let gy = Math.floor(rawY);
+        if (!validGrass(gx, gy)) {
+          const spot = nearestFree(gx, gy, false) || nearestFree(gx, gy, true);
+          if (!spot) { repaired = true; continue; }
+          gx = spot.x;
+          gy = spot.y;
+          repaired = true;
+        }
+        occupied.add(`${gx},${gy}`);
+        result.push({
+          id: s.id || uid(s.type),
+          type: s.type,
+          x: gx,
+          y: gy,
+          lv: Math.max(1, Math.min(M.BUILDINGS[s.type].maxLv, Math.floor(s.lv || 1)))
+        });
+      }
+
+      return { buildings: result, repaired };
+    }
+
     initHome() {
       this.mode = "home";
       this.phase = "build";
       this.grid = M.HOME_GRID;
-      this.buildings = this.save.buildings.map((s) => this.makeBuildingEntity(s, "player"));
-      if (!this.buildings.find((b) => b.type === "keep")) {
-        this.buildings.unshift(this.makeBuildingEntity({ id: "keep_0", type: "keep", x: 7, y: 4, lv: 1 }, "player"));
+      const healed = this.sanitizeHomeBuildings(this.save.buildings);
+      this.save.buildings = healed.buildings;
+      this.buildings = healed.buildings.map((s) => this.makeBuildingEntity(s, "player"));
+      if (healed.repaired) {
+        this.persist();
+        this.repairedOnLoad = true;
       }
       this.units = [];
       this.projectiles = [];
@@ -2168,8 +2259,9 @@ button:disabled { opacity: 0.48; cursor: default; }
         if (this.cb.onToast) this.cb.onToast(`${ev.ico} EVENT: ${ev.name} — ${ev.desc}`);
       }
       const dt = dtBase * (this.phase === "wave" || this.phase === "raid_active" ? this.speedMult : 1);
-      this.time += dt;
       this.shake = Math.max(0, this.shake - dtBase * 2.8);
+      if (this.phase === "raid_end" || this.phase === "gameover") return;
+      this.time += dt;
       if (this.hitstop > 0) { this.hitstop -= dtBase; return; }
       this.dashCd = Math.max(0, this.dashCd - dt);
       this.meteorCd = Math.max(0, this.meteorCd - dt);
@@ -2392,7 +2484,7 @@ button:disabled { opacity: 0.48; cursor: default; }
 
       if (this.mode === "raid" && this.phase === "raid_active") {
         this.raidTimer = Math.max(0, this.raidTimer - dt);
-        const pct = this.raidDestroyed / Math.max(1, this.raidTotalBuildings);
+        const pct = this.getRaidPct();
         this.raidStarsEarned = (pct >= 0.5 ? 1 : 0) + (this.raidKeepDead ? 1 : 0) + (pct >= 1 ? 1 : 0);
         const remTroops = Object.values(this.raidTroopBudget).reduce((a, b) => a + b, 0);
         const playerAlive = this.units.some((u) => u.team === "player");
@@ -2402,14 +2494,23 @@ button:disabled { opacity: 0.48; cursor: default; }
       }
     }
 
+    getRaidPct() {
+      if (this.mode !== "raid") return 0;
+      const total = Math.max(1, this.raidTotalBuildings);
+      const dead = this.buildings.filter((b) => b.team === "enemy" && b.hp <= 0).length;
+      this.raidDestroyed = Math.min(total, dead);
+      return Math.min(1, this.raidDestroyed / total);
+    }
+
     finishRaid() {
       this.phase = "raid_end";
-      const pct = this.raidDestroyed / Math.max(1, this.raidTotalBuildings);
+      const pct = this.getRaidPct();
       const stars = (pct >= 0.5 ? 1 : 0) + (this.raidKeepDead ? 1 : 0) + (pct >= 1 ? 1 : 0);
       this.raidStarsEarned = stars;
       const bonusG = Math.round(this.raidBase.rewardGold * (stars / 3));
       const bonusGem = stars >= 3 ? this.raidBase.rewardGems : Math.round(this.raidBase.rewardGems * (stars / 3));
-      const trophyGain = stars * 18;
+      const maxT = this.raidBase.rewardTrophies || 54;
+      const trophyGain = Math.round(maxT * (stars / 3));
       this.save.gold += bonusG;
       this.save.gems += bonusGem;
       this.save.trophies = (this.save.trophies || 0) + trophyGain;
@@ -2424,7 +2525,7 @@ button:disabled { opacity: 0.48; cursor: default; }
       if (stars > prev) this.save.raidStars[this.raidBase.id] = stars;
       if (stars >= 1) A.win(); else A.lose();
       this.persist();
-      if (this.cb.onRaidEnd) this.cb.onRaidEnd({ stars, pct: Math.round(pct * 100), gold: bonusG + this.raidGoldLooted, gems: bonusGem, trophies: trophyGain, stolen, base: this.raidBase });
+      if (this.cb.onRaidEnd) this.cb.onRaidEnd({ stars, pct: Math.min(100, Math.round(pct * 100)), gold: bonusG + this.raidGoldLooted, gems: bonusGem, trophies: trophyGain, stolen, base: this.raidBase });
       this.notifyUI();
     }
 
@@ -2653,8 +2754,9 @@ button:disabled { opacity: 0.48; cursor: default; }
       const availH = Math.max(200, h - padTop - padBot);
 
       const fitBoth = Math.min(availW / this.sim.cols, availH / this.sim.rows);
-      // On portrait phones, zoom IN by default (Clash of Clans feel!) so the sunlit island fills the whole display!
-      const fitHeightBoost = Math.min(availH / (this.sim.rows * 1.12), availW / 7.5);
+      // On portrait phones, zoom IN by default on Home (Clash of Clans feel), and frame all 4 drop rims in Raid!
+      const divW = this.sim.mode === "raid" ? 12.2 : 7.5;
+      const fitHeightBoost = Math.min(availH / (this.sim.rows * 1.12), availW / divW);
       this.baseTileSize = portrait ? Math.max(fitBoth, fitHeightBoost) : Math.max(24, Math.min(84, fitBoth));
       if (resetCam) {
         this.zoom = 1.0;
@@ -2842,10 +2944,10 @@ button:disabled { opacity: 0.48; cursor: default; }
 
           // Raid Mode outer deploy rim highlight!
           if (s.mode === "raid" && (s.phase === "raid_prep" || s.phase === "raid_active") && s.canDeployAt(gx, gy)) {
-            ctx.fillStyle = `rgba(90,220,255,${0.14 + Math.sin(t * 4) * 0.06})`;
+            ctx.fillStyle = `rgba(70,220,255,${0.22 + Math.sin(t * 4.5) * 0.09})`;
             ctx.fillRect(x + 2, y + 2, ts - 4, ts - 4);
-            ctx.strokeStyle = "rgba(150,235,255,0.48)";
-            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = "rgba(180,245,255,0.75)";
+            ctx.lineWidth = 1.6;
             ctx.strokeRect(x + 2, y + 2, ts - 4, ts - 4);
           }
         }
@@ -3561,9 +3663,9 @@ button:disabled { opacity: 0.48; cursor: default; }
     $("hudRaidPill").classList.toggle("hidden", !isRaid);
     $("btnOpenRaid").classList.toggle("hidden", isRaid);
     if (isRaid) {
-      const pct = Math.round((sim.raidDestroyed / Math.max(1, sim.raidTotalBuildings)) * 100);
+      const pct = Math.min(100, Math.round(sim.getRaidPct() * 100));
       $("hudRaidStars").textContent = "★".repeat(sim.raidStarsEarned) + "☆".repeat(3 - sim.raidStarsEarned);
-      $("hudRaidPct").textContent = `${pct}%`;
+      $("hudRaidPct").textContent = `${sim.raidBase ? sim.raidBase.name.split(" ")[0] + " • " : ""}${pct}%`;
       $("hudRaidTime").textContent = `${Math.ceil(sim.raidTimer)}s`;
     }
 
@@ -3622,14 +3724,22 @@ button:disabled { opacity: 0.48; cursor: default; }
     } else if (isRaid) {
       const rc = $("raidCards"); rc.innerHTML = "";
       const hd = sim.currentHeroDef();
+      const heroAlive = sim.units.some((u) => u.team === "player" && u.type === "hero" && u.hp > 0);
       RAID_ORDER.forEach((id) => {
         const d = id === "hero" ? { ico: hd.ico, name: hd.name.split(" ")[0] } : M.UNITS[id];
         const cnt = sim.raidTroopBudget[id] || 0;
+        const heroSkillMode = id === "hero" && cnt <= 0 && heroAlive;
         const btn = document.createElement("button"); btn.type = "button";
-        btn.className = `b-card ${sim.raidSelectedTroop === id ? "active" : ""} ${cnt <= 0 ? "poor" : ""}`;
-        if (id === "hero") btn.style.borderColor = "#f59e0b";
-        btn.innerHTML = `<span class="b-ico">${d.ico}</span><strong>${d.name}</strong><small>×${cnt}</small>`;
-        btn.onclick = () => { A.tap(); targetingMeteor = false; canvas.classList.remove("targeting"); sim.raidSelectedTroop = id; syncUI(); };
+        btn.className = `b-card ${!heroSkillMode && sim.raidSelectedTroop === id ? "active" : ""} ${(!heroSkillMode && cnt <= 0) ? "poor" : ""}`;
+        if (id === "hero") btn.style.borderColor = heroSkillMode && sim.dashCd <= 0 ? "#22d3ee" : "#f59e0b";
+        const sub = heroSkillMode ? (sim.dashCd > 0 ? `${sim.dashCd.toFixed(0)}s` : (hd.skillIco || "⚡") + "CAST") : `×${cnt}`;
+        btn.innerHTML = `<span class="b-ico">${d.ico}</span><strong>${d.name}</strong><small>${sub}</small>`;
+        btn.onclick = () => {
+          A.tap(); targetingMeteor = false; canvas.classList.remove("targeting");
+          if (heroSkillMode) { sim.triggerHeroDash(); }
+          else { sim.raidSelectedTroop = id; }
+          syncUI();
+        };
         rc.appendChild(btn);
       });
       $("raidMetLbl").textContent = sim.meteorCd > 0 ? `${sim.meteorCd.toFixed(0)}s` : (targetingMeteor ? "TAP!" : "RDY");
@@ -3668,7 +3778,7 @@ button:disabled { opacity: 0.48; cursor: default; }
       const g = sim.guardianDef(b.stealGuardian);
       const rar = g ? M.RARITIES[g.rar] : M.RARITIES.common;
       const el = document.createElement("div"); el.className = "item-card";
-      el.innerHTML = `<span class="diff-tag ${b.diff.toLowerCase()}">${b.diff}</span><h3>${b.name}</h3><div class="stars-badge">${"★".repeat(st)}${"☆".repeat(3 - st)}</div>${g ? `<div class="steal-chip" style="border-color:${rar.color};color:${rar.color};">Steal: ${g.ico} ${g.name}</div>` : ""}<p>🪙${b.rewardGold} • 💎${b.rewardGems} • 🏆+54</p><button class="btn-red-sm" style="width:100%;padding:9px;" type="button">ATTACK</button>`;
+      el.innerHTML = `<span class="diff-tag ${b.diff.toLowerCase()}">${b.diff}</span><h3>${b.name}</h3><div class="stars-badge">${"★".repeat(st)}${"☆".repeat(3 - st)}</div>${g ? `<div class="steal-chip" style="border-color:${rar.color};color:${rar.color};">Steal: ${g.ico} ${g.name}</div>` : ""}<p>🪙${b.rewardGold}+ • 💎${b.rewardGems} • 🏆+${b.rewardTrophies || 54}</p><button class="btn-red-sm" style="width:100%;padding:9px;" type="button">ATTACK</button>`;
       el.querySelector("button").onclick = () => {
         closeModals(); selectedBuildType = null; selectedBuildingId = null; targetingMeteor = false; ren.selectedTile = null;
         sim.startRaid(b.id); ren.resize(true);
@@ -3891,7 +4001,7 @@ button:disabled { opacity: 0.48; cursor: default; }
     $("resTitle").textContent = res.stars >= 1 ? "VICTORY!" : "DEFEAT";
     $("resSub").textContent = `${res.base.name} — ${res.pct}% destroyed`;
     $("resRewards").innerHTML = `<div class="rew-chip">🪙 +${res.gold}</div><div class="rew-chip">💎 +${res.gems}</div><div class="rew-chip">🏆 +${res.trophies}</div>${res.stolen ? `<div class="rew-chip" style="border-color:#a855f7;">STOLE ${res.stolen.ico} ${res.stolen.name}!</div>` : ""}`;
-    $("btnResHome").onclick = () => { closeModals(); sim.returnHome(); };
+    $("btnResHome").onclick = () => { closeModals(); sim.returnHome(); ren.resize(true); };
     const idx = M.RAID_BASES.findIndex((x) => x.id === res.base.id);
     const next = M.RAID_BASES[idx + 1] || M.RAID_BASES[0];
     $("btnResAction").textContent = res.stars >= 1 ? (idx < M.RAID_BASES.length - 1 ? "NEXT RAID" : "PLAY AGAIN") : "RETRY";
@@ -3920,7 +4030,12 @@ button:disabled { opacity: 0.48; cursor: default; }
     $("camControls").classList.remove("hidden");
     ren.resize(true);
     syncUI();
-    showToast("Drag/pinch to explore! Open 🎁 DROP or unlock 6 HEROES!");
+    if (sim.repairedOnLoad) {
+      sim.repairedOnLoad = false;
+      showToast("Realm auto-repaired! All buildings snapped cleanly onto grass.");
+    } else {
+      showToast("Drag/pinch to explore! Open 🎁 DROP or unlock 6 HEROES!");
+    }
   };
   $("btnZoomIn").onclick = () => ren.zoomBy(1.22);
   $("btnZoomOut").onclick = () => ren.zoomBy(0.82);
@@ -3944,7 +4059,7 @@ button:disabled { opacity: 0.48; cursor: default; }
   $("btnOpenDrop").onclick = openDropShop; $("btnCloseDrop").onclick = closeModals;
   $("dropStageBtn").onclick = tapDropStage; $("btnClaimDrop").onclick = () => { closeModals(); syncUI(); };
   $("btnTrophy").onclick = openTrophyModal; $("btnCloseTrophy").onclick = closeModals;
-  $("btnExitRaid").onclick = () => sim.returnHome();
+  $("btnExitRaid").onclick = () => { sim.returnHome(); ren.resize(true); };
   $("btnSelUp").onclick = () => { if (selectedBuildingId) sim.upgradeBuilding(selectedBuildingId); };
   $("btnSelSell").onclick = () => { if (selectedBuildingId) { sim.sellBuilding(selectedBuildingId); selectedBuildingId = null; ren.selectedTile = null; syncUI(); } };
   $("btnSelClose").onclick = () => { selectedBuildingId = null; ren.selectedTile = null; syncUI(); };

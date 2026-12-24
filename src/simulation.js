@@ -172,7 +172,13 @@
 
     persist() {
       if (this.mode === "home") {
-        this.save.buildings = this.buildings.map((b) => ({ id: b.id, type: b.type, x: b.x, y: b.y, lv: b.lv }));
+        this.save.buildings = this.buildings.map((b) => ({
+          id: b.id,
+          type: b.type,
+          x: Math.floor(b.gx),
+          y: Math.floor(b.gy),
+          lv: b.lv
+        }));
       }
       this.save.lastTs = Date.now();
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.save)); } catch (_) {}
@@ -194,15 +200,18 @@
     makeBuildingEntity(spec, team) {
       const def = M.BUILDINGS[spec.type];
       const idx = Math.min(spec.lv - 1, def.hp.length - 1);
-      const maxHp = def.hp[idx] + (spec.type === "keep" && team === "player" ? this.keepBonusHp() : 0);
+      const hpMult = (team === "enemy" && this.mode === "raid" && this.raidBase) ? (this.raidBase.hpMult || 1) : 1;
+      const maxHp = Math.round((def.hp[idx] + (spec.type === "keep" && team === "player" ? this.keepBonusHp() : 0)) * hpMult);
+      const gx = Math.floor(Number.isFinite(spec.x) ? spec.x : 7);
+      const gy = Math.floor(Number.isFinite(spec.y) ? spec.y : 4);
       return {
         id: spec.id || uid(spec.type),
         type: spec.type,
         team,
-        x: spec.x + 0.5,
-        y: spec.y + 0.5,
-        gx: spec.x,
-        gy: spec.y,
+        x: gx + 0.5,
+        y: gy + 0.5,
+        gx,
+        gy,
         lv: spec.lv,
         hp: maxHp,
         maxHp,
@@ -274,13 +283,89 @@
       };
     }
 
+    sanitizeHomeBuildings(rawList) {
+      const list = Array.isArray(rawList) ? rawList : [];
+      const occupied = new Set();
+      const isPedestal = (x, y) => !!(M.PEDESTAL_SPOTS && M.PEDESTAL_SPOTS.some((sp) => sp.x === x && sp.y === y));
+      const validGrass = (x, y) => (
+        x >= 0 && y >= 0 && x < this.cols && y < this.rows &&
+        this.getTile(x, y) === "G" &&
+        !isPedestal(x, y) &&
+        !occupied.has(`${x},${y}`)
+      );
+      const nearestFree = (fx, fy, allowRoad = false) => {
+        let best = null;
+        let bestD = Infinity;
+        for (let y = 0; y < this.rows; y++) {
+          for (let x = 0; x < this.cols; x++) {
+            const ch = this.getTile(x, y);
+            const okTile = allowRoad ? (ch === "G" || ch === "R") : (ch === "G");
+            if (!okTile || isPedestal(x, y) || occupied.has(`${x},${y}`)) continue;
+            // Slightly prefer inner island tiles on distance ties
+            const d = (x - fx) * (x - fx) + (y - fy) * (y - fy) + (Math.abs(x - 7) + Math.abs(y - 4)) * 0.001;
+            if (d < bestD) { bestD = d; best = { x, y }; }
+          }
+        }
+        return best;
+      };
+
+      let repaired = false;
+      const result = [];
+
+      // 1. Anchor the Keep cleanly at home center (7, 4)
+      const keepSpec = list.find((s) => s && s.type === "keep");
+      if (!keepSpec || keepSpec.x !== 7 || keepSpec.y !== 4) repaired = true;
+      result.push({
+        id: (keepSpec && keepSpec.id) || "keep_0",
+        type: "keep",
+        x: 7,
+        y: 4,
+        lv: (keepSpec && keepSpec.lv) || 1
+      });
+      occupied.add("7,4");
+
+      // 2. Restore every other building (highest level first gets priority near its spot)
+      const others = list
+        .filter((s) => s && s.type !== "keep" && M.BUILDINGS[s.type])
+        .slice()
+        .sort((a, b) => (b.lv || 1) - (a.lv || 1));
+
+      for (const s of others) {
+        const rawX = Number.isFinite(s.x) ? s.x : 7;
+        const rawY = Number.isFinite(s.y) ? s.y : 4;
+        if (!Number.isInteger(rawX) || !Number.isInteger(rawY)) repaired = true;
+        let gx = Math.floor(rawX);
+        let gy = Math.floor(rawY);
+        if (!validGrass(gx, gy)) {
+          const spot = nearestFree(gx, gy, false) || nearestFree(gx, gy, true);
+          if (!spot) { repaired = true; continue; }
+          gx = spot.x;
+          gy = spot.y;
+          repaired = true;
+        }
+        occupied.add(`${gx},${gy}`);
+        result.push({
+          id: s.id || uid(s.type),
+          type: s.type,
+          x: gx,
+          y: gy,
+          lv: Math.max(1, Math.min(M.BUILDINGS[s.type].maxLv, Math.floor(s.lv || 1)))
+        });
+      }
+
+      return { buildings: result, repaired };
+    }
+
     initHome() {
       this.mode = "home";
       this.phase = "build";
       this.grid = M.HOME_GRID;
-      this.buildings = this.save.buildings.map((s) => this.makeBuildingEntity(s, "player"));
-      if (!this.buildings.find((b) => b.type === "keep")) {
-        this.buildings.unshift(this.makeBuildingEntity({ id: "keep_0", type: "keep", x: 7, y: 4, lv: 1 }, "player"));
+      const healed = this.sanitizeHomeBuildings(this.save.buildings);
+      this.save.buildings = healed.buildings;
+      this.buildings = healed.buildings.map((s) => this.makeBuildingEntity(s, "player"));
+      if (healed.repaired) {
+        this.persist();
+        this.repairedOnLoad = true;
       }
       this.units = [];
       this.projectiles = [];
@@ -924,8 +1009,9 @@
         if (this.cb.onToast) this.cb.onToast(`${ev.ico} EVENT: ${ev.name} — ${ev.desc}`);
       }
       const dt = dtBase * (this.phase === "wave" || this.phase === "raid_active" ? this.speedMult : 1);
-      this.time += dt;
       this.shake = Math.max(0, this.shake - dtBase * 2.8);
+      if (this.phase === "raid_end" || this.phase === "gameover") return;
+      this.time += dt;
       if (this.hitstop > 0) { this.hitstop -= dtBase; return; }
       this.dashCd = Math.max(0, this.dashCd - dt);
       this.meteorCd = Math.max(0, this.meteorCd - dt);
@@ -1148,7 +1234,7 @@
 
       if (this.mode === "raid" && this.phase === "raid_active") {
         this.raidTimer = Math.max(0, this.raidTimer - dt);
-        const pct = this.raidDestroyed / Math.max(1, this.raidTotalBuildings);
+        const pct = this.getRaidPct();
         this.raidStarsEarned = (pct >= 0.5 ? 1 : 0) + (this.raidKeepDead ? 1 : 0) + (pct >= 1 ? 1 : 0);
         const remTroops = Object.values(this.raidTroopBudget).reduce((a, b) => a + b, 0);
         const playerAlive = this.units.some((u) => u.team === "player");
@@ -1158,14 +1244,23 @@
       }
     }
 
+    getRaidPct() {
+      if (this.mode !== "raid") return 0;
+      const total = Math.max(1, this.raidTotalBuildings);
+      const dead = this.buildings.filter((b) => b.team === "enemy" && b.hp <= 0).length;
+      this.raidDestroyed = Math.min(total, dead);
+      return Math.min(1, this.raidDestroyed / total);
+    }
+
     finishRaid() {
       this.phase = "raid_end";
-      const pct = this.raidDestroyed / Math.max(1, this.raidTotalBuildings);
+      const pct = this.getRaidPct();
       const stars = (pct >= 0.5 ? 1 : 0) + (this.raidKeepDead ? 1 : 0) + (pct >= 1 ? 1 : 0);
       this.raidStarsEarned = stars;
       const bonusG = Math.round(this.raidBase.rewardGold * (stars / 3));
       const bonusGem = stars >= 3 ? this.raidBase.rewardGems : Math.round(this.raidBase.rewardGems * (stars / 3));
-      const trophyGain = stars * 18;
+      const maxT = this.raidBase.rewardTrophies || 54;
+      const trophyGain = Math.round(maxT * (stars / 3));
       this.save.gold += bonusG;
       this.save.gems += bonusGem;
       this.save.trophies = (this.save.trophies || 0) + trophyGain;
@@ -1180,7 +1275,7 @@
       if (stars > prev) this.save.raidStars[this.raidBase.id] = stars;
       if (stars >= 1) A.win(); else A.lose();
       this.persist();
-      if (this.cb.onRaidEnd) this.cb.onRaidEnd({ stars, pct: Math.round(pct * 100), gold: bonusG + this.raidGoldLooted, gems: bonusGem, trophies: trophyGain, stolen, base: this.raidBase });
+      if (this.cb.onRaidEnd) this.cb.onRaidEnd({ stars, pct: Math.min(100, Math.round(pct * 100)), gold: bonusG + this.raidGoldLooted, gems: bonusGem, trophies: trophyGain, stolen, base: this.raidBase });
       this.notifyUI();
     }
 

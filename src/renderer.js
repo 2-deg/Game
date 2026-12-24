@@ -47,8 +47,9 @@
       const availH = Math.max(200, h - padTop - padBot);
 
       const fitBoth = Math.min(availW / this.sim.cols, availH / this.sim.rows);
-      // On portrait phones, zoom IN by default (Clash of Clans feel!) so the sunlit island fills the whole display!
-      const fitHeightBoost = Math.min(availH / (this.sim.rows * 1.12), availW / 7.5);
+      // On portrait phones, zoom IN by default on Home (Clash of Clans feel), and frame all 4 drop rims in Raid!
+      const divW = this.sim.mode === "raid" ? 12.2 : 7.5;
+      const fitHeightBoost = Math.min(availH / (this.sim.rows * 1.12), availW / divW);
       this.baseTileSize = portrait ? Math.max(fitBoth, fitHeightBoost) : Math.max(24, Math.min(84, fitBoth));
       if (resetCam) {
         this.zoom = 1.0;
@@ -236,10 +237,10 @@
 
           // Raid Mode outer deploy rim highlight!
           if (s.mode === "raid" && (s.phase === "raid_prep" || s.phase === "raid_active") && s.canDeployAt(gx, gy)) {
-            ctx.fillStyle = `rgba(90,220,255,${0.14 + Math.sin(t * 4) * 0.06})`;
+            ctx.fillStyle = `rgba(70,220,255,${0.22 + Math.sin(t * 4.5) * 0.09})`;
             ctx.fillRect(x + 2, y + 2, ts - 4, ts - 4);
-            ctx.strokeStyle = "rgba(150,235,255,0.48)";
-            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = "rgba(180,245,255,0.75)";
+            ctx.lineWidth = 1.6;
             ctx.strokeRect(x + 2, y + 2, ts - 4, ts - 4);
           }
         }

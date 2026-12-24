@@ -305,12 +305,14 @@ button:disabled { opacity: 0.48; cursor: default; }
   .pill strong { font-size: 11px; }
   .pill em { font-size: 8px; }
   .hud-btn { padding: 4px 7px; font-size: 9.5px; border-radius: 9px; border-width: 2px; }
+  #btnOpenDrop { padding-right: 11px; margin-right: 3px; }
+  .mini-badge { top: -7px; right: -6px; min-width: 14px; height: 14px; padding: 0 3px; font-size: 8.5px; border-width: 1.5px; }
   .hud-icon { width: 26px; height: 26px; font-size: 11px; border-radius: 8px; border-width: 2px; }
   .event-pill { top: 68px; font-size: 9.5px; padding: 2px 10px; }
   .boss-bar { top: 92px; }
   .toast { top: 96px; font-size: 11px; padding: 6px 13px; }
-  .cam-controls { right: 7px; }
-  .cam-btn { width: 31px; height: 31px; font-size: 15px; }
+  .cam-controls { top: 124px; right: 7px; transform: none; flex-direction: row; gap: 4px; }
+  .cam-btn { width: 27px; height: 27px; font-size: 14px; border-radius: 9px; border-width: 2px; background: rgba(255,250,237,0.78); }
   .hud-bottom { bottom: max(8px, env(safe-area-inset-bottom)); }
   .dock { padding: 4.5px 5px; gap: 3.5px; border-radius: 15px; max-width: 98vw; }
   .build-cards { gap: 3px; }
