@@ -239,8 +239,18 @@
         }
       }
 
-      // 6. Depth-sorted Drawables: Pine Trees, Buildings, Units, Coins
+      // 6. Depth-sorted Drawables: Pedestals, Pine Trees, Buildings, Units, Coins
       const drawList = [];
+      if (s.mode === "home" && M.PEDESTAL_SPOTS) {
+        M.PEDESTAL_SPOTS.forEach((sp, i) => {
+          const gid = s.save.pedestals && s.save.pedestals[i];
+          const g = gid ? s.guardianDef(gid) : null;
+          drawList.push({ y: sp.y + 0.35, fn: () => this.drawPedestal(sp.x + 0.5, sp.y + 0.5, g, t + i) });
+        });
+      } else if (s.mode === "raid" && s.raidBase && s.raidBase.stealGuardian) {
+        const g = s.guardianDef(s.raidBase.stealGuardian);
+        drawList.push({ y: 4.9, fn: () => this.drawPedestal(8.5, 4.5, g, t) });
+      }
       for (let gy = 0; gy < s.rows; gy++) {
         for (let gx = 0; gx < s.cols; gx++) {
           if (s.getTile(gx, gy) === "T") {
@@ -497,13 +507,20 @@
         ctx.beginPath(); ctx.ellipse(x, y + r * 0.42, r * 1.18 + Math.sin(t * 4) * 2, r * 0.54, 0, 0, Math.PI * 2); ctx.stroke();
       }
 
+      // Rage Aura ring on boosted friendly units!
+      if (u.team === "player" && this.sim.rageTimer > 0) {
+        ctx.strokeStyle = "#4fe38c";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.ellipse(x, y + r * 0.42, r * 1.15 + Math.sin(t * 9) * 2, r * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+
       ctx.save();
       ctx.translate(x, y - bob);
       ctx.scale(u.facing, 1);
 
-      // Fluttering Hero Cape
+      // Fluttering Hero Cape (reflects equipped Skin!)
       if (u.type === "hero") {
-        ctx.fillStyle = "#e63946";
+        ctx.fillStyle = u.capeColor || "#e63946";
         ctx.beginPath();
         ctx.moveTo(-r * 0.25, -r * 0.25);
         ctx.lineTo(-r * 1.05, r * 0.28 + Math.sin(t * 8) * 3);
@@ -549,11 +566,12 @@
         ctx.beginPath(); ctx.arc(-r * 0.42, r * 0.06, r * 0.32, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
 
-      // Weapon / Prop
+      // Weapon / Prop (Hero blade scales in color & reach with Weapon Evolution!)
       if (u.type === "hero" || u.type === "knight" || u.type === "boss") {
-        ctx.strokeStyle = u.type === "hero" ? "#ffe675" : "#eef4ff";
-        ctx.lineWidth = Math.max(2.5, r * 0.22);
-        ctx.beginPath(); ctx.moveTo(r * 0.4, r * 0.1); ctx.lineTo(r * 1.05, -r * 0.65); ctx.stroke();
+        const wLen = u.type === "hero" ? (1.05 + (this.sim.save.weaponTier || 0) * 0.14) : 1.05;
+        ctx.strokeStyle = u.type === "hero" ? (u.accent || "#ffe675") : "#eef4ff";
+        ctx.lineWidth = Math.max(2.5, r * (u.type === "hero" ? 0.28 : 0.22));
+        ctx.beginPath(); ctx.moveTo(r * 0.4, r * 0.1); ctx.lineTo(r * wLen, -r * (0.65 + (wLen - 1.05))); ctx.stroke();
       } else if (u.type === "archer") {
         ctx.strokeStyle = "#f2c14e"; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.arc(r * 0.48, -r * 0.05, r * 0.45, -1.2, 1.2); ctx.stroke();
@@ -565,6 +583,35 @@
 
       if (u.hp < u.maxHp || u.type === "hero" || u.type === "boss") {
         this.drawHpBar(x, y - r * 1.65 - bob, Math.max(26, r * 2.1), u.hp / u.maxHp, u.team === "enemy" ? "#ff5268" : (u.type === "hero" ? "#ffe05c" : "#4fe38c"));
+      }
+    }
+
+    drawPedestal(gx, gy, guardian, t) {
+      const ctx = this.ctx, ts = this.tileSize;
+      const x = this.offsetX + gx * ts;
+      const y = this.offsetY + gy * ts;
+      const rar = guardian ? (M.RARITIES[guardian.rar] || M.RARITIES.common) : null;
+
+      // Stone pedestal pad
+      ctx.fillStyle = "rgba(18,32,14,0.28)";
+      ctx.beginPath(); ctx.ellipse(x, y + ts * 0.18, ts * 0.34, ts * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#dfd6c5";
+      ctx.strokeStyle = rar ? rar.color : "#8c8273";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.ellipse(x, y + ts * 0.1, ts * 0.3, ts * 0.14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      if (guardian && rar) {
+        const hover = Math.sin(t * 3.4) * ts * 0.08;
+        ctx.fillStyle = rar.glow;
+        ctx.beginPath(); ctx.arc(x, y - ts * 0.16 + hover, ts * 0.26 + Math.sin(t * 4) * 2, 0, Math.PI * 2); ctx.fill();
+        ctx.font = `${Math.max(14, Math.round(ts * 0.44))}px sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(guardian.ico, x, y - ts * 0.16 + hover);
+      } else {
+        ctx.font = `800 ${Math.max(10, Math.round(ts * 0.2))}px "Space Grotesk", sans-serif`;
+        ctx.fillStyle = "rgba(89,75,58,0.65)";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("+", x, y + ts * 0.09);
       }
     }
 

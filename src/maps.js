@@ -235,6 +235,75 @@
     }
   ];
 
+  // Rarity tiers inspired by Brainrot Royale / Brawl Stars Starr Drops
+  const RARITIES = {
+    common:    { id: "common",    label: "COMMON",    color: "#94a3b8", glow: "rgba(148,163,184,0.45)", sell: 35,  weight: 42 },
+    rare:      { id: "rare",      label: "RARE",      color: "#38bdf8", glow: "rgba(56,189,248,0.55)",  sell: 90,  weight: 28 },
+    epic:      { id: "epic",      label: "EPIC",      color: "#a855f7", glow: "rgba(168,85,247,0.62)",  sell: 210, weight: 16 },
+    crystal:   { id: "crystal",   label: "CRYSTAL",   color: "#22d3ee", glow: "rgba(34,211,238,0.75)",  sell: 420, weight: 8  },
+    mythic:    { id: "mythic",    label: "MYTHIC",    color: "#f43f5e", glow: "rgba(244,63,94,0.82)",   sell: 850, weight: 4.5 },
+    prismatic: { id: "prismatic", label: "PRISMATIC", color: "#facc15", glow: "rgba(250,204,21,0.95)",  sell: 1800, weight: 1.5 }
+  };
+
+  // Collectible Relic Guardians placed on live island pedestals (earn real Gold/s + stealable in Raids!)
+  const GUARDIANS = [
+    { id: "slime_gold",   name: "Coin Slime",      ico: "🫧", rar: "common",    cps: 4  },
+    { id: "owl_scout",    name: "Scout Owl",       ico: "🦉", rar: "common",    cps: 6  },
+    { id: "fox_spark",    name: "Spark Fox",       ico: "🦊", rar: "rare",      cps: 12 },
+    { id: "turtle_iron",  name: "Shell Titan",     ico: "🐢", rar: "rare",      cps: 15 },
+    { id: "wolf_storm",   name: "Storm Wolf",      ico: "🐺", rar: "epic",      cps: 28 },
+    { id: "golem_amber",  name: "Amber Golem",     ico: "🗿", rar: "epic",      cps: 34 },
+    { id: "stag_frost",   name: "Crystal Stag",    ico: "🦌", rar: "crystal",   cps: 62 },
+    { id: "cobra_jade",   name: "Prism Cobra",     ico: "🐍", rar: "crystal",   cps: 74 },
+    { id: "phoenix_sun",  name: "Sun Phoenix",     ico: "🔥", rar: "mythic",    cps: 140 },
+    { id: "lion_crown",   name: "Crown Lion",      ico: "🦁", rar: "mythic",    cps: 165 },
+    { id: "dragon_prism", name: "Prismatic Drake", ico: "🐉", rar: "prismatic", cps: 320 },
+    { id: "uni_star",     name: "Star Sovereign",  ico: "🦄", rar: "prismatic", cps: 410 }
+  ];
+
+  // Weapon Evolutions (inspired by Stick War: Legacy & BGMI Brainrot Lv.1->25 weapons!)
+  const WEAPONS = [
+    { id: "iron",      name: "Iron Blade",       ico: "🗡",  cost: 0,    dmg: 0,   range: 0,    color: "#e2e8f0", desc: "Starter steel sword." },
+    { id: "sunforge",  name: "Sunforged Sword",  ico: "⚔",  cost: 120,  dmg: 14,  range: 0.15, color: "#ffd24a", desc: "+14 DMG • Golden glow." },
+    { id: "thunder",   name: "Thunder Halberd",  ico: "🔱", cost: 310,  dmg: 30,  range: 0.30, color: "#38e1ff", desc: "+30 DMG • Longer reach." },
+    { id: "crystal",   name: "Crystal Katana",   ico: "💠", cost: 680,  dmg: 54,  range: 0.42, color: "#22d3ee", desc: "+54 DMG • Fast slashes." },
+    { id: "dragon",    name: "Dragon Blade",     ico: "🔥", cost: 1400, dmg: 90,  range: 0.55, color: "#ff5c6c", desc: "+90 DMG • Fiery cleave." },
+    { id: "prismatic", name: "Prismatic Edge",   ico: "🌈", cost: 2800, dmg: 150, range: 0.72, color: "#fde047", desc: "+150 DMG • Mythic aura!" }
+  ];
+
+  // Unlockable Commander Hero Skins
+  const SKINS = [
+    { id: "royal",    name: "Royal Guard",     body: "#2d7ff9", cape: "#e63946", costGems: 0,  bonus: "+0% Gold" },
+    { id: "gold",     name: "Gold Champion",   body: "#f59e0b", cape: "#fff3b0", costGems: 35, bonus: "+15% Gold", goldMult: 0.15 },
+    { id: "frost",    name: "Crystal Frost",   body: "#06b6d4", cape: "#cffafe", costGems: 60, bonus: "+25% Gold", goldMult: 0.25 },
+    { id: "warlord",  name: "Crimson Warlord", body: "#be123c", cape: "#1e1b4b", costGems: 95, bonus: "+20% DMG",  dmgMult: 0.20 },
+    { id: "prism",    name: "Prismatic King",  body: "#8b5cf6", cape: "#fde047", costGems: 150, bonus: "+50% Gold & DMG", goldMult: 0.50, dmgMult: 0.50 }
+  ];
+
+  // Trophy Road (Clash Royale / Brawl Stars viral progression bar!)
+  const TROPHY_ROAD = [
+    { id: "tr1", trophies: 20,   ico: "🪙", label: "+150 Gold",      gold: 150, gems: 0,  drop: false },
+    { id: "tr2", trophies: 55,   ico: "🎁", label: "Free Drop!",     gold: 0,   gems: 5,  drop: true  },
+    { id: "tr3", trophies: 100,  ico: "💎", label: "+25 Gems",       gold: 100, gems: 25, drop: false },
+    { id: "tr4", trophies: 165,  ico: "🦌", label: "Crystal Stag!",  gold: 0,   gems: 0,  guardian: "stag_frost" },
+    { id: "tr5", trophies: 250,  ico: "🎁", label: "Epic Drop!",     gold: 250, gems: 15, drop: true, minRar: "epic" },
+    { id: "tr6", trophies: 360,  ico: "🔥", label: "Sun Phoenix!",   gold: 0,   gems: 20, guardian: "phoenix_sun" },
+    { id: "tr7", trophies: 500,  ico: "💎", label: "+60 Gems",       gold: 500, gems: 60, drop: false },
+    { id: "tr8", trophies: 700,  ico: "🐉", label: "Prismatic Drake!", gold: 0, gems: 30, guardian: "dragon_prism" }
+  ];
+
+  // Rotating 90-second Live Events (Steal a Brainrot / Brawl Stars event hype!)
+  const EVENTS = [
+    { id: "gold_rush",   ico: "💰", name: "2× GOLD RUSH",     desc: "Double Gold from mines & kills!" },
+    { id: "luck_surge",  ico: "✨", name: "CRYSTAL LUCK!",    desc: "Higher Crystal/Mythic drop odds!" },
+    { id: "battle_fury", ico: "⚡", name: "RAPID FIRE!",      desc: "Towers & units attack 35% faster!" }
+  ];
+
+  // 4 Collector Pedestal coordinates right on open grass flanking the Keep
+  const PEDESTAL_SPOTS = [
+    { x: 6, y: 2 }, { x: 8, y: 2 }, { x: 6, y: 6 }, { x: 8, y: 6 }
+  ];
+
   // Dynamic enemy wave generator
   function makeWave(waveNum) {
     const spawns = [];
@@ -258,5 +327,9 @@
     return { spawns, activeLanes };
   }
 
-  root.CV_MAPS = { COLS, ROWS, HOME_GRID, BUILDINGS, UNITS, ENEMIES, PERKS, RAID_BASES, makeWave };
+  // Assign a stealable Guardian relic to each Raid Fortress!
+  const RAID_LOOT_GUARDIANS = { r1: "fox_spark", r2: "wolf_storm", r3: "stag_frost", r4: "phoenix_sun", r5: "dragon_prism" };
+  RAID_BASES.forEach((b) => { b.stealGuardian = RAID_LOOT_GUARDIANS[b.id] || "fox_spark"; });
+
+  root.CV_MAPS = { COLS, ROWS, HOME_GRID, BUILDINGS, UNITS, ENEMIES, PERKS, RAID_BASES, RARITIES, GUARDIANS, WEAPONS, SKINS, TROPHY_ROAD, EVENTS, PEDESTAL_SPOTS, makeWave };
 })(window);

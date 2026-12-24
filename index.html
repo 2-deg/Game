@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <meta name="description" content="CROWNVALE — Sunlit real-time base-building, tower defense, and raid strategy game with A* pathfinding, FSM AI, gold mines, hero upgrades, and 5 enemy fortresses." />
-  <title>CROWNVALE — Build, Defend &amp; Raid</title>
+  <meta name="description" content="CROWNVALE — Sunlit real-time strategy, base defense, fortress raids, rarity-tier Guardian pedestals, Trophy Road, weapon evolutions, and live events." />
+  <title>CROWNVALE — Build, Defend, Steal &amp; Raid</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%232499c4' stroke='%23ffe066' stroke-width='4'/%3E%3Cpath d='M16 42L20 22L32 32L44 22L48 42Z' fill='%23ffd647' stroke='%237a4e00' stroke-width='3'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,8 +12,6 @@
   <style>:root {
   --cream: #fff9eb;
   --parch: #f4e6c6;
-  --wood: #593b1f;
-  --wood-dark: #3b2613;
   --gold: #ffcc33;
   --gold-dark: #d48900;
   --blue: #2d7ff9;
@@ -22,6 +20,8 @@
   --green-dark: #1f8f47;
   --red: #eb4955;
   --red-dark: #b32530;
+  --purple: #9333ea;
+  --purple-dark: #6b21a8;
   --ink: #24303e;
   --font-title: 'Fredoka', 'Space Grotesk', system-ui, sans-serif;
   --font-ui: 'Space Grotesk', system-ui, -apple-system, sans-serif;
@@ -33,23 +33,32 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #1980a8; f
 .hidden { display: none !important; }
 
 #gameCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+#gameCanvas.targeting { cursor: crosshair; }
 
-/* ====== TOAST ====== */
+/* ====== TOAST & LIVE ROTATING EVENT PILL ====== */
 .toast {
-  position: absolute; top: 64px; left: 50%; transform: translateX(-50%) translateY(-8px);
-  z-index: 60; padding: 8px 18px; border-radius: 999px;
-  background: rgba(24, 34, 48, 0.92); border: 2px solid var(--gold);
-  color: #fff; font-weight: 800; font-size: 13px; letter-spacing: 0.04em;
+  position: absolute; top: 82px; left: 50%; transform: translateX(-50%) translateY(-8px);
+  z-index: 65; padding: 7px 16px; border-radius: 999px;
+  background: rgba(24, 34, 48, 0.94); border: 2px solid var(--gold);
+  color: #fff; font-weight: 800; font-size: 12px; letter-spacing: 0.03em;
   opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
   white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-/* ====== TITLE OVERLAY OVER LIVE SUNLIT ISLAND ====== */
+.event-pill {
+  position: absolute; top: 54px; left: 50%; transform: translateX(-50%); z-index: 32;
+  padding: 3px 12px; border-radius: 999px; pointer-events: none;
+  background: linear-gradient(90deg, #ff9900, #ffd647); color: #3d2200;
+  border: 2px solid #fff7c2; font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.22); white-space: nowrap;
+}
+
+/* ====== TITLE OVERLAY ====== */
 .title-overlay {
   position: absolute; inset: 0; z-index: 70;
   display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(circle, rgba(16,66,92,0.18), rgba(10,36,56,0.52));
+  background: radial-gradient(circle, rgba(16,66,92,0.16), rgba(10,36,56,0.52));
   backdrop-filter: blur(2px);
 }
 .title-card {
@@ -58,16 +67,12 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #1980a8; f
   border: 4px solid #fff3c7;
   box-shadow: 0 18px 48px rgba(8,28,44,0.45), 0 8px 0 #b8842e;
 }
-.crown-badge { font-size: 46px; line-height: 1; margin-bottom: 4px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.22)); }
-.title-card h1 {
-  font-family: var(--font-title); font-size: clamp(34px, 6vw, 52px); font-weight: 700;
-  letter-spacing: 0.06em; color: #2b3c52;
-  text-shadow: 0 3px 0 #fff, 0 5px 12px rgba(0,0,0,0.12);
-}
-.tagline { font-size: 13px; font-weight: 800; letter-spacing: 0.2em; color: #9c6a1b; margin: 4px 0 20px; }
+.crown-badge { font-size: 46px; line-height: 1; margin-bottom: 4px; }
+.title-card h1 { font-family: var(--font-title); font-size: clamp(34px, 6vw, 52px); font-weight: 700; letter-spacing: 0.06em; color: #2b3c52; text-shadow: 0 3px 0 #fff; }
+.tagline { font-size: 12px; font-weight: 800; letter-spacing: 0.18em; color: #9c6a1b; margin: 4px 0 20px; }
 .big-play { font-size: 22px !important; padding: 14px 52px !important; border-radius: 18px !important; letter-spacing: 0.08em; }
 
-/* ====== TACTILE 3D GAME BUTTONS (CLASH / KINGDOM RUSH STYLE!) ====== */
+/* ====== TACTILE 3D BUTTONS ====== */
 button { font-family: var(--font-ui); cursor: pointer; transition: transform 0.08s ease, filter 0.1s ease; }
 button:active:not(:disabled) { transform: translateY(2px); }
 button:disabled { opacity: 0.48; cursor: default; }
@@ -76,19 +81,23 @@ button:disabled { opacity: 0.48; cursor: default; }
   border: 3px solid #fff2b2; border-radius: 14px; padding: 10px 20px;
   background: linear-gradient(180deg, #ffe066, #f5a600); color: #3d2200;
   font-family: var(--font-title); font-weight: 700; font-size: 15px;
-  box-shadow: 0 5px 0 #b56f00, 0 10px 20px rgba(0,0,0,0.25);
+  box-shadow: 0 5px 0 #b56f00, 0 10px 20px rgba(0,0,0,0.22);
 }
 .btn-green {
-  border: 2.5px solid #c9ffdb; border-radius: 12px; padding: 8px 16px;
+  border: 2.5px solid #c9ffdb; border-radius: 12px; padding: 8px 14px;
   background: linear-gradient(180deg, #54e386, #24a852); color: #fff;
   font-family: var(--font-title); font-weight: 700; font-size: 13px;
-  text-shadow: 0 2px 0 rgba(0,0,0,0.25);
-  box-shadow: 0 4px 0 #187538, 0 6px 14px rgba(0,0,0,0.2);
+  text-shadow: 0 2px 0 rgba(0,0,0,0.22); box-shadow: 0 4px 0 #187538;
 }
 .btn-red-sm {
   border: 2px solid #ffd1d5; border-radius: 10px; padding: 7px 12px;
   background: linear-gradient(180deg, #ff6b76, #d93642); color: #fff;
   font-weight: 800; font-size: 11px; box-shadow: 0 3px 0 #991f28;
+}
+.btn-purple-sm {
+  border: 2px solid #f0d6ff; border-radius: 10px; padding: 7px 12px;
+  background: linear-gradient(180deg, #b563ff, #7e22ce); color: #fff;
+  font-weight: 800; font-size: 11px; box-shadow: 0 3px 0 #581c87;
 }
 .btn-ghost-sm {
   border: 2px solid #d4c49c; border-radius: 10px; padding: 6px 10px;
@@ -98,172 +107,210 @@ button:disabled { opacity: 0.48; cursor: default; }
 
 /* ====== TOP HUD ====== */
 .hud-top {
-  position: absolute; top: 10px; left: 10px; right: 10px; z-index: 35;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  position: absolute; top: 8px; left: 8px; right: 8px; z-index: 35;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
   pointer-events: none;
 }
-.hud-group { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+.hud-group { display: flex; align-items: center; gap: 5px; pointer-events: auto; }
 .pill {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 6px 12px; border-radius: 999px;
+  position: relative; display: inline-flex; align-items: center; gap: 4px;
+  padding: 5px 10px; border-radius: 999px;
   background: rgba(255, 250, 237, 0.95); border: 2.5px solid #e6d19e;
-  box-shadow: 0 4px 0 rgba(89,59,31,0.28), 0 6px 16px rgba(0,0,0,0.18);
-  font-size: 13px; white-space: nowrap;
+  box-shadow: 0 3px 0 rgba(89,59,31,0.26), 0 6px 14px rgba(0,0,0,0.16);
+  font-size: 12px; white-space: nowrap;
 }
-.pill strong { font-family: var(--font-title); font-size: 15px; color: #24303e; }
-.pill em { font-style: normal; font-size: 11px; font-weight: 800; color: #1c9c4e; }
+.pill strong { font-family: var(--font-title); font-size: 14px; color: #24303e; }
+.pill em { font-style: normal; font-size: 10px; font-weight: 800; color: #1c9c4e; }
 .gold-pill { border-color: #f7be38; }
 .gem-pill { border-color: #b785f5; }
+.trophy-pill { border-color: #f59e0b; background: #fff6dc; }
 .royal-pill { border-color: #5ca2ff; }
 .raid-pill { border-color: #ff6b76; background: #fff0f2; }
 .raid-pill em { color: #c92c38; }
 
 .hud-btn {
-  position: relative; padding: 7px 14px; border-radius: 12px; border: 2.5px solid #fff;
-  font-family: var(--font-title); font-size: 13px; font-weight: 700; color: #fff;
-  text-shadow: 0 2px 0 rgba(0,0,0,0.24); white-space: nowrap;
+  position: relative; padding: 6px 12px; border-radius: 12px; border: 2.5px solid #fff;
+  font-family: var(--font-title); font-size: 12.5px; font-weight: 700; color: #fff;
+  text-shadow: 0 2px 0 rgba(0,0,0,0.22); white-space: nowrap;
 }
-.red-btn { background: linear-gradient(180deg, #ff6b76, #d93642); box-shadow: 0 4px 0 var(--red-dark), 0 6px 14px rgba(0,0,0,0.22); }
-.blue-btn { background: linear-gradient(180deg, #569dff, #2568d6); box-shadow: 0 4px 0 var(--blue-dark), 0 6px 14px rgba(0,0,0,0.22); }
+.red-btn { background: linear-gradient(180deg, #ff6b76, #d93642); box-shadow: 0 4px 0 var(--red-dark); }
+.blue-btn { background: linear-gradient(180deg, #569dff, #2568d6); box-shadow: 0 4px 0 var(--blue-dark); }
+.purple-btn { background: linear-gradient(180deg, #c06cff, #7e22ce); box-shadow: 0 4px 0 var(--purple-dark); }
 .dot {
   position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; border-radius: 50%;
   background: #47e37e; border: 2px solid #fff; box-shadow: 0 0 8px #47e37e;
 }
-.hud-icon {
-  width: 36px; height: 36px; border-radius: 11px; border: 2.5px solid #e6d19e;
-  background: rgba(255,250,237,0.95); font-size: 16px;
-  display: inline-flex; align-items: center; justify-content: center;
-  box-shadow: 0 4px 0 rgba(89,59,31,0.25);
+.mini-badge {
+  position: absolute; top: -6px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px;
+  border-radius: 99px; background: #ff4257; border: 2px solid #fff; color: #fff;
+  font-size: 9.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+  animation: pulseB 0.9s infinite alternate;
 }
+@keyframes pulseB { from { transform: scale(1); } to { transform: scale(1.16); } }
+.hud-icon {
+  width: 33px; height: 33px; border-radius: 10px; border: 2.5px solid #e6d19e;
+  background: rgba(255,250,237,0.95); font-size: 14px; font-weight: 800; color: var(--ink);
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 3px 0 rgba(89,59,31,0.24);
+}
+.speed-btn.fast { background: #ffe066; border-color: #f59e0b; color: #3d2200; }
 
-/* ====== SELECTED BUILDING ACTION BAR ====== */
+/* ====== SELECTED BUILDING BAR ====== */
 .sel-bar {
   position: absolute; bottom: 86px; left: 50%; transform: translateX(-50%); z-index: 38;
-  display: flex; align-items: center; gap: 12px; flex-wrap: nowrap;
-  padding: 9px 14px; border-radius: 16px;
+  display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 16px;
   background: rgba(255,250,237,0.97); border: 3px solid var(--gold);
-  box-shadow: 0 6px 0 rgba(120,82,22,0.32), 0 12px 28px rgba(0,0,0,0.28);
-  max-width: 94vw;
+  box-shadow: 0 6px 0 rgba(120,82,22,0.3), 0 12px 26px rgba(0,0,0,0.26); max-width: 94vw;
 }
-.sel-info strong { display: block; font-family: var(--font-title); font-size: 15px; color: #24303e; white-space: nowrap; }
+.sel-info strong { display: block; font-family: var(--font-title); font-size: 14px; white-space: nowrap; }
 .sel-info small { display: block; font-size: 11px; font-weight: 700; color: #5b6d82; white-space: nowrap; }
 .sel-btns { display: flex; align-items: center; gap: 6px; }
 
 /* ====== BOTTOM DOCK ====== */
-.hud-bottom {
-  position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 36;
-  max-width: 96vw;
-}
+.hud-bottom { position: absolute; bottom: 9px; left: 50%; transform: translateX(-50%); z-index: 36; max-width: 97vw; }
 .dock {
-  display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 20px;
+  display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 20px;
   background: rgba(255, 249, 235, 0.94); border: 3px solid #e6cfa0;
-  box-shadow: 0 6px 0 rgba(89,59,31,0.30), 0 12px 28px rgba(0,0,0,0.28);
+  box-shadow: 0 6px 0 rgba(89,59,31,0.3), 0 12px 28px rgba(0,0,0,0.26);
   backdrop-filter: blur(6px);
 }
-.build-cards { display: flex; align-items: center; gap: 6px; }
+.build-cards { display: flex; align-items: center; gap: 5px; }
 .b-card {
-  min-width: 62px; padding: 6px 8px; border-radius: 13px;
+  min-width: 58px; padding: 5px 7px; border-radius: 12px;
   border: 2.5px solid #dfd0ad; background: #fffdf7;
   display: flex; flex-direction: column; align-items: center; gap: 1px;
   box-shadow: 0 3px 0 #cbb990;
 }
-.b-card .b-ico { font-size: 20px; line-height: 1.1; }
-.b-card strong { font-size: 10px; font-weight: 800; color: #24303e; white-space: nowrap; }
-.b-card small { font-size: 10px; font-weight: 800; color: #b87300; white-space: nowrap; }
-.b-card.active {
-  border-color: #2d7ff9; background: #eaf3ff; transform: translateY(-4px);
-  box-shadow: 0 6px 0 #1b56b8, 0 8px 16px rgba(45,127,249,0.28);
-}
-.b-card.poor { opacity: 0.55; }
+.b-card .b-ico { font-size: 19px; line-height: 1.1; }
+.b-card strong { font-size: 9.5px; font-weight: 800; color: #24303e; white-space: nowrap; }
+.b-card small { font-size: 9.5px; font-weight: 800; color: #b87300; white-space: nowrap; }
+.b-card.active { border-color: #2d7ff9; background: #eaf3ff; transform: translateY(-4px); box-shadow: 0 6px 0 #1b56b8; }
+.b-card.vault-btn { border-color: #d8b4fe; background: #faf5ff; box-shadow: 0 3px 0 #a855f7; }
+.b-card.vault-btn small { color: #7e22ce; }
+.b-card.spell-mini { border-color: #fdba74; background: #fff7ed; }
+.b-card.spell-mini.active { border-color: #ef4444; background: #fee2e2; }
+.b-card.poor { opacity: 0.5; }
 
 .btn-wave {
-  padding: 9px 18px; border-radius: 14px; border: 3px solid #fff2b2;
+  padding: 8px 16px; border-radius: 14px; border: 3px solid #fff2b2;
   background: linear-gradient(180deg, #ffe066, #f29d00); color: #3d2200;
   display: flex; flex-direction: column; align-items: center; line-height: 1.05;
-  box-shadow: 0 5px 0 #b06500, 0 8px 18px rgba(0,0,0,0.22); white-space: nowrap;
+  box-shadow: 0 5px 0 #b06500; white-space: nowrap;
 }
-.btn-wave small { font-size: 9px; font-weight: 800; letter-spacing: 0.08em; opacity: 0.82; }
-.btn-wave strong { font-family: var(--font-title); font-size: 15px; }
+.btn-wave small { font-size: 8.5px; font-weight: 800; letter-spacing: 0.08em; opacity: 0.85; }
+.btn-wave strong { font-family: var(--font-title); font-size: 14px; }
 
 .wave-live-pill {
-  display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 13px;
+  display: inline-flex; align-items: center; gap: 5px; padding: 8px 12px; border-radius: 12px;
   background: #fff0f2; border: 2px solid #ff8c95; color: #a8202c; font-weight: 800;
 }
-.wave-live-pill strong { font-family: var(--font-title); font-size: 18px; }
+.wave-live-pill strong { font-family: var(--font-title); font-size: 17px; }
 .btn-skill {
-  display: inline-flex; align-items: center; gap: 7px; padding: 10px 20px; border-radius: 14px;
+  display: inline-flex; align-items: center; gap: 5px; padding: 9px 14px; border-radius: 13px;
   border: 2.5px solid #c9f2ff; background: linear-gradient(180deg, #47d1ff, #1682d4); color: #fff;
-  font-family: var(--font-title); font-size: 14px; font-weight: 700;
+  font-family: var(--font-title); font-size: 12.5px; font-weight: 700;
   box-shadow: 0 4px 0 #0e5694; white-space: nowrap;
 }
-.big-exit { padding: 12px 16px; font-size: 13px; }
+.meteor-btn { border-color: #ffd7ba; background: linear-gradient(180deg, #ff8f42, #d93616); box-shadow: 0 4px 0 #991f0d; }
+.meteor-btn.active { outline: 3px solid #fff066; }
+.rage-btn { border-color: #c9ffdb; background: linear-gradient(180deg, #4ee384, #1b9e4b); box-shadow: 0 4px 0 #126b32; }
+.big-exit { padding: 11px 14px; font-size: 12px; }
 
 /* ====== MODALS ====== */
 .modal-bg {
   position: absolute; inset: 0; z-index: 80;
   background: rgba(12, 34, 52, 0.62); backdrop-filter: blur(5px);
-  display: none; align-items: center; justify-content: center; padding: 14px;
+  display: none; align-items: center; justify-content: center; padding: 12px;
 }
 .modal-bg.open { display: flex; }
 .modal-box {
-  width: min(740px, 95vw); max-height: 86dvh; overflow-y: auto; padding: 20px; border-radius: 24px;
+  width: min(760px, 95vw); max-height: 87dvh; overflow-y: auto; padding: 18px; border-radius: 24px;
   background: linear-gradient(180deg, #fffaf0, #f3e4c2); border: 4px solid #fff;
   box-shadow: 0 18px 48px rgba(0,0,0,0.42), 0 8px 0 #bfa26d;
 }
-.modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-.modal-head h2 { font-family: var(--font-title); font-size: 22px; color: #24303e; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
+.modal-head h2 { font-family: var(--font-title); font-size: 20px; color: #24303e; }
 
-.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 11px; }
+.tabs-row { display: flex; gap: 6px; margin-bottom: 12px; }
+.tab-btn {
+  padding: 6px 14px; border-radius: 999px; border: 2px solid #dfd0ad;
+  background: #fffdf7; font-size: 11px; font-weight: 800; color: #5b6d82;
+}
+.tab-btn.active { border-color: #2d7ff9; background: #2d7ff9; color: #fff; }
+
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
 .item-card {
-  padding: 14px; border-radius: 16px; background: #fffdf7; border: 2.5px solid #e2cfa1;
-  box-shadow: 0 4px 0 #cfb986; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
+  padding: 12px; border-radius: 16px; background: #fffdf7; border: 2.5px solid #e2cfa1;
+  box-shadow: 0 4px 0 #cfb986; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 5px;
 }
 .item-card .ic-ico { font-size: 32px; line-height: 1.1; }
-.item-card h3 { font-family: var(--font-title); font-size: 16px; color: #24303e; }
-.item-card p { font-size: 11px; font-weight: 700; color: #5b6d82; line-height: 1.3; }
-.stars-badge { font-size: 16px; color: #f5a600; letter-spacing: 2px; }
+.item-card h3 { font-family: var(--font-title); font-size: 14.5px; color: #24303e; }
+.item-card p { font-size: 10.5px; font-weight: 700; color: #5b6d82; line-height: 1.3; }
+.stars-badge { font-size: 15px; color: #f5a600; letter-spacing: 2px; }
 .diff-tag { font-size: 9px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: #e8f5e9; color: #1e7a3f; letter-spacing: 0.08em; }
 .diff-tag.hard, .diff-tag.boss { background: #ffe8ea; color: #b52430; }
+.rar-pill { display: inline-block; font-size: 9.5px; font-weight: 800; padding: 2px 9px; border-radius: 999px; color: #fff; letter-spacing: 0.09em; background: #64748b; }
+.steal-chip { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 8px; background: #faf5ff; border: 1.5px solid #c084fc; color: #6b21a8; }
+
+/* Drop Opener */
+.drop-stage-btn {
+  width: 170px; height: 150px; margin: 14px auto; border-radius: 24px;
+  border: 4px solid #fff; background: radial-gradient(circle, #fff3b0, #f59e0b);
+  box-shadow: 0 8px 0 #b45309, 0 12px 26px rgba(0,0,0,0.22);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+}
+.drop-stage-btn.shake { animation: chestShake 0.34s ease; }
+@keyframes chestShake {
+  0%,100% { transform: scale(1) rotate(0); }
+  20% { transform: scale(1.1) rotate(-9deg); }
+  50% { transform: scale(1.18) rotate(9deg); }
+  80% { transform: scale(1.06) rotate(-4deg); }
+}
+.drop-big-ico { font-size: 64px; line-height: 1; }
+.drop-hint { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: #3d2200; }
 
 .perk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .perk-card {
   padding: 18px 12px; border-radius: 18px; border: 3px solid #f7c745; background: #fffdf7;
   box-shadow: 0 5px 0 #d19c19; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
 }
-.perk-card:hover { transform: translateY(-3px); }
 .perk-card .p-ico { font-size: 36px; }
 .perk-card strong { font-family: var(--font-title); font-size: 15px; color: #24303e; }
 .perk-card small { font-size: 12px; font-weight: 700; color: #556a80; line-height: 1.3; }
 
-.result-box { max-width: 400px; text-align: center; padding: 26px 22px; }
-.res-stars { font-size: 40px; letter-spacing: 6px; color: #f7b500; text-shadow: 0 3px 0 #b87c00; }
-.result-box h2 { font-family: var(--font-title); font-size: 30px; color: #24303e; margin: 6px 0; }
+.result-box { max-width: 400px; text-align: center; padding: 24px 20px; }
+.res-stars { font-size: 38px; letter-spacing: 5px; color: #f7b500; text-shadow: 0 3px 0 #b87c00; }
+.result-box h2 { font-family: var(--font-title); font-size: 28px; color: #24303e; margin: 6px 0; }
 .result-box p { font-size: 13px; font-weight: 700; color: #5a6d82; }
-.res-rewards { display: flex; justify-content: center; gap: 10px; margin: 16px 0 20px; flex-wrap: wrap; }
-.rew-chip { padding: 7px 14px; border-radius: 999px; background: #fffdf5; border: 2px solid #f2be38; font-weight: 800; font-size: 14px; }
+.res-rewards { display: flex; justify-content: center; gap: 8px; margin: 14px 0 18px; flex-wrap: wrap; }
+.rew-chip { padding: 6px 12px; border-radius: 999px; background: #fffdf5; border: 2px solid #f2be38; font-weight: 800; font-size: 13px; }
 .res-btns { display: flex; justify-content: center; gap: 10px; }
 
 /* ====== MOBILE (390×844) ====== */
 @media (max-width: 680px) {
-  .hud-top { top: 6px; left: 6px; right: 6px; gap: 5px; flex-wrap: wrap; justify-content: space-between; }
-  .hud-group { gap: 4px; max-width: 100%; }
-  .pill { padding: 4px 7px; gap: 3px; font-size: 11px; border-width: 2px; }
-  .pill strong { font-size: 11.5px; }
-  .pill em { font-size: 9px; }
-  .hud-btn { padding: 5px 8px; font-size: 10.5px; border-radius: 10px; border-width: 2px; }
-  .hud-icon { width: 28px; height: 28px; font-size: 12px; border-radius: 9px; border-width: 2px; }
-  .dock { padding: 5px 6px; gap: 5px; border-radius: 16px; max-width: 97vw; }
-  .build-cards { gap: 4px; }
-  .b-card { min-width: 48px; padding: 4px 5px; border-radius: 10px; }
-  .b-card .b-ico { font-size: 17px; }
-  .b-card strong { font-size: 8.5px; }
-  .b-card small { font-size: 8.5px; }
-  .btn-wave { padding: 7px 10px; border-radius: 11px; }
-  .btn-wave strong { font-size: 12px; }
-  .sel-bar { bottom: 72px; padding: 7px 10px; gap: 8px; }
+  .hud-top { top: 6px; left: 6px; right: 6px; gap: 4px; flex-wrap: wrap; justify-content: space-between; }
+  .hud-group { gap: 3.5px; max-width: 100%; }
+  .pill { padding: 3.5px 6.5px; gap: 2.5px; font-size: 10.5px; border-width: 2px; }
+  .pill strong { font-size: 11px; }
+  .pill em { font-size: 8.5px; }
+  .hud-btn { padding: 4.5px 7.5px; font-size: 10px; border-radius: 9px; border-width: 2px; }
+  .hud-icon { width: 27px; height: 27px; font-size: 11.5px; border-radius: 8px; border-width: 2px; }
+  .event-pill { top: 70px; font-size: 9.5px; padding: 2px 10px; }
+  .toast { top: 96px; font-size: 11px; padding: 6px 13px; }
+  .dock { padding: 4.5px 5px; gap: 3.5px; border-radius: 15px; max-width: 98vw; }
+  .build-cards { gap: 3px; }
+  .b-card { min-width: 41px; padding: 4px 3px; border-radius: 9px; border-width: 2px; }
+  .b-card .b-ico { font-size: 15px; }
+  .b-card strong { font-size: 7.5px; }
+  .b-card small { font-size: 7.5px; }
+  .btn-wave { padding: 6px 8px; border-radius: 10px; border-width: 2px; }
+  .btn-wave small { font-size: 7.5px; }
+  .btn-wave strong { font-size: 11px; }
+  .btn-skill { padding: 7px 9px; font-size: 10.5px; }
+  .sel-bar { bottom: 68px; padding: 7px 10px; gap: 8px; }
   .perk-grid { grid-template-columns: 1fr; }
   .card-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .item-card { padding: 10px 8px; }
+  .item-card { padding: 10px 7px; }
 }
 </style>
 </head>
@@ -271,15 +318,16 @@ button:disabled { opacity: 0.48; cursor: default; }
   <div id="gameRoot">
     <canvas id="gameCanvas"></canvas>
 
-    <!-- Floating Toast -->
+    <!-- Floating Toast & Live Rotating Event Pill -->
     <div id="toast" class="toast"></div>
+    <div id="eventPill" class="event-pill hidden">💰 2× GOLD RUSH • 90s</div>
 
     <!-- Title Overlay over live animated sunlit island -->
     <div id="titleOverlay" class="title-overlay">
       <div class="title-card">
         <div class="crown-badge">👑</div>
         <h1>CROWNVALE</h1>
-        <p class="tagline">BUILD • DEFEND • RAID</p>
+        <p class="tagline">BUILD • DEFEND • STEAL • RAID</p>
         <button id="btnPlayGame" class="btn-gold big-play" type="button">PLAY</button>
       </div>
     </div>
@@ -290,12 +338,17 @@ button:disabled { opacity: 0.48; cursor: default; }
         <div class="pill gold-pill">
           <span class="ico">🪙</span>
           <strong id="hudGold">160</strong>
-          <em id="hudCps">+7/s</em>
+          <em id="hudCps">+11/s</em>
         </div>
         <div class="pill gem-pill">
           <span class="ico">💎</span>
-          <strong id="hudGems">25</strong>
+          <strong id="hudGems">35</strong>
         </div>
+        <button id="btnTrophy" class="pill trophy-pill" type="button" title="Open Trophy Road">
+          <span class="ico">🏆</span>
+          <strong id="hudTrophies">0</strong>
+          <span id="trophyDot" class="dot hidden"></span>
+        </button>
         <div id="hudWavePill" class="pill royal-pill">
           <span class="ico">🌊</span>
           <strong id="hudWave">W1</strong>
@@ -309,13 +362,15 @@ button:disabled { opacity: 0.48; cursor: default; }
 
       <div class="hud-group">
         <button id="btnOpenRaid" class="hud-btn red-btn" type="button">⚔ RAID</button>
-        <button id="btnOpenArmy" class="hud-btn blue-btn" type="button">🛡 ARMY<span id="armyDot" class="dot hidden"></span></button>
+        <button id="btnOpenDrop" class="hud-btn purple-btn" type="button">🎁 DROP<span id="dropBadge" class="mini-badge hidden">1</span></button>
+        <button id="btnOpenArmy" class="hud-btn blue-btn" type="button">🛡 GEAR<span id="armyDot" class="dot hidden"></span></button>
+        <button id="btnSpeed" class="hud-icon speed-btn" type="button" title="Toggle 1x/2x Speed">1×</button>
         <button id="btnMute" class="hud-icon" type="button" aria-label="Sound">🔊</button>
         <button id="btnReset" class="hud-icon" type="button" aria-label="Reset">↻</button>
       </div>
     </header>
 
-    <!-- Selected Building Action Bar (Home Mode) -->
+    <!-- Selected Building Action Bar -->
     <div id="selBar" class="sel-bar hidden">
       <div class="sel-info">
         <strong id="selName">Keep</strong>
@@ -333,51 +388,116 @@ button:disabled { opacity: 0.48; cursor: default; }
       <!-- Home Build Palette -->
       <div id="buildDock" class="dock">
         <div id="buildCards" class="build-cards"></div>
+        <button id="btnOpenVault" class="b-card vault-btn" type="button">
+          <span class="b-ico">👑</span><strong>VAULT</strong><small id="vaultCps">+4/s</small>
+        </button>
         <button id="btnStartWave" class="btn-wave" type="button">
           <small id="waveBtnSub">WAVE 1</small>
           <strong>DEFEND ▸</strong>
         </button>
       </div>
 
-      <!-- Home Active Wave Bar -->
+      <!-- Home Active Wave Bar (3 Active Battle Powers!) -->
       <div id="waveDock" class="dock hidden">
         <div class="wave-live-pill">
           <span>⚔</span>
           <strong id="enemiesLeft">0</strong>
-          <small>LEFT</small>
         </div>
         <button id="btnDash" class="btn-skill" type="button">
-          <span>⚡</span>
-          <strong id="dashLabel">WHIRLWIND</strong>
+          <span>⚡</span><strong id="dashLabel">SPIN</strong>
+        </button>
+        <button id="btnMeteor" class="btn-skill meteor-btn" type="button">
+          <span>🔥</span><strong id="meteorLabel">METEOR</strong>
+        </button>
+        <button id="btnRage" class="btn-skill rage-btn" type="button">
+          <span>💚</span><strong id="rageLabel">RAGE</strong>
         </button>
       </div>
 
       <!-- Raid Deployment Bar -->
       <div id="raidDock" class="dock hidden">
         <div id="raidCards" class="build-cards"></div>
+        <button id="btnRaidMeteor" class="b-card spell-mini" type="button"><span class="b-ico">🔥</span><strong>Meteor</strong><small id="raidMetLbl">RDY</small></button>
+        <button id="btnRaidRage" class="b-card spell-mini" type="button"><span class="b-ico">💚</span><strong>Rage</strong><small id="raidRagLbl">RDY</small></button>
         <button id="btnExitRaid" class="btn-red-sm big-exit" type="button">HOME</button>
       </div>
     </footer>
 
-    <!-- Modal: Raid Scout Map (5 AI Fortresses) -->
+    <!-- Modal: Raid Scout Map (Shows Stealable Guardians!) -->
     <div id="raidModal" class="modal-bg">
       <div class="modal-box">
         <div class="modal-head">
-          <h2>⚔ RAID KINGDOMS</h2>
+          <h2>⚔ RAID &amp; STEAL GUARDIANS</h2>
           <button id="btnCloseRaid" class="btn-ghost-sm" type="button">✕</button>
         </div>
         <div id="raidList" class="card-grid"></div>
       </div>
     </div>
 
-    <!-- Modal: Hero & Squad Upgrades -->
+    <!-- Modal: Hero, Weapons & Skins (3 Clean Tabs!) -->
     <div id="armyModal" class="modal-bg">
       <div class="modal-box">
         <div class="modal-head">
-          <h2>🛡 HERO &amp; SQUAD</h2>
+          <h2>🛡 HERO, WEAPONS &amp; SKINS</h2>
           <button id="btnCloseArmy" class="btn-ghost-sm" type="button">✕</button>
         </div>
+        <div class="tabs-row" id="gearTabs">
+          <button class="tab-btn active" type="button" data-gt="squad">SQUAD</button>
+          <button class="tab-btn" type="button" data-gt="weapons">WEAPONS</button>
+          <button class="tab-btn" type="button" data-gt="skins">SKINS</button>
+        </div>
         <div id="armyList" class="card-grid"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Guardian Pedestals & Vault (Collect / Swap / Fuse 3→1!) -->
+    <div id="vaultModal" class="modal-bg">
+      <div class="modal-box">
+        <div class="modal-head">
+          <h2>👑 GUARDIAN VAULT</h2>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button id="btnFuse" class="btn-green" type="button">✨ FUSE 3→1</button>
+            <button id="btnCloseVault" class="btn-ghost-sm" type="button">✕</button>
+          </div>
+        </div>
+        <p style="font-size:12px;font-weight:700;color:#5a6d82;margin-bottom:10px;">Active Island Pedestals (earn Gold/sec right on your island!):</p>
+        <div id="pedestalGrid" class="card-grid" style="margin-bottom:14px;"></div>
+        <h3 style="font-family:var(--font-title);font-size:16px;margin-bottom:8px;">Backpack Vault</h3>
+        <div id="vaultList" class="card-grid"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Mystery Starr-Drop Chest Shop & 3-Tap Opener -->
+    <div id="dropModal" class="modal-bg">
+      <div class="modal-box">
+        <div class="modal-head">
+          <h2>🎁 MYSTERY DROPS</h2>
+          <button id="btnCloseDrop" class="btn-ghost-sm" type="button">✕</button>
+        </div>
+        <div id="dropShop" class="card-grid"></div>
+      </div>
+    </div>
+
+    <div id="dropOpenModal" class="modal-bg">
+      <div class="modal-box result-box" style="text-align:center;">
+        <div id="dropRarTag" class="rar-pill">COMMON</div>
+        <button id="dropStageBtn" class="drop-stage-btn" type="button">
+          <div id="dropBigIcon" class="drop-big-ico">🎁</div>
+          <div id="dropHint" class="drop-hint">TAP 3× TO OPEN!</div>
+        </button>
+        <div id="dropLoot" class="res-rewards hidden"></div>
+        <button id="btnClaimDrop" class="btn-gold hidden" type="button" style="width:100%;">COLLECT!</button>
+      </div>
+    </div>
+
+    <!-- Modal: Trophy Road -->
+    <div id="trophyModal" class="modal-bg">
+      <div class="modal-box">
+        <div class="modal-head">
+          <h2>🏆 TROPHY ROAD (<span id="trCount">0</span>)</h2>
+          <button id="btnCloseTrophy" class="btn-ghost-sm" type="button">✕</button>
+        </div>
+        <div id="trophyList" class="card-grid"></div>
       </div>
     </div>
 
@@ -891,6 +1011,75 @@ button:disabled { opacity: 0.48; cursor: default; }
     }
   ];
 
+  // Rarity tiers inspired by Brainrot Royale / Brawl Stars Starr Drops
+  const RARITIES = {
+    common:    { id: "common",    label: "COMMON",    color: "#94a3b8", glow: "rgba(148,163,184,0.45)", sell: 35,  weight: 42 },
+    rare:      { id: "rare",      label: "RARE",      color: "#38bdf8", glow: "rgba(56,189,248,0.55)",  sell: 90,  weight: 28 },
+    epic:      { id: "epic",      label: "EPIC",      color: "#a855f7", glow: "rgba(168,85,247,0.62)",  sell: 210, weight: 16 },
+    crystal:   { id: "crystal",   label: "CRYSTAL",   color: "#22d3ee", glow: "rgba(34,211,238,0.75)",  sell: 420, weight: 8  },
+    mythic:    { id: "mythic",    label: "MYTHIC",    color: "#f43f5e", glow: "rgba(244,63,94,0.82)",   sell: 850, weight: 4.5 },
+    prismatic: { id: "prismatic", label: "PRISMATIC", color: "#facc15", glow: "rgba(250,204,21,0.95)",  sell: 1800, weight: 1.5 }
+  };
+
+  // Collectible Relic Guardians placed on live island pedestals (earn real Gold/s + stealable in Raids!)
+  const GUARDIANS = [
+    { id: "slime_gold",   name: "Coin Slime",      ico: "🫧", rar: "common",    cps: 4  },
+    { id: "owl_scout",    name: "Scout Owl",       ico: "🦉", rar: "common",    cps: 6  },
+    { id: "fox_spark",    name: "Spark Fox",       ico: "🦊", rar: "rare",      cps: 12 },
+    { id: "turtle_iron",  name: "Shell Titan",     ico: "🐢", rar: "rare",      cps: 15 },
+    { id: "wolf_storm",   name: "Storm Wolf",      ico: "🐺", rar: "epic",      cps: 28 },
+    { id: "golem_amber",  name: "Amber Golem",     ico: "🗿", rar: "epic",      cps: 34 },
+    { id: "stag_frost",   name: "Crystal Stag",    ico: "🦌", rar: "crystal",   cps: 62 },
+    { id: "cobra_jade",   name: "Prism Cobra",     ico: "🐍", rar: "crystal",   cps: 74 },
+    { id: "phoenix_sun",  name: "Sun Phoenix",     ico: "🔥", rar: "mythic",    cps: 140 },
+    { id: "lion_crown",   name: "Crown Lion",      ico: "🦁", rar: "mythic",    cps: 165 },
+    { id: "dragon_prism", name: "Prismatic Drake", ico: "🐉", rar: "prismatic", cps: 320 },
+    { id: "uni_star",     name: "Star Sovereign",  ico: "🦄", rar: "prismatic", cps: 410 }
+  ];
+
+  // Weapon Evolutions (inspired by Stick War: Legacy & BGMI Brainrot Lv.1->25 weapons!)
+  const WEAPONS = [
+    { id: "iron",      name: "Iron Blade",       ico: "🗡",  cost: 0,    dmg: 0,   range: 0,    color: "#e2e8f0", desc: "Starter steel sword." },
+    { id: "sunforge",  name: "Sunforged Sword",  ico: "⚔",  cost: 120,  dmg: 14,  range: 0.15, color: "#ffd24a", desc: "+14 DMG • Golden glow." },
+    { id: "thunder",   name: "Thunder Halberd",  ico: "🔱", cost: 310,  dmg: 30,  range: 0.30, color: "#38e1ff", desc: "+30 DMG • Longer reach." },
+    { id: "crystal",   name: "Crystal Katana",   ico: "💠", cost: 680,  dmg: 54,  range: 0.42, color: "#22d3ee", desc: "+54 DMG • Fast slashes." },
+    { id: "dragon",    name: "Dragon Blade",     ico: "🔥", cost: 1400, dmg: 90,  range: 0.55, color: "#ff5c6c", desc: "+90 DMG • Fiery cleave." },
+    { id: "prismatic", name: "Prismatic Edge",   ico: "🌈", cost: 2800, dmg: 150, range: 0.72, color: "#fde047", desc: "+150 DMG • Mythic aura!" }
+  ];
+
+  // Unlockable Commander Hero Skins
+  const SKINS = [
+    { id: "royal",    name: "Royal Guard",     body: "#2d7ff9", cape: "#e63946", costGems: 0,  bonus: "+0% Gold" },
+    { id: "gold",     name: "Gold Champion",   body: "#f59e0b", cape: "#fff3b0", costGems: 35, bonus: "+15% Gold", goldMult: 0.15 },
+    { id: "frost",    name: "Crystal Frost",   body: "#06b6d4", cape: "#cffafe", costGems: 60, bonus: "+25% Gold", goldMult: 0.25 },
+    { id: "warlord",  name: "Crimson Warlord", body: "#be123c", cape: "#1e1b4b", costGems: 95, bonus: "+20% DMG",  dmgMult: 0.20 },
+    { id: "prism",    name: "Prismatic King",  body: "#8b5cf6", cape: "#fde047", costGems: 150, bonus: "+50% Gold & DMG", goldMult: 0.50, dmgMult: 0.50 }
+  ];
+
+  // Trophy Road (Clash Royale / Brawl Stars viral progression bar!)
+  const TROPHY_ROAD = [
+    { id: "tr1", trophies: 20,   ico: "🪙", label: "+150 Gold",      gold: 150, gems: 0,  drop: false },
+    { id: "tr2", trophies: 55,   ico: "🎁", label: "Free Drop!",     gold: 0,   gems: 5,  drop: true  },
+    { id: "tr3", trophies: 100,  ico: "💎", label: "+25 Gems",       gold: 100, gems: 25, drop: false },
+    { id: "tr4", trophies: 165,  ico: "🦌", label: "Crystal Stag!",  gold: 0,   gems: 0,  guardian: "stag_frost" },
+    { id: "tr5", trophies: 250,  ico: "🎁", label: "Epic Drop!",     gold: 250, gems: 15, drop: true, minRar: "epic" },
+    { id: "tr6", trophies: 360,  ico: "🔥", label: "Sun Phoenix!",   gold: 0,   gems: 20, guardian: "phoenix_sun" },
+    { id: "tr7", trophies: 500,  ico: "💎", label: "+60 Gems",       gold: 500, gems: 60, drop: false },
+    { id: "tr8", trophies: 700,  ico: "🐉", label: "Prismatic Drake!", gold: 0, gems: 30, guardian: "dragon_prism" }
+  ];
+
+  // Rotating 90-second Live Events (Steal a Brainrot / Brawl Stars event hype!)
+  const EVENTS = [
+    { id: "gold_rush",   ico: "💰", name: "2× GOLD RUSH",     desc: "Double Gold from mines & kills!" },
+    { id: "luck_surge",  ico: "✨", name: "CRYSTAL LUCK!",    desc: "Higher Crystal/Mythic drop odds!" },
+    { id: "battle_fury", ico: "⚡", name: "RAPID FIRE!",      desc: "Towers & units attack 35% faster!" }
+  ];
+
+  // 4 Collector Pedestal coordinates right on open grass flanking the Keep
+  const PEDESTAL_SPOTS = [
+    { x: 6, y: 2 }, { x: 8, y: 2 }, { x: 6, y: 6 }, { x: 8, y: 6 }
+  ];
+
   // Dynamic enemy wave generator
   function makeWave(waveNum) {
     const spawns = [];
@@ -914,7 +1103,11 @@ button:disabled { opacity: 0.48; cursor: default; }
     return { spawns, activeLanes };
   }
 
-  root.CV_MAPS = { COLS, ROWS, HOME_GRID, BUILDINGS, UNITS, ENEMIES, PERKS, RAID_BASES, makeWave };
+  // Assign a stealable Guardian relic to each Raid Fortress!
+  const RAID_LOOT_GUARDIANS = { r1: "fox_spark", r2: "wolf_storm", r3: "stag_frost", r4: "phoenix_sun", r5: "dragon_prism" };
+  RAID_BASES.forEach((b) => { b.stealGuardian = RAID_LOOT_GUARDIANS[b.id] || "fox_spark"; });
+
+  root.CV_MAPS = { COLS, ROWS, HOME_GRID, BUILDINGS, UNITS, ENEMIES, PERKS, RAID_BASES, RARITIES, GUARDIANS, WEAPONS, SKINS, TROPHY_ROAD, EVENTS, PEDESTAL_SPOTS, makeWave };
 })(window);
 
 ;
@@ -936,10 +1129,19 @@ button:disabled { opacity: 0.48; cursor: default; }
   function defaultSave() {
     return {
       gold: 160,
-      gems: 25,
+      gems: 35,
+      trophies: 0,
+      claimedTR: {},
       wave: 1,
       bestWave: 1,
       heroLv: 1,
+      weaponTier: 0,
+      skinId: "royal",
+      ownedSkins: ["royal"],
+      pedestals: ["slime_gold", null, null, null],
+      vault: [], // extra collected guardian IDs
+      freeDropAt: Date.now() - 1000, // 1st Mystery Drop READY right away!
+      dropStock: 0,
       unitLvs: { knight: 1, archer: 1, giant: 1, mage: 1 },
       perks: [],
       raidStars: {}, // baseId -> 1..3
@@ -963,6 +1165,10 @@ button:disabled { opacity: 0.48; cursor: default; }
         ...b, ...s,
         unitLvs: { ...b.unitLvs, ...(s.unitLvs || {}) },
         perks: Array.isArray(s.perks) ? s.perks : [],
+        claimedTR: s.claimedTR || {},
+        ownedSkins: Array.isArray(s.ownedSkins) ? s.ownedSkins : ["royal"],
+        pedestals: Array.isArray(s.pedestals) && s.pedestals.length === 4 ? s.pedestals : b.pedestals,
+        vault: Array.isArray(s.vault) ? s.vault : [],
         raidStars: s.raidStars || {},
         buildings: Array.isArray(s.buildings) && s.buildings.length ? s.buildings : b.buildings
       };
@@ -1004,23 +1210,60 @@ button:disabled { opacity: 0.48; cursor: default; }
       this.raidStarsEarned = 0;
       this.raidGoldLooted = 0;
 
-      // Input state for Hero movement
+      // Input state for Hero movement + Spells + Live Event + 2x Speed
       this.heroInput = { dx: 0, dy: 0, moveTo: null };
       this.dashCd = 0;
+      this.meteorCd = 0;
+      this.rageCd = 0;
+      this.rageTimer = 0;
+      this.speedMult = 1; // 1x or 2x combat speed!
+      this.eventIdx = 0;
+      this.eventTimer = 90;
 
       this.initHome();
       this.checkOffline();
     }
 
+    currentEvent() { return M.EVENTS[this.eventIdx % M.EVENTS.length]; }
+    currentWeapon() { return M.WEAPONS[Math.min(this.save.weaponTier || 0, M.WEAPONS.length - 1)]; }
+    currentSkin() { return M.SKINS.find((s) => s.id === this.save.skinId) || M.SKINS[0]; }
+    guardianDef(id) { return M.GUARDIANS.find((g) => g.id === id) || null; }
+
     hasPerk(id) { return this.save.perks.includes(id); }
 
-    goldMult() { return this.hasPerk("mine_boost") ? 1.4 : 1.0; }
-    dmgMult() { return this.hasPerk("crit_blade") ? 1.3 : 1.0; }
-    spdMult() { return this.hasPerk("swift_army") ? 1.25 : 1.0; }
+    goldMult() {
+      let m = this.hasPerk("mine_boost") ? 1.4 : 1.0;
+      const sk = this.currentSkin();
+      if (sk.goldMult) m += sk.goldMult;
+      if (this.currentEvent().id === "gold_rush") m *= 2.0;
+      return m;
+    }
+    dmgMult() {
+      let m = this.hasPerk("crit_blade") ? 1.3 : 1.0;
+      const sk = this.currentSkin();
+      if (sk.dmgMult) m += sk.dmgMult;
+      if (this.rageTimer > 0) m *= 1.5;
+      return m;
+    }
+    spdMult() {
+      let m = this.hasPerk("swift_army") ? 1.25 : 1.0;
+      if (this.currentEvent().id === "battle_fury") m *= 1.35;
+      if (this.rageTimer > 0) m *= 1.4;
+      return m;
+    }
     keepBonusHp() { return this.save.perks.filter((p) => p === "iron_keep").length * 120; }
 
+    pedestalCps() {
+      let p = 0;
+      (this.save.pedestals || []).forEach((gid) => {
+        const g = gid ? this.guardianDef(gid) : null;
+        if (g) p += g.cps;
+      });
+      return p;
+    }
+
     totalCps() {
-      let c = 0;
+      let c = this.pedestalCps();
       this.buildings.forEach((b) => {
         if (b.hp <= 0) return;
         const d = M.BUILDINGS[b.type];
@@ -1082,8 +1325,11 @@ button:disabled { opacity: 0.48; cursor: default; }
       const lv = team === "player" ? (type === "hero" ? this.save.heroLv : (this.save.unitLvs[type] || 1)) : 1;
       const lvScale = 1 + (lv - 1) * 0.22;
       const waveScale = team === "enemy" && this.mode === "home" ? (1 + (this.save.wave - 1) * 0.14) : 1;
+      const isHero = type === "hero" && team === "player";
+      const wp = isHero ? this.currentWeapon() : null;
+      const sk = isHero ? this.currentSkin() : null;
       const maxHp = Math.round(def.hp * lvScale * waveScale);
-      const dmg = Math.round(def.dmg * lvScale * waveScale * (team === "player" ? this.dmgMult() : 1));
+      const dmg = Math.round((def.dmg * lvScale + (wp ? wp.dmg : 0)) * waveScale * (team === "player" ? this.dmgMult() : 1));
       const rate = (def.rate || 0.9) / (team === "player" ? this.spdMult() : 1);
       return {
         id: uid(type),
@@ -1094,14 +1340,15 @@ button:disabled { opacity: 0.48; cursor: default; }
         hp: maxHp,
         maxHp,
         dmg,
-        range: def.range,
+        range: def.range + (wp ? wp.range : 0),
         rate,
         atkRate: rate,
         atkCd: 0.2,
         speed: def.speed,
         gold: def.gold || 0,
-        color: def.color,
-        accent: def.accent,
+        color: sk ? sk.body : def.color,
+        accent: wp ? wp.color : def.accent,
+        capeColor: sk ? sk.cape : "#e63946",
         radius: def.radius || 0.3,
         siege: def.siege || 1,
         splash: def.splash || 0,
@@ -1173,6 +1420,7 @@ button:disabled { opacity: 0.48; cursor: default; }
     canBuildAt(gx, gy) {
       const ch = this.getTile(gx, gy);
       if (ch !== "G") return false;
+      if (this.mode === "home" && M.PEDESTAL_SPOTS && M.PEDESTAL_SPOTS.some((sp) => sp.x === gx && sp.y === gy)) return false;
       return !this.getBuildingAt(gx, gy);
     }
 
@@ -1272,8 +1520,11 @@ button:disabled { opacity: 0.48; cursor: default; }
       const h = this.units.find((u) => u.type === "hero" && u.team === "player");
       if (h) {
         const def = M.UNITS.hero;
+        const wp = this.currentWeapon();
         const sc = 1 + (this.save.heroLv - 1) * 0.22;
-        h.maxHp = Math.round(def.hp * sc); h.hp = h.maxHp; h.dmg = Math.round(def.dmg * sc * this.dmgMult());
+        h.maxHp = Math.round(def.hp * sc); h.hp = h.maxHp;
+        h.dmg = Math.round((def.dmg * sc + wp.dmg) * this.dmgMult());
+        h.range = def.range + wp.range;
         this.spawnDust(h.x, h.y, 20, "#ffd84d");
         this.addFloat(h.x, h.y - 0.6, `HERO LV.${this.save.heroLv}!`, "#ffe678", 1.3);
       }
@@ -1295,6 +1546,136 @@ button:disabled { opacity: 0.48; cursor: default; }
       return true;
     }
 
+    upgradeWeapon() {
+      const cur = this.save.weaponTier || 0;
+      const next = M.WEAPONS[cur + 1];
+      if (!next || this.save.gold < next.cost) return false;
+      this.save.gold -= next.cost;
+      this.save.weaponTier = cur + 1;
+      const h = this.units.find((u) => u.type === "hero" && u.team === "player");
+      if (h) {
+        const sc = 1 + (this.save.heroLv - 1) * 0.22;
+        h.dmg = Math.round((M.UNITS.hero.dmg * sc + next.dmg) * this.dmgMult());
+        h.range = M.UNITS.hero.range + next.range;
+        h.accent = next.color;
+        this.spawnDust(h.x, h.y, 22, next.color);
+        this.addFloat(h.x, h.y - 0.7, `${next.ico} ${next.name}!`, next.color, 1.25);
+      }
+      A.upgrade();
+      this.persist();
+      this.notifyUI();
+      return true;
+    }
+
+    buyOrEquipSkin(skinId) {
+      const sk = M.SKINS.find((x) => x.id === skinId);
+      if (!sk) return false;
+      if (!this.save.ownedSkins.includes(skinId)) {
+        if (this.save.gems < sk.costGems) return false;
+        this.save.gems -= sk.costGems;
+        this.save.ownedSkins.push(skinId);
+      }
+      this.save.skinId = skinId;
+      const h = this.units.find((u) => u.type === "hero" && u.team === "player");
+      if (h) { h.color = sk.body; h.capeColor = sk.cape; this.spawnDust(h.x, h.y, 18, sk.cape); }
+      A.upgrade();
+      this.persist();
+      this.notifyUI();
+      return true;
+    }
+
+    // ====== GUARDIAN PEDESTAL VAULT (BRAINROT ROYALE COLLECT & STEAL!) ======
+    addGuardian(gid) {
+      if (!this.guardianDef(gid)) return false;
+      const empty = this.save.pedestals.findIndex((x) => !x);
+      if (empty >= 0) this.save.pedestals[empty] = gid;
+      else this.save.vault.push(gid);
+      this.persist();
+      this.notifyUI();
+      return true;
+    }
+
+    equipGuardianToSlot(vaultIdx, slotIdx) {
+      if (vaultIdx < 0 || vaultIdx >= this.save.vault.length) return false;
+      if (slotIdx < 0 || slotIdx >= this.save.pedestals.length) return false;
+      const incoming = this.save.vault[vaultIdx];
+      const existing = this.save.pedestals[slotIdx];
+      this.save.pedestals[slotIdx] = incoming;
+      if (existing) this.save.vault[vaultIdx] = existing;
+      else this.save.vault.splice(vaultIdx, 1);
+      A.upgrade();
+      this.persist();
+      this.notifyUI();
+      return true;
+    }
+
+    sellVaultGuardian(vaultIdx) {
+      if (vaultIdx < 0 || vaultIdx >= this.save.vault.length) return false;
+      const gid = this.save.vault.splice(vaultIdx, 1)[0];
+      const g = this.guardianDef(gid);
+      const val = g ? (M.RARITIES[g.rar]?.sell || 35) : 35;
+      this.save.gold += val;
+      A.sell();
+      this.persist();
+      this.notifyUI();
+      return val;
+    }
+
+    // 3-of-a-kind Merge into next Rarity Tier!
+    fuseGuardians() {
+      const order = ["common", "rare", "epic", "crystal", "mythic", "prismatic"];
+      for (let i = 0; i < order.length - 1; i++) {
+        const rar = order[i];
+        const indices = [];
+        this.save.vault.forEach((gid, idx) => { const g = this.guardianDef(gid); if (g && g.rar === rar) indices.push(idx); });
+        if (indices.length >= 3) {
+          // Remove highest indices first so indexes stay valid
+          indices.slice(0, 3).sort((a, b) => b - a).forEach((idx) => this.save.vault.splice(idx, 1));
+          const nextRar = order[i + 1];
+          const pool = M.GUARDIANS.filter((g) => g.rar === nextRar);
+          const reward = pool[Math.floor(Math.random() * pool.length)];
+          this.addGuardian(reward.id);
+          A.win();
+          return reward;
+        }
+      }
+      return null;
+    }
+
+    rollDrop(minRar = null) {
+      const order = ["common", "rare", "epic", "crystal", "mythic", "prismatic"];
+      const minIdx = minRar ? Math.max(0, order.indexOf(minRar)) : 0;
+      const lucky = this.currentEvent().id === "luck_surge";
+      const pool = order.slice(minIdx).map((r) => {
+        const baseW = M.RARITIES[r].weight;
+        const boost = lucky && order.indexOf(r) >= 3 ? 2.6 : 1;
+        return { r, w: baseW * boost };
+      });
+      const total = pool.reduce((a, b) => a + b.w, 0);
+      let roll = Math.random() * total;
+      let pickedRar = pool[0].r;
+      for (const p of pool) { roll -= p.w; if (roll <= 0) { pickedRar = p.r; break; } }
+      const gPool = M.GUARDIANS.filter((g) => g.rar === pickedRar);
+      const guardian = gPool[Math.floor(Math.random() * gPool.length)];
+      const gold = Math.round((45 + order.indexOf(pickedRar) * 140) * this.goldMult());
+      const gems = order.indexOf(pickedRar) >= 3 ? 12 : (Math.random() < 0.45 ? 5 : 0);
+      return { rar: pickedRar, guardian, gold, gems };
+    }
+
+    claimTrophy(trId) {
+      const tr = M.TROPHY_ROAD.find((x) => x.id === trId);
+      if (!tr || this.save.claimedTR[trId] || (this.save.trophies || 0) < tr.trophies) return null;
+      this.save.claimedTR[trId] = true;
+      if (tr.gold) this.save.gold += tr.gold;
+      if (tr.gems) this.save.gems += tr.gems;
+      if (tr.guardian) this.addGuardian(tr.guardian);
+      if (tr.drop) this.save.dropStock += 1;
+      A.win();
+      this.persist();
+      this.notifyUI();
+      return tr;
+    }
+
     startWave() {
       if (this.mode !== "home" || this.phase === "wave") return;
       this.phase = "wave";
@@ -1310,21 +1691,45 @@ button:disabled { opacity: 0.48; cursor: default; }
     triggerHeroDash() {
       const h = this.units.find((u) => u.team === "player" && u.type === "hero" && u.hp > 0);
       if (!h || this.dashCd > 0) return false;
-      this.dashCd = 4.2;
+      this.dashCd = 4.0;
       A.dash();
-      this.shake = Math.max(this.shake, 0.5);
+      this.shake = Math.max(this.shake, 0.55);
       this.hitstop = 0.045;
-      this.spawnDust(h.x, h.y, 24, "#5be8ff");
+      this.spawnDust(h.x, h.y, 26, "#5be8ff");
       this.addFloat(h.x, h.y - 0.7, "WHIRLWIND!", "#7cf2ff", 1.3);
-      const r = 2.4;
+      const r = 2.6 + (this.currentWeapon().range || 0);
       this.units.forEach((u) => {
         if (u.team !== "enemy" || u.hp <= 0) return;
         const d = Math.hypot(u.x - h.x, u.y - h.y);
-        if (d <= r) {
-          const dmg = Math.round(h.dmg * 2.4);
-          this.damageUnit(u, dmg, true);
+        if (d <= r) this.damageUnit(u, Math.round(h.dmg * 2.5), true);
+      });
+      return true;
+    }
+
+    castMeteor(tx, ty) {
+      if (this.meteorCd > 0) return false;
+      this.meteorCd = 11.0;
+      A.cannon();
+      this.fireProjectile("fire", "player", tx - 1.2, Math.max(0.2, ty - 3.6), tx, ty, Math.round(95 + this.save.heroLv * 24), 2.15, null);
+      this.addFloat(tx, ty - 0.9, "METEOR!", "#ff9b42", 1.35);
+      this.shake = Math.max(this.shake, 0.75);
+      this.hitstop = 0.05;
+      return true;
+    }
+
+    castRage() {
+      if (this.rageCd > 0) return false;
+      this.rageCd = 14.0;
+      this.rageTimer = 7.0;
+      A.upgrade();
+      this.units.forEach((u) => {
+        if (u.team === "player" && u.hp > 0) {
+          u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.45));
+          this.spawnDust(u.x, u.y, 12, "#4fe38c");
         }
       });
+      this.addFloat(7.5, 4.0, "RAGE + HEAL!", "#62ff9e", 1.4);
+      if (this.cb.onToast) this.cb.onToast("⚡ RAGE AURA: +50% DMG & HEAL!");
       return true;
     }
 
@@ -1498,11 +1903,23 @@ button:disabled { opacity: 0.48; cursor: default; }
 
     // ====== MAIN FIXED-STEP UPDATE LOOP ======
     tick(rawDt) {
-      const dt = Math.min(0.05, Math.max(0, rawDt));
+      const dtBase = Math.min(0.05, Math.max(0, rawDt));
+      // Live rotating event timer (always ticks in real time!)
+      this.eventTimer -= dtBase;
+      if (this.eventTimer <= 0) {
+        this.eventIdx = (this.eventIdx + 1) % M.EVENTS.length;
+        this.eventTimer = 90;
+        const ev = this.currentEvent();
+        if (this.cb.onToast) this.cb.onToast(`${ev.ico} EVENT: ${ev.name} — ${ev.desc}`);
+      }
+      const dt = dtBase * (this.phase === "wave" || this.phase === "raid_active" ? this.speedMult : 1);
       this.time += dt;
-      this.shake = Math.max(0, this.shake - dt * 2.8);
-      if (this.hitstop > 0) { this.hitstop -= dt; return; }
+      this.shake = Math.max(0, this.shake - dtBase * 2.8);
+      if (this.hitstop > 0) { this.hitstop -= dtBase; return; }
       this.dashCd = Math.max(0, this.dashCd - dt);
+      this.meteorCd = Math.max(0, this.meteorCd - dt);
+      this.rageCd = Math.max(0, this.rageCd - dt);
+      this.rageTimer = Math.max(0, this.rageTimer - dt);
 
       // 1. Passive Home Gold Mine generation
       if (this.mode === "home" && this.phase !== "gameover") {
@@ -1564,7 +1981,7 @@ button:disabled { opacity: 0.48; cursor: default; }
           if (target) {
             b.angle = Math.atan2(target.y - b.y, target.x - b.x);
             b.recoil = 1;
-            b.cd = def.rate[idx];
+            b.cd = def.rate[idx] / (b.team === "player" ? this.spdMult() : 1);
             if (b.type === "archer") {
               A.bow();
               this.fireProjectile("arrow", b.team, b.x, b.y - 0.3, target.x, target.y, def.dmg[idx], 0, target);
@@ -1689,14 +2106,15 @@ button:disabled { opacity: 0.48; cursor: default; }
           const bonus = Math.round((70 + this.save.wave * 32) * this.goldMult());
           this.save.gold += bonus;
           this.save.gems += 5 + (this.save.wave % 3 === 0 ? 10 : 0);
+          this.save.trophies = (this.save.trophies || 0) + 15 + this.save.wave * 2;
+          this.save.dropStock = (this.save.dropStock || 0) + 1;
           this.save.wave += 1;
           this.save.bestWave = Math.max(this.save.bestWave, this.save.wave);
-          // Heal keep slightly between waves
           const keep = this.getKeep("player");
           if (keep) keep.hp = Math.min(keep.maxHp, keep.hp + 40);
           this.recomputePreviewPaths();
           A.win();
-          this.addFloat(7.5, 3.6, `WAVE CLEAR! +${bonus}g`, "#ffe66b", 1.45);
+          this.addFloat(7.5, 3.6, `WAVE CLEAR! +${bonus}g +🏆`, "#ffe66b", 1.45);
           this.persist();
           if (this.cb.onWaveClear) this.cb.onWaveClear(this.save.wave - 1, bonus);
           this.notifyUI();
@@ -1722,13 +2140,21 @@ button:disabled { opacity: 0.48; cursor: default; }
       this.raidStarsEarned = stars;
       const bonusG = Math.round(this.raidBase.rewardGold * (stars / 3));
       const bonusGem = stars >= 3 ? this.raidBase.rewardGems : Math.round(this.raidBase.rewardGems * (stars / 3));
+      const trophyGain = stars * 18;
       this.save.gold += bonusG;
       this.save.gems += bonusGem;
+      this.save.trophies = (this.save.trophies || 0) + trophyGain;
+      let stolen = null;
+      if (stars >= 2 || this.raidKeepDead) {
+        const sg = this.raidBase.stealGuardian;
+        if (sg) { this.addGuardian(sg); stolen = this.guardianDef(sg); }
+        this.save.dropStock = (this.save.dropStock || 0) + 1;
+      }
       const prev = this.save.raidStars[this.raidBase.id] || 0;
       if (stars > prev) this.save.raidStars[this.raidBase.id] = stars;
       if (stars >= 1) A.win(); else A.lose();
       this.persist();
-      if (this.cb.onRaidEnd) this.cb.onRaidEnd({ stars, pct: Math.round(pct * 100), gold: bonusG + this.raidGoldLooted, gems: bonusGem, base: this.raidBase });
+      if (this.cb.onRaidEnd) this.cb.onRaidEnd({ stars, pct: Math.round(pct * 100), gold: bonusG + this.raidGoldLooted, gems: bonusGem, trophies: trophyGain, stolen, base: this.raidBase });
       this.notifyUI();
     }
 
@@ -2135,8 +2561,18 @@ button:disabled { opacity: 0.48; cursor: default; }
         }
       }
 
-      // 6. Depth-sorted Drawables: Pine Trees, Buildings, Units, Coins
+      // 6. Depth-sorted Drawables: Pedestals, Pine Trees, Buildings, Units, Coins
       const drawList = [];
+      if (s.mode === "home" && M.PEDESTAL_SPOTS) {
+        M.PEDESTAL_SPOTS.forEach((sp, i) => {
+          const gid = s.save.pedestals && s.save.pedestals[i];
+          const g = gid ? s.guardianDef(gid) : null;
+          drawList.push({ y: sp.y + 0.35, fn: () => this.drawPedestal(sp.x + 0.5, sp.y + 0.5, g, t + i) });
+        });
+      } else if (s.mode === "raid" && s.raidBase && s.raidBase.stealGuardian) {
+        const g = s.guardianDef(s.raidBase.stealGuardian);
+        drawList.push({ y: 4.9, fn: () => this.drawPedestal(8.5, 4.5, g, t) });
+      }
       for (let gy = 0; gy < s.rows; gy++) {
         for (let gx = 0; gx < s.cols; gx++) {
           if (s.getTile(gx, gy) === "T") {
@@ -2393,13 +2829,20 @@ button:disabled { opacity: 0.48; cursor: default; }
         ctx.beginPath(); ctx.ellipse(x, y + r * 0.42, r * 1.18 + Math.sin(t * 4) * 2, r * 0.54, 0, 0, Math.PI * 2); ctx.stroke();
       }
 
+      // Rage Aura ring on boosted friendly units!
+      if (u.team === "player" && this.sim.rageTimer > 0) {
+        ctx.strokeStyle = "#4fe38c";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.ellipse(x, y + r * 0.42, r * 1.15 + Math.sin(t * 9) * 2, r * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+
       ctx.save();
       ctx.translate(x, y - bob);
       ctx.scale(u.facing, 1);
 
-      // Fluttering Hero Cape
+      // Fluttering Hero Cape (reflects equipped Skin!)
       if (u.type === "hero") {
-        ctx.fillStyle = "#e63946";
+        ctx.fillStyle = u.capeColor || "#e63946";
         ctx.beginPath();
         ctx.moveTo(-r * 0.25, -r * 0.25);
         ctx.lineTo(-r * 1.05, r * 0.28 + Math.sin(t * 8) * 3);
@@ -2445,11 +2888,12 @@ button:disabled { opacity: 0.48; cursor: default; }
         ctx.beginPath(); ctx.arc(-r * 0.42, r * 0.06, r * 0.32, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
 
-      // Weapon / Prop
+      // Weapon / Prop (Hero blade scales in color & reach with Weapon Evolution!)
       if (u.type === "hero" || u.type === "knight" || u.type === "boss") {
-        ctx.strokeStyle = u.type === "hero" ? "#ffe675" : "#eef4ff";
-        ctx.lineWidth = Math.max(2.5, r * 0.22);
-        ctx.beginPath(); ctx.moveTo(r * 0.4, r * 0.1); ctx.lineTo(r * 1.05, -r * 0.65); ctx.stroke();
+        const wLen = u.type === "hero" ? (1.05 + (this.sim.save.weaponTier || 0) * 0.14) : 1.05;
+        ctx.strokeStyle = u.type === "hero" ? (u.accent || "#ffe675") : "#eef4ff";
+        ctx.lineWidth = Math.max(2.5, r * (u.type === "hero" ? 0.28 : 0.22));
+        ctx.beginPath(); ctx.moveTo(r * 0.4, r * 0.1); ctx.lineTo(r * wLen, -r * (0.65 + (wLen - 1.05))); ctx.stroke();
       } else if (u.type === "archer") {
         ctx.strokeStyle = "#f2c14e"; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.arc(r * 0.48, -r * 0.05, r * 0.45, -1.2, 1.2); ctx.stroke();
@@ -2461,6 +2905,35 @@ button:disabled { opacity: 0.48; cursor: default; }
 
       if (u.hp < u.maxHp || u.type === "hero" || u.type === "boss") {
         this.drawHpBar(x, y - r * 1.65 - bob, Math.max(26, r * 2.1), u.hp / u.maxHp, u.team === "enemy" ? "#ff5268" : (u.type === "hero" ? "#ffe05c" : "#4fe38c"));
+      }
+    }
+
+    drawPedestal(gx, gy, guardian, t) {
+      const ctx = this.ctx, ts = this.tileSize;
+      const x = this.offsetX + gx * ts;
+      const y = this.offsetY + gy * ts;
+      const rar = guardian ? (M.RARITIES[guardian.rar] || M.RARITIES.common) : null;
+
+      // Stone pedestal pad
+      ctx.fillStyle = "rgba(18,32,14,0.28)";
+      ctx.beginPath(); ctx.ellipse(x, y + ts * 0.18, ts * 0.34, ts * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#dfd6c5";
+      ctx.strokeStyle = rar ? rar.color : "#8c8273";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.ellipse(x, y + ts * 0.1, ts * 0.3, ts * 0.14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      if (guardian && rar) {
+        const hover = Math.sin(t * 3.4) * ts * 0.08;
+        ctx.fillStyle = rar.glow;
+        ctx.beginPath(); ctx.arc(x, y - ts * 0.16 + hover, ts * 0.26 + Math.sin(t * 4) * 2, 0, Math.PI * 2); ctx.fill();
+        ctx.font = `${Math.max(14, Math.round(ts * 0.44))}px sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(guardian.ico, x, y - ts * 0.16 + hover);
+      } else {
+        ctx.font = `800 ${Math.max(10, Math.round(ts * 0.2))}px "Space Grotesk", sans-serif`;
+        ctx.fillStyle = "rgba(89,75,58,0.65)";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("+", x, y + ts * 0.09);
       }
     }
 
@@ -2528,7 +3001,10 @@ button:disabled { opacity: 0.48; cursor: default; }
   root.CV_RENDER = Renderer;
 })(window);
 </script>
-  <script>/* Crownvale — UI Controller, Input Handler & Animation Loop */
+  <script>/* Crownvale v2 — UI Controller: Building, Wave Defense, Active Spells (Meteor/Rage/Spin),
+ * Fortress Raids + Stealing Guardians, 3-Tap Starr-Drops, Guardian Vault + 3→1 Fuse,
+ * Trophy Road, Weapon Evolutions, Hero Skins, Live Rotating Events & 2× Speed!
+ */
 (function () {
   "use strict";
 
@@ -2536,8 +3012,10 @@ button:disabled { opacity: 0.48; cursor: default; }
   const A = window.CV_AUDIO;
   const $ = (id) => document.getElementById(id);
 
-  let selectedBuildType = null; // "mine" | "archer" | "cannon" | "barracks" | "wall"
+  let selectedBuildType = null;
   let selectedBuildingId = null;
+  let targetingMeteor = false;
+  let gearTab = "squad"; // "squad" | "weapons" | "skins"
   let toastTimer = null;
 
   function showToast(msg) {
@@ -2545,7 +3023,7 @@ button:disabled { opacity: 0.48; cursor: default; }
     el.textContent = msg;
     el.classList.add("show");
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2500);
   }
 
   let sim = null;
@@ -2556,14 +3034,14 @@ button:disabled { opacity: 0.48; cursor: default; }
     onWaveClear: (waveNum, bonus) => openPerkDraft(waveNum, bonus),
     onRaidEnd: (res) => openRaidResult(res),
     onGameOver: () => openGameOver(),
-    onHome: () => { selectedBuildType = null; selectedBuildingId = null; if (ren) { ren.selectedTile = null; ren.resize(); } syncUI(); }
+    onHome: () => { selectedBuildType = null; selectedBuildingId = null; targetingMeteor = false; if (ren) { ren.selectedTile = null; ren.resize(); } syncUI(); }
   });
 
   const canvas = $("gameCanvas");
   ren = new window.CV_RENDER(canvas, sim);
   window.addEventListener("resize", () => ren.resize());
 
-  // ====== KEYBOARD CONTROLS (WASD / Arrows move Hero, Space = Whirlwind) ======
+  // ====== KEYBOARD CONTROLS (WASD/Arrows Hero, Space = Spin, E = Rage) ======
   const keys = new Set();
   function updateHeroKeys() {
     let dx = 0, dy = 0;
@@ -2577,6 +3055,7 @@ button:disabled { opacity: 0.48; cursor: default; }
   }
   window.addEventListener("keydown", (e) => {
     if (e.code === "Space") { e.preventDefault(); sim.triggerHeroDash(); return; }
+    if (e.code === "KeyE") { sim.castRage(); return; }
     keys.add(e.code); updateHeroKeys();
   });
   window.addEventListener("keyup", (e) => { keys.delete(e.code); updateHeroKeys(); });
@@ -2592,12 +3071,27 @@ button:disabled { opacity: 0.48; cursor: default; }
     const pt = ren.screenToGrid(e.clientX - r.left, e.clientY - r.top);
     const { gx, gy, x, y } = pt;
 
+    // Active Meteor targeting mode (works in BOTH Wave & Raid!)
+    if (targetingMeteor) {
+      if (sim.castMeteor(x, y)) {
+        targetingMeteor = false;
+        canvas.classList.remove("targeting");
+        syncUI();
+      }
+      return;
+    }
+
     if (sim.mode === "raid") {
       sim.deployRaidTroop(gx, gy);
       return;
     }
 
-    // Home Mode: build, select building, or move Hero!
+    // Clicking a Guardian Pedestal opens the Vault!
+    if (M.PEDESTAL_SPOTS && M.PEDESTAL_SPOTS.some((sp) => sp.x === gx && sp.y === gy)) {
+      openVaultModal();
+      return;
+    }
+
     const existing = sim.getBuildingAt(gx, gy);
     if (existing) {
       A.tap();
@@ -2619,7 +3113,6 @@ button:disabled { opacity: 0.48; cursor: default; }
       syncUI();
       return;
     }
-    // Tap empty grass/road to move Hero smoothly!
     const ch = sim.getTile(gx, gy);
     if (ch !== "W" && ch !== "T") {
       selectedBuildingId = null;
@@ -2633,11 +3126,24 @@ button:disabled { opacity: 0.48; cursor: default; }
   const BUILD_ORDER = ["mine", "archer", "cannon", "barracks", "wall"];
   const RAID_ORDER = ["knight", "archer", "giant", "mage"];
 
+  function fmt(n) {
+    n = Math.floor(Number(n) || 0);
+    if (n < 1000) return String(n);
+    if (n < 1e6) return (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace(/\.0$/, "") + "K";
+    return (n / 1e6).toFixed(2).replace(/\.0+$/, "") + "M";
+  }
+
   function syncUI() {
-    $("hudGold").textContent = Math.floor(sim.save.gold);
-    $("hudCps").textContent = `+${sim.totalCps().toFixed(0)}/s`;
-    $("hudGems").textContent = Math.floor(sim.save.gems);
+    $("hudGold").textContent = fmt(sim.save.gold);
+    $("hudCps").textContent = `+${fmt(sim.totalCps())}/s`;
+    $("hudGems").textContent = fmt(sim.save.gems);
+    $("hudTrophies").textContent = fmt(sim.save.trophies || 0);
     $("hudWave").textContent = `W${sim.save.wave}`;
+    $("vaultCps").textContent = `+${fmt(sim.pedestalCps() * sim.goldMult())}/s`;
+
+    // Live Rotating Event Pill
+    const ev = sim.currentEvent();
+    $("eventPill").textContent = `${ev.ico} ${ev.name} • ${Math.ceil(sim.eventTimer)}s`;
 
     const isRaid = sim.mode === "raid";
     $("hudCps").classList.toggle("hidden", isRaid);
@@ -2651,12 +3157,25 @@ button:disabled { opacity: 0.48; cursor: default; }
       $("hudRaidTime").textContent = `${Math.ceil(sim.raidTimer)}s`;
     }
 
-    // Affordability dot on ARMY
-    const hCost = Math.round(70 * Math.pow(1.42, sim.save.heroLv - 1));
-    const canAny = (sim.save.heroLv < 10 && sim.save.gold >= hCost) || RAID_ORDER.some((id) => (sim.save.unitLvs[id] || 1) < 6 && sim.save.gold >= Math.round(65 * Math.pow(1.48, (sim.save.unitLvs[id] || 1) - 1)));
-    $("armyDot").classList.toggle("hidden", !canAny);
+    // Notification Badges (Drives immediate curiosity & retention!)
+    const trReady = M.TROPHY_ROAD.some((tr) => !sim.save.claimedTR[tr.id] && (sim.save.trophies || 0) >= tr.trophies);
+    $("trophyDot").classList.toggle("hidden", !trReady);
 
-    // Bottom Dock state
+    const freeDropReady = Date.now() >= (sim.save.freeDropAt || 0);
+    const totalDrops = (freeDropReady ? 1 : 0) + (sim.save.dropStock || 0);
+    $("dropBadge").classList.toggle("hidden", totalDrops === 0);
+    if (totalDrops > 0) $("dropBadge").textContent = String(totalDrops);
+
+    const hCost = Math.round(70 * Math.pow(1.42, sim.save.heroLv - 1));
+    const wpNext = M.WEAPONS[(sim.save.weaponTier || 0) + 1];
+    const canGear = (sim.save.heroLv < 10 && sim.save.gold >= hCost) || (wpNext && sim.save.gold >= wpNext.cost);
+    $("armyDot").classList.toggle("hidden", !canGear);
+
+    // Speed toggle
+    $("btnSpeed").textContent = `${sim.speedMult}×`;
+    $("btnSpeed").classList.toggle("fast", sim.speedMult > 1);
+
+    // Bottom Dock
     $("buildDock").classList.toggle("hidden", isRaid || sim.phase === "wave");
     $("waveDock").classList.toggle("hidden", isRaid || sim.phase !== "wave");
     $("raidDock").classList.toggle("hidden", !isRaid);
@@ -2684,8 +3203,13 @@ button:disabled { opacity: 0.48; cursor: default; }
     } else if (!isRaid && sim.phase === "wave") {
       const left = sim.units.filter((u) => u.team === "enemy").length + sim.spawnQueue.length;
       $("enemiesLeft").textContent = String(left);
-      $("dashLabel").textContent = sim.dashCd > 0 ? `${sim.dashCd.toFixed(1)}s` : "WHIRLWIND";
+      $("dashLabel").textContent = sim.dashCd > 0 ? `${sim.dashCd.toFixed(1)}s` : "SPIN";
       $("btnDash").disabled = sim.dashCd > 0;
+      $("meteorLabel").textContent = sim.meteorCd > 0 ? `${sim.meteorCd.toFixed(1)}s` : (targetingMeteor ? "TAP MAP!" : "METEOR");
+      $("btnMeteor").disabled = sim.meteorCd > 0;
+      $("btnMeteor").classList.toggle("active", targetingMeteor);
+      $("rageLabel").textContent = sim.rageCd > 0 ? `${sim.rageCd.toFixed(1)}s` : "RAGE";
+      $("btnRage").disabled = sim.rageCd > 0;
     } else if (isRaid) {
       const rc = $("raidCards");
       rc.innerHTML = "";
@@ -2696,12 +3220,15 @@ button:disabled { opacity: 0.48; cursor: default; }
         btn.type = "button";
         btn.className = `b-card ${sim.raidSelectedTroop === id ? "active" : ""} ${cnt <= 0 ? "poor" : ""}`;
         btn.innerHTML = `<span class="b-ico">${d.ico}</span><strong>${d.name}</strong><small>×${cnt}</small>`;
-        btn.onclick = () => { A.tap(); sim.raidSelectedTroop = id; syncUI(); };
+        btn.onclick = () => { A.tap(); targetingMeteor = false; canvas.classList.remove("targeting"); sim.raidSelectedTroop = id; syncUI(); };
         rc.appendChild(btn);
       });
+      $("raidMetLbl").textContent = sim.meteorCd > 0 ? `${sim.meteorCd.toFixed(0)}s` : (targetingMeteor ? "TAP!" : "RDY");
+      $("btnRaidMeteor").classList.toggle("active", targetingMeteor);
+      $("raidRagLbl").textContent = sim.rageCd > 0 ? `${sim.rageCd.toFixed(0)}s` : "RDY";
     }
 
-    // Selected Building Bar
+    // Selected Building Action Bar
     const selB = selectedBuildingId && !isRaid ? sim.buildings.find((b) => b.id === selectedBuildingId && b.hp > 0) : null;
     if (selB) {
       const def = M.BUILDINGS[selB.type];
@@ -2710,16 +3237,8 @@ button:disabled { opacity: 0.48; cursor: default; }
       const statExtra = selB.type === "mine" ? ` • +${def.cps[selB.lv - 1]}/s` : (def.dmg ? ` • DMG ${def.dmg[selB.lv - 1]}` : "");
       $("selStats").textContent = `HP ${Math.ceil(selB.hp)}/${selB.maxHp}${statExtra}`;
       const canUp = selB.lv < def.maxLv;
-      if (canUp) {
-        const cost = def.upCost[selB.lv];
-        $("btnSelUp").classList.remove("hidden");
-        $("btnSelUp").textContent = `UP 🪙${cost}`;
-        $("btnSelUp").disabled = sim.save.gold < cost;
-      } else {
-        $("btnSelUp").classList.remove("hidden");
-        $("btnSelUp").textContent = "MAX";
-        $("btnSelUp").disabled = true;
-      }
+      $("btnSelUp").textContent = canUp ? `UP 🪙${def.upCost[selB.lv]}` : "MAX";
+      $("btnSelUp").disabled = !canUp || sim.save.gold < def.upCost[selB.lv];
       $("btnSelSell").classList.toggle("hidden", selB.type === "keep");
     } else {
       $("selBar").classList.add("hidden");
@@ -2728,7 +3247,9 @@ button:disabled { opacity: 0.48; cursor: default; }
 
   // ====== MODALS ======
   function closeModals() {
-    ["raidModal", "armyModal", "perkModal", "resultModal"].forEach((id) => $(id).classList.remove("open"));
+    ["raidModal", "armyModal", "vaultModal", "dropModal", "dropOpenModal", "trophyModal", "perkModal", "resultModal"].forEach((id) => {
+      const el = $(id); if (el) el.classList.remove("open");
+    });
   }
 
   function openRaidModal() {
@@ -2736,21 +3257,24 @@ button:disabled { opacity: 0.48; cursor: default; }
     const list = $("raidList"); list.innerHTML = "";
     M.RAID_BASES.forEach((b) => {
       const st = sim.save.raidStars[b.id] || 0;
+      const g = sim.guardianDef(b.stealGuardian);
+      const rar = g ? M.RARITIES[g.rar] : M.RARITIES.common;
       const el = document.createElement("div");
       el.className = "item-card";
       el.innerHTML = `
         <span class="diff-tag ${b.diff.toLowerCase()}">${b.diff}</span>
         <h3>${b.name}</h3>
         <div class="stars-badge">${"★".repeat(st)}${"☆".repeat(3 - st)}</div>
-        <p>Loot: 🪙${b.rewardGold} • 💎${b.rewardGems}</p>
+        ${g ? `<div class="steal-chip" style="border-color:${rar.color};color:${rar.color};">Steal: ${g.ico} ${g.name}</div>` : ""}
+        <p>🪙${b.rewardGold} • 💎${b.rewardGems} • 🏆+${3 * 18}</p>
         <button class="btn-red-sm" style="width:100%;padding:9px;" type="button">ATTACK</button>
       `;
       el.querySelector("button").onclick = () => {
         closeModals();
-        selectedBuildType = null; selectedBuildingId = null; ren.selectedTile = null;
+        selectedBuildType = null; selectedBuildingId = null; targetingMeteor = false; ren.selectedTile = null;
         sim.startRaid(b.id);
         ren.resize();
-        showToast("Tap the blue outer rim to drop your army!");
+        showToast("Tap blue rim to deploy! Hit 2★ to STEAL the Guardian!");
       };
       list.appendChild(el);
     });
@@ -2759,46 +3283,189 @@ button:disabled { opacity: 0.48; cursor: default; }
 
   function openArmyModal() {
     A.tap();
-    const list = $("armyList"); list.innerHTML = "";
-    // Hero Card
-    const hCost = Math.round(70 * Math.pow(1.42, sim.save.heroLv - 1));
-    const hCard = document.createElement("div");
-    hCard.className = "item-card";
-    hCard.style.borderColor = "#f7be38";
-    hCard.innerHTML = `
-      <div class="ic-ico">👑</div>
-      <h3>Commander Hero</h3>
-      <p>LV.${sim.save.heroLv}/10 • Strong AoE Whirlwind &amp; Aura</p>
-      <button class="btn-green" style="width:100%" type="button" ${sim.save.heroLv >= 10 || sim.save.gold < hCost ? "disabled" : ""}>${sim.save.heroLv >= 10 ? "MAX LV" : `UP 🪙${hCost}`}</button>
-    `;
-    hCard.querySelector("button").onclick = () => { if (sim.upgradeHero()) openArmyModal(); };
-    list.appendChild(hCard);
-
-    RAID_ORDER.forEach((id) => {
-      const d = M.UNITS[id];
-      const lv = sim.save.unitLvs[id] || 1;
-      const cost = Math.round(65 * Math.pow(1.48, lv - 1));
-      const c = document.createElement("div");
-      c.className = "item-card";
-      c.innerHTML = `
-        <div class="ic-ico">${d.ico}</div>
-        <h3>${d.name}</h3>
-        <p>LV.${lv}/6 • HP ${Math.round(d.hp * (1 + (lv - 1) * 0.22))} • DMG ${Math.round(d.dmg * (1 + (lv - 1) * 0.22))}</p>
-        <button class="btn-green" style="width:100%" type="button" ${lv >= 6 || sim.save.gold < cost ? "disabled" : ""}>${lv >= 6 ? "MAX LV" : `UP 🪙${cost}`}</button>
-      `;
-      c.querySelector("button").onclick = () => { if (sim.upgradeUnitType(id)) openArmyModal(); };
-      list.appendChild(c);
+    $("gearTabs").querySelectorAll(".tab-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.gt === gearTab);
+      b.onclick = () => { gearTab = b.dataset.gt; openArmyModal(); };
     });
+    const list = $("armyList"); list.innerHTML = "";
+
+    if (gearTab === "squad") {
+      const hCost = Math.round(70 * Math.pow(1.42, sim.save.heroLv - 1));
+      const hCard = document.createElement("div");
+      hCard.className = "item-card"; hCard.style.borderColor = "#f7be38";
+      hCard.innerHTML = `<div class="ic-ico">👑</div><h3>Commander Hero</h3><p>LV.${sim.save.heroLv}/10 • ${sim.currentWeapon().name}</p><button class="btn-green" style="width:100%" type="button" ${sim.save.heroLv >= 10 || sim.save.gold < hCost ? "disabled" : ""}>${sim.save.heroLv >= 10 ? "MAX LV" : `UP 🪙${fmt(hCost)}`}</button>`;
+      hCard.querySelector("button").onclick = () => { if (sim.upgradeHero()) openArmyModal(); };
+      list.appendChild(hCard);
+
+      RAID_ORDER.forEach((id) => {
+        const d = M.UNITS[id], lv = sim.save.unitLvs[id] || 1;
+        const cost = Math.round(65 * Math.pow(1.48, lv - 1));
+        const c = document.createElement("div"); c.className = "item-card";
+        c.innerHTML = `<div class="ic-ico">${d.ico}</div><h3>${d.name}</h3><p>LV.${lv}/6 • HP ${Math.round(d.hp * (1 + (lv - 1) * 0.22))} • DMG ${Math.round(d.dmg * (1 + (lv - 1) * 0.22))}</p><button class="btn-green" style="width:100%" type="button" ${lv >= 6 || sim.save.gold < cost ? "disabled" : ""}>${lv >= 6 ? "MAX LV" : `UP 🪙${fmt(cost)}`}</button>`;
+        c.querySelector("button").onclick = () => { if (sim.upgradeUnitType(id)) openArmyModal(); };
+        list.appendChild(c);
+      });
+    } else if (gearTab === "weapons") {
+      M.WEAPONS.forEach((w, i) => {
+        const owned = i <= (sim.save.weaponTier || 0);
+        const isNext = i === (sim.save.weaponTier || 0) + 1;
+        const c = document.createElement("div"); c.className = "item-card";
+        if (i === (sim.save.weaponTier || 0)) c.style.borderColor = w.color;
+        c.innerHTML = `<div class="ic-ico">${w.ico}</div><h3>${w.name}</h3><p>${w.desc}</p><button class="${owned ? "btn-gold" : "btn-green"}" style="width:100%" type="button" ${!isNext || sim.save.gold < w.cost ? "disabled" : ""}>${owned ? (i === sim.save.weaponTier ? "EQUIPPED" : "UNLOCKED") : (isNext ? `EVOLVE 🪙${fmt(w.cost)}` : "LOCKED")}</button>`;
+        if (isNext) c.querySelector("button").onclick = () => { if (sim.upgradeWeapon()) openArmyModal(); };
+        list.appendChild(c);
+      });
+    } else {
+      M.SKINS.forEach((sk) => {
+        const owned = sim.save.ownedSkins.includes(sk.id);
+        const eq = sim.save.skinId === sk.id;
+        const c = document.createElement("div"); c.className = "item-card";
+        if (eq) c.style.borderColor = "#2d7ff9";
+        c.innerHTML = `<div style="width:42px;height:42px;border-radius:50%;background:${sk.body};border:4px solid ${sk.cape};"></div><h3>${sk.name}</h3><p>${sk.bonus}</p><button class="${eq ? "btn-gold" : (owned ? "btn-green" : "btn-purple-sm")}" style="width:100%" type="button" ${eq || (!owned && sim.save.gems < sk.costGems) ? "disabled" : ""}>${eq ? "EQUIPPED" : (owned ? "EQUIP" : `BUY 💎${sk.costGems}`)}</button>`;
+        c.querySelector("button").onclick = () => { if (sim.buyOrEquipSkin(sk.id)) openArmyModal(); };
+        list.appendChild(c);
+      });
+    }
     $("armyModal").classList.add("open");
   }
 
+  // ====== GUARDIAN VAULT (PEDESTALS + SWAP + SELL + 3→1 FUSE!) ======
+  function openVaultModal() {
+    A.tap();
+    const pg = $("pedestalGrid"); pg.innerHTML = "";
+    sim.save.pedestals.forEach((gid, slotIdx) => {
+      const g = gid ? sim.guardianDef(gid) : null;
+      const rar = g ? M.RARITIES[g.rar] : null;
+      const c = document.createElement("div"); c.className = "item-card";
+      if (rar) c.style.borderColor = rar.color;
+      c.innerHTML = g
+        ? `<span class="rar-pill" style="background:${rar.color}">${rar.label}</span><div class="ic-ico">${g.ico}</div><h3>${g.name}</h3><p style="color:#1c9c4e;">🪙 +${g.cps}/s</p>`
+        : `<div class="ic-ico">＋</div><h3>Slot ${slotIdx + 1}</h3><p>Open Drops or Raid to fill!</p>`;
+      pg.appendChild(c);
+    });
+
+    const vl = $("vaultList"); vl.innerHTML = "";
+    if (!sim.save.vault.length) {
+      vl.innerHTML = `<div class="item-card" style="grid-column:1/-1;"><p>Extra Guardians you collect or steal appear here! Get 3 of the same rarity to <strong>FUSE → NEXT TIER!</strong></p></div>`;
+    } else {
+      sim.save.vault.forEach((gid, idx) => {
+        const g = sim.guardianDef(gid); if (!g) return;
+        const rar = M.RARITIES[g.rar];
+        const c = document.createElement("div"); c.className = "item-card"; c.style.borderColor = rar.color;
+        c.innerHTML = `<span class="rar-pill" style="background:${rar.color}">${rar.label}</span><div class="ic-ico">${g.ico}</div><h3>${g.name}</h3><p>🪙 +${g.cps}/s</p><div style="display:flex;gap:4px;width:100%;"><button class="btn-green" style="flex:1;padding:6px 4px;font-size:10px;" data-eq="${idx}">EQUIP</button><button class="btn-red-sm" style="padding:6px 7px;" data-sl="${idx}">+${rar.sell}g</button></div>`;
+        c.querySelector("[data-eq]").onclick = () => {
+          // Swap into lowest-income pedestal slot automatically!
+          let worst = 0, wCps = Infinity;
+          sim.save.pedestals.forEach((pid, si) => { const pgd = pid ? sim.guardianDef(pid) : null; const val = pgd ? pgd.cps : -1; if (val < wCps) { wCps = val; worst = si; } });
+          sim.equipGuardianToSlot(idx, worst); openVaultModal();
+        };
+        c.querySelector("[data-sl]").onclick = () => { sim.sellVaultGuardian(idx); openVaultModal(); };
+        vl.appendChild(c);
+      });
+    }
+    $("vaultModal").classList.add("open");
+  }
+
+  // ====== MYSTERY STARR-DROP SHOP & 3-TAP UPGRADING OPENER ======
+  let activeDrop = null;
+  function openDropShop() {
+    A.tap();
+    const shop = $("dropShop"); shop.innerHTML = "";
+    const left = Math.max(0, Math.ceil(((sim.save.freeDropAt || 0) - Date.now()) / 1000));
+    const hasStock = (sim.save.dropStock || 0) > 0;
+    const freeReady = left === 0;
+
+    const freeCard = document.createElement("div"); freeCard.className = "item-card"; freeCard.style.borderColor = "#4ade80";
+    freeCard.innerHTML = `<div class="ic-ico">🎁</div><h3>${hasStock ? `Saved Drop (×${sim.save.dropStock})` : "Free Drop"}</h3><p>Refreshes every 45s • Random Rarity Guardian!</p><button class="btn-green" style="width:100%" type="button" ${!hasStock && !freeReady ? "disabled" : ""}>${hasStock ? "OPEN FREE!" : (freeReady ? "CLAIM FREE!" : `${left}s`)}</button>`;
+    freeCard.querySelector("button").onclick = () => {
+      if (hasStock) sim.save.dropStock -= 1;
+      else if (freeReady) sim.save.freeDropAt = Date.now() + 45000;
+      else return;
+      startDropOpen(null);
+    };
+    shop.appendChild(freeCard);
+
+    const gCard = document.createElement("div"); gCard.className = "item-card"; gCard.style.borderColor = "#38bdf8";
+    gCard.innerHTML = `<div class="ic-ico">📦</div><h3>Rare Drop</h3><p>Guaranteed Rare+ Guardian &amp; Gold!</p><button class="btn-gold" style="width:100%" type="button" ${sim.save.gold < 140 ? "disabled" : ""}>🪙 140</button>`;
+    gCard.querySelector("button").onclick = () => { if (sim.save.gold < 140) return; sim.save.gold -= 140; startDropOpen("rare"); };
+    shop.appendChild(gCard);
+
+    const pCard = document.createElement("div"); pCard.className = "item-card"; pCard.style.borderColor = "#22d3ee";
+    pCard.innerHTML = `<div class="ic-ico">💎</div><h3>Crystal Drop</h3><p>Guaranteed Crystal / Mythic / Prismatic!</p><button class="btn-purple-sm" style="width:100%;padding:9px;" type="button" ${sim.save.gems < 22 ? "disabled" : ""}>💎 22</button>`;
+    pCard.querySelector("button").onclick = () => { if (sim.save.gems < 22) return; sim.save.gems -= 22; startDropOpen("crystal"); };
+    shop.appendChild(pCard);
+
+    $("dropModal").classList.add("open");
+  }
+
+  function startDropOpen(minRar) {
+    closeModals();
+    const res = sim.rollDrop(minRar);
+    activeDrop = { res, taps: 3, opened: false };
+    const rar = M.RARITIES[res.rar];
+    $("dropRarTag").textContent = "MYSTERY DROP";
+    $("dropRarTag").style.background = "#64748b";
+    $("dropBigIcon").textContent = "🎁";
+    $("dropHint").textContent = "TAP 3× TO CRACK!";
+    $("dropStageBtn").style.background = `radial-gradient(circle, #fff3b0, ${rar.color})`;
+    $("dropLoot").classList.add("hidden");
+    $("btnClaimDrop").classList.add("hidden");
+    $("dropOpenModal").classList.add("open");
+  }
+
+  function tapDropStage() {
+    if (!activeDrop || activeDrop.opened) return;
+    const btn = $("dropStageBtn");
+    btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake");
+    activeDrop.taps -= 1;
+    A.hit();
+    if (activeDrop.taps > 0) {
+      $("dropHint").textContent = `TAP ${activeDrop.taps}× MORE!`;
+      return;
+    }
+    activeDrop.opened = true;
+    const { res } = activeDrop;
+    const rar = M.RARITIES[res.rar];
+    sim.save.gold += res.gold;
+    sim.save.gems += res.gems;
+    sim.addGuardian(res.guardian.id);
+    sim.persist();
+    $("dropRarTag").textContent = rar.label;
+    $("dropRarTag").style.background = rar.color;
+    $("dropBigIcon").textContent = res.guardian.ico;
+    $("dropHint").textContent = res.guardian.name;
+    $("dropLoot").innerHTML = `<div class="rew-chip">${res.guardian.ico} +${res.guardian.cps}/s</div><div class="rew-chip">🪙 +${res.gold}</div>${res.gems ? `<div class="rew-chip">💎 +${res.gems}</div>` : ""}`;
+    $("dropLoot").classList.remove("hidden");
+    $("btnClaimDrop").classList.remove("hidden");
+    A.win();
+    syncUI();
+  }
+
+  // ====== TROPHY ROAD ======
+  function openTrophyModal() {
+    A.tap();
+    $("trCount").textContent = fmt(sim.save.trophies || 0);
+    const list = $("trophyList"); list.innerHTML = "";
+    M.TROPHY_ROAD.forEach((tr) => {
+      const done = !!sim.save.claimedTR[tr.id];
+      const ok = !done && (sim.save.trophies || 0) >= tr.trophies;
+      const c = document.createElement("div"); c.className = "item-card";
+      if (ok) c.style.borderColor = "#22c55e";
+      c.innerHTML = `<span class="diff-tag">🏆 ${tr.trophies}</span><div class="ic-ico">${tr.ico}</div><h3>${tr.label}</h3><button class="${done ? "btn-ghost-sm" : (ok ? "btn-green" : "btn-ghost-sm")}" style="width:100%" type="button" ${!ok ? "disabled" : ""}>${done ? "CLAIMED" : (ok ? "CLAIM!" : "LOCKED")}</button>`;
+      c.querySelector("button").onclick = () => {
+        const claimed = sim.claimTrophy(tr.id);
+        if (claimed) { showToast(`Claimed ${claimed.label}!`); openTrophyModal(); }
+      };
+      list.appendChild(c);
+    });
+    $("trophyModal").classList.add("open");
+  }
+
   function openPerkDraft(waveNum, bonusGold) {
-    $("perkSub").textContent = `Wave ${waveNum} defeated! Bonus +${bonusGold} Gold earned.`;
+    $("perkSub").textContent = `Wave ${waveNum} cleared! +${bonusGold}g + Free Drop!`;
     const box = $("perkList"); box.innerHTML = "";
-    const picks = M.PERKS.slice().sort(() => Math.random() - 0.5).slice(0, 3);
-    picks.forEach((pk) => {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "perk-card";
+    M.PERKS.slice().sort(() => Math.random() - 0.5).slice(0, 3).forEach((pk) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "perk-card";
       b.innerHTML = `<span class="p-ico">${pk.ico}</span><strong>${pk.name}</strong><small>${pk.desc}</small>`;
       b.onclick = () => { sim.applyPerk(pk.id); closeModals(); showToast(`${pk.ico} ${pk.name} active!`); };
       box.appendChild(b);
@@ -2810,7 +3477,7 @@ button:disabled { opacity: 0.48; cursor: default; }
     $("resStars").textContent = "★".repeat(res.stars) + "☆".repeat(3 - res.stars);
     $("resTitle").textContent = res.stars >= 1 ? "VICTORY!" : "DEFEAT";
     $("resSub").textContent = `${res.base.name} — ${res.pct}% destroyed`;
-    $("resRewards").innerHTML = `<div class="rew-chip">🪙 +${res.gold}</div><div class="rew-chip">💎 +${res.gems}</div>`;
+    $("resRewards").innerHTML = `<div class="rew-chip">🪙 +${res.gold}</div><div class="rew-chip">💎 +${res.gems}</div><div class="rew-chip">🏆 +${res.trophies}</div>${res.stolen ? `<div class="rew-chip" style="border-color:#a855f7;">STOLE ${res.stolen.ico} ${res.stolen.name}!</div>` : ""}`;
     $("btnResHome").onclick = () => { closeModals(); sim.returnHome(); };
     const idx = M.RAID_BASES.findIndex((x) => x.id === res.base.id);
     const next = M.RAID_BASES[idx + 1] || M.RAID_BASES[0];
@@ -2822,7 +3489,7 @@ button:disabled { opacity: 0.48; cursor: default; }
   function openGameOver() {
     $("resStars").textContent = "💀";
     $("resTitle").textContent = "KEEP FALLEN";
-    $("resSub").textContent = `Reached Wave ${sim.save.wave} • Your gold & upgrades are saved!`;
+    $("resSub").textContent = `Reached Wave ${sim.save.wave} • Progress saved!`;
     $("resRewards").innerHTML = `<div class="rew-chip">Best: Wave ${sim.save.bestWave}</div>`;
     $("btnResHome").onclick = () => { closeModals(); sim.initHome(); };
     $("btnResAction").textContent = "RETRY WAVE";
@@ -2836,15 +3503,28 @@ button:disabled { opacity: 0.48; cursor: default; }
     $("titleOverlay").classList.add("hidden");
     $("hudTop").classList.remove("hidden");
     $("hudBottom").classList.remove("hidden");
+    $("eventPill").classList.remove("hidden");
     syncUI();
-    showToast("Tap grass to build or tap DEFEND to start Wave 1!");
+    showToast("Claim your FREE 🎁 DROP, build Mines & DEFEND!");
   };
   $("btnStartWave").onclick = () => { selectedBuildType = null; selectedBuildingId = null; ren.selectedTile = null; sim.startWave(); };
   $("btnDash").onclick = () => sim.triggerHeroDash();
-  $("btnOpenRaid").onclick = openRaidModal;
-  $("btnCloseRaid").onclick = closeModals;
-  $("btnOpenArmy").onclick = openArmyModal;
-  $("btnCloseArmy").onclick = closeModals;
+  $("btnMeteor").onclick = () => { if (sim.meteorCd > 0) return; targetingMeteor = !targetingMeteor; canvas.classList.toggle("targeting", targetingMeteor); if (targetingMeteor) showToast("Tap ANYWHERE on the island for METEOR!"); syncUI(); };
+  $("btnRaidMeteor").onclick = () => { if (sim.meteorCd > 0) return; targetingMeteor = !targetingMeteor; canvas.classList.toggle("targeting", targetingMeteor); if (targetingMeteor) showToast("Tap the fortress to drop METEOR!"); syncUI(); };
+  $("btnRage").onclick = () => sim.castRage();
+  $("btnRaidRage").onclick = () => sim.castRage();
+  $("btnSpeed").onclick = () => { A.tap(); sim.speedMult = sim.speedMult === 1 ? 2 : 1; showToast(`Combat Speed: ${sim.speedMult}×`); syncUI(); };
+  $("btnOpenRaid").onclick = openRaidModal; $("btnCloseRaid").onclick = closeModals;
+  $("btnOpenArmy").onclick = openArmyModal; $("btnCloseArmy").onclick = closeModals;
+  $("btnOpenVault").onclick = openVaultModal; $("btnCloseVault").onclick = closeModals;
+  $("btnFuse").onclick = () => {
+    const r = sim.fuseGuardians();
+    if (r) { showToast(`FUSED → ${r.ico} ${r.name} (${M.RARITIES[r.rar].label})!`); openVaultModal(); }
+    else showToast("Need 3 extra Guardians of same rarity in Backpack!");
+  };
+  $("btnOpenDrop").onclick = openDropShop; $("btnCloseDrop").onclick = closeModals;
+  $("dropStageBtn").onclick = tapDropStage; $("btnClaimDrop").onclick = () => { closeModals(); syncUI(); };
+  $("btnTrophy").onclick = openTrophyModal; $("btnCloseTrophy").onclick = closeModals;
   $("btnExitRaid").onclick = () => sim.returnHome();
   $("btnSelUp").onclick = () => { if (selectedBuildingId) sim.upgradeBuilding(selectedBuildingId); };
   $("btnSelSell").onclick = () => { if (selectedBuildingId) { sim.sellBuilding(selectedBuildingId); selectedBuildingId = null; ren.selectedTile = null; syncUI(); } };
@@ -2853,11 +3533,9 @@ button:disabled { opacity: 0.48; cursor: default; }
   $("btnReset").onclick = () => { if (confirm("Restart Crownvale from scratch?")) { sim.resetAll(); selectedBuildType = null; selectedBuildingId = null; ren.selectedTile = null; syncUI(); } };
 
   // ====== MAIN 60FPS LOOP ======
-  let last = performance.now();
-  let uiTick = 0;
+  let last = performance.now(), uiTick = 0;
   function frame(now) {
-    const dt = (now - last) / 1000;
-    last = now;
+    const dt = (now - last) / 1000; last = now;
     sim.tick(dt);
     ren.render();
     uiTick += dt;

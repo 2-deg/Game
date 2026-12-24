@@ -16,10 +16,19 @@
   function defaultSave() {
     return {
       gold: 160,
-      gems: 25,
+      gems: 35,
+      trophies: 0,
+      claimedTR: {},
       wave: 1,
       bestWave: 1,
       heroLv: 1,
+      weaponTier: 0,
+      skinId: "royal",
+      ownedSkins: ["royal"],
+      pedestals: ["slime_gold", null, null, null],
+      vault: [], // extra collected guardian IDs
+      freeDropAt: Date.now() - 1000, // 1st Mystery Drop READY right away!
+      dropStock: 0,
       unitLvs: { knight: 1, archer: 1, giant: 1, mage: 1 },
       perks: [],
       raidStars: {}, // baseId -> 1..3
@@ -43,6 +52,10 @@
         ...b, ...s,
         unitLvs: { ...b.unitLvs, ...(s.unitLvs || {}) },
         perks: Array.isArray(s.perks) ? s.perks : [],
+        claimedTR: s.claimedTR || {},
+        ownedSkins: Array.isArray(s.ownedSkins) ? s.ownedSkins : ["royal"],
+        pedestals: Array.isArray(s.pedestals) && s.pedestals.length === 4 ? s.pedestals : b.pedestals,
+        vault: Array.isArray(s.vault) ? s.vault : [],
         raidStars: s.raidStars || {},
         buildings: Array.isArray(s.buildings) && s.buildings.length ? s.buildings : b.buildings
       };
@@ -84,23 +97,60 @@
       this.raidStarsEarned = 0;
       this.raidGoldLooted = 0;
 
-      // Input state for Hero movement
+      // Input state for Hero movement + Spells + Live Event + 2x Speed
       this.heroInput = { dx: 0, dy: 0, moveTo: null };
       this.dashCd = 0;
+      this.meteorCd = 0;
+      this.rageCd = 0;
+      this.rageTimer = 0;
+      this.speedMult = 1; // 1x or 2x combat speed!
+      this.eventIdx = 0;
+      this.eventTimer = 90;
 
       this.initHome();
       this.checkOffline();
     }
 
+    currentEvent() { return M.EVENTS[this.eventIdx % M.EVENTS.length]; }
+    currentWeapon() { return M.WEAPONS[Math.min(this.save.weaponTier || 0, M.WEAPONS.length - 1)]; }
+    currentSkin() { return M.SKINS.find((s) => s.id === this.save.skinId) || M.SKINS[0]; }
+    guardianDef(id) { return M.GUARDIANS.find((g) => g.id === id) || null; }
+
     hasPerk(id) { return this.save.perks.includes(id); }
 
-    goldMult() { return this.hasPerk("mine_boost") ? 1.4 : 1.0; }
-    dmgMult() { return this.hasPerk("crit_blade") ? 1.3 : 1.0; }
-    spdMult() { return this.hasPerk("swift_army") ? 1.25 : 1.0; }
+    goldMult() {
+      let m = this.hasPerk("mine_boost") ? 1.4 : 1.0;
+      const sk = this.currentSkin();
+      if (sk.goldMult) m += sk.goldMult;
+      if (this.currentEvent().id === "gold_rush") m *= 2.0;
+      return m;
+    }
+    dmgMult() {
+      let m = this.hasPerk("crit_blade") ? 1.3 : 1.0;
+      const sk = this.currentSkin();
+      if (sk.dmgMult) m += sk.dmgMult;
+      if (this.rageTimer > 0) m *= 1.5;
+      return m;
+    }
+    spdMult() {
+      let m = this.hasPerk("swift_army") ? 1.25 : 1.0;
+      if (this.currentEvent().id === "battle_fury") m *= 1.35;
+      if (this.rageTimer > 0) m *= 1.4;
+      return m;
+    }
     keepBonusHp() { return this.save.perks.filter((p) => p === "iron_keep").length * 120; }
 
+    pedestalCps() {
+      let p = 0;
+      (this.save.pedestals || []).forEach((gid) => {
+        const g = gid ? this.guardianDef(gid) : null;
+        if (g) p += g.cps;
+      });
+      return p;
+    }
+
     totalCps() {
-      let c = 0;
+      let c = this.pedestalCps();
       this.buildings.forEach((b) => {
         if (b.hp <= 0) return;
         const d = M.BUILDINGS[b.type];
@@ -162,8 +212,11 @@
       const lv = team === "player" ? (type === "hero" ? this.save.heroLv : (this.save.unitLvs[type] || 1)) : 1;
       const lvScale = 1 + (lv - 1) * 0.22;
       const waveScale = team === "enemy" && this.mode === "home" ? (1 + (this.save.wave - 1) * 0.14) : 1;
+      const isHero = type === "hero" && team === "player";
+      const wp = isHero ? this.currentWeapon() : null;
+      const sk = isHero ? this.currentSkin() : null;
       const maxHp = Math.round(def.hp * lvScale * waveScale);
-      const dmg = Math.round(def.dmg * lvScale * waveScale * (team === "player" ? this.dmgMult() : 1));
+      const dmg = Math.round((def.dmg * lvScale + (wp ? wp.dmg : 0)) * waveScale * (team === "player" ? this.dmgMult() : 1));
       const rate = (def.rate || 0.9) / (team === "player" ? this.spdMult() : 1);
       return {
         id: uid(type),
@@ -174,14 +227,15 @@
         hp: maxHp,
         maxHp,
         dmg,
-        range: def.range,
+        range: def.range + (wp ? wp.range : 0),
         rate,
         atkRate: rate,
         atkCd: 0.2,
         speed: def.speed,
         gold: def.gold || 0,
-        color: def.color,
-        accent: def.accent,
+        color: sk ? sk.body : def.color,
+        accent: wp ? wp.color : def.accent,
+        capeColor: sk ? sk.cape : "#e63946",
         radius: def.radius || 0.3,
         siege: def.siege || 1,
         splash: def.splash || 0,
@@ -253,6 +307,7 @@
     canBuildAt(gx, gy) {
       const ch = this.getTile(gx, gy);
       if (ch !== "G") return false;
+      if (this.mode === "home" && M.PEDESTAL_SPOTS && M.PEDESTAL_SPOTS.some((sp) => sp.x === gx && sp.y === gy)) return false;
       return !this.getBuildingAt(gx, gy);
     }
 
@@ -352,8 +407,11 @@
       const h = this.units.find((u) => u.type === "hero" && u.team === "player");
       if (h) {
         const def = M.UNITS.hero;
+        const wp = this.currentWeapon();
         const sc = 1 + (this.save.heroLv - 1) * 0.22;
-        h.maxHp = Math.round(def.hp * sc); h.hp = h.maxHp; h.dmg = Math.round(def.dmg * sc * this.dmgMult());
+        h.maxHp = Math.round(def.hp * sc); h.hp = h.maxHp;
+        h.dmg = Math.round((def.dmg * sc + wp.dmg) * this.dmgMult());
+        h.range = def.range + wp.range;
         this.spawnDust(h.x, h.y, 20, "#ffd84d");
         this.addFloat(h.x, h.y - 0.6, `HERO LV.${this.save.heroLv}!`, "#ffe678", 1.3);
       }
@@ -375,6 +433,136 @@
       return true;
     }
 
+    upgradeWeapon() {
+      const cur = this.save.weaponTier || 0;
+      const next = M.WEAPONS[cur + 1];
+      if (!next || this.save.gold < next.cost) return false;
+      this.save.gold -= next.cost;
+      this.save.weaponTier = cur + 1;
+      const h = this.units.find((u) => u.type === "hero" && u.team === "player");
+      if (h) {
+        const sc = 1 + (this.save.heroLv - 1) * 0.22;
+        h.dmg = Math.round((M.UNITS.hero.dmg * sc + next.dmg) * this.dmgMult());
+        h.range = M.UNITS.hero.range + next.range;
+        h.accent = next.color;
+        this.spawnDust(h.x, h.y, 22, next.color);
+        this.addFloat(h.x, h.y - 0.7, `${next.ico} ${next.name}!`, next.color, 1.25);
+      }
+      A.upgrade();
+      this.persist();
+      this.notifyUI();
+      return true;
+    }
+
+    buyOrEquipSkin(skinId) {
+      const sk = M.SKINS.find((x) => x.id === skinId);
+      if (!sk) return false;
+      if (!this.save.ownedSkins.includes(skinId)) {
+        if (this.save.gems < sk.costGems) return false;
+        this.save.gems -= sk.costGems;
+        this.save.ownedSkins.push(skinId);
+      }
+      this.save.skinId = skinId;
+      const h = this.units.find((u) => u.type === "hero" && u.team === "player");
+      if (h) { h.color = sk.body; h.capeColor = sk.cape; this.spawnDust(h.x, h.y, 18, sk.cape); }
+      A.upgrade();
+      this.persist();
+      this.notifyUI();
+      return true;
+    }
+
+    // ====== GUARDIAN PEDESTAL VAULT (BRAINROT ROYALE COLLECT & STEAL!) ======
+    addGuardian(gid) {
+      if (!this.guardianDef(gid)) return false;
+      const empty = this.save.pedestals.findIndex((x) => !x);
+      if (empty >= 0) this.save.pedestals[empty] = gid;
+      else this.save.vault.push(gid);
+      this.persist();
+      this.notifyUI();
+      return true;
+    }
+
+    equipGuardianToSlot(vaultIdx, slotIdx) {
+      if (vaultIdx < 0 || vaultIdx >= this.save.vault.length) return false;
+      if (slotIdx < 0 || slotIdx >= this.save.pedestals.length) return false;
+      const incoming = this.save.vault[vaultIdx];
+      const existing = this.save.pedestals[slotIdx];
+      this.save.pedestals[slotIdx] = incoming;
+      if (existing) this.save.vault[vaultIdx] = existing;
+      else this.save.vault.splice(vaultIdx, 1);
+      A.upgrade();
+      this.persist();
+      this.notifyUI();
+      return true;
+    }
+
+    sellVaultGuardian(vaultIdx) {
+      if (vaultIdx < 0 || vaultIdx >= this.save.vault.length) return false;
+      const gid = this.save.vault.splice(vaultIdx, 1)[0];
+      const g = this.guardianDef(gid);
+      const val = g ? (M.RARITIES[g.rar]?.sell || 35) : 35;
+      this.save.gold += val;
+      A.sell();
+      this.persist();
+      this.notifyUI();
+      return val;
+    }
+
+    // 3-of-a-kind Merge into next Rarity Tier!
+    fuseGuardians() {
+      const order = ["common", "rare", "epic", "crystal", "mythic", "prismatic"];
+      for (let i = 0; i < order.length - 1; i++) {
+        const rar = order[i];
+        const indices = [];
+        this.save.vault.forEach((gid, idx) => { const g = this.guardianDef(gid); if (g && g.rar === rar) indices.push(idx); });
+        if (indices.length >= 3) {
+          // Remove highest indices first so indexes stay valid
+          indices.slice(0, 3).sort((a, b) => b - a).forEach((idx) => this.save.vault.splice(idx, 1));
+          const nextRar = order[i + 1];
+          const pool = M.GUARDIANS.filter((g) => g.rar === nextRar);
+          const reward = pool[Math.floor(Math.random() * pool.length)];
+          this.addGuardian(reward.id);
+          A.win();
+          return reward;
+        }
+      }
+      return null;
+    }
+
+    rollDrop(minRar = null) {
+      const order = ["common", "rare", "epic", "crystal", "mythic", "prismatic"];
+      const minIdx = minRar ? Math.max(0, order.indexOf(minRar)) : 0;
+      const lucky = this.currentEvent().id === "luck_surge";
+      const pool = order.slice(minIdx).map((r) => {
+        const baseW = M.RARITIES[r].weight;
+        const boost = lucky && order.indexOf(r) >= 3 ? 2.6 : 1;
+        return { r, w: baseW * boost };
+      });
+      const total = pool.reduce((a, b) => a + b.w, 0);
+      let roll = Math.random() * total;
+      let pickedRar = pool[0].r;
+      for (const p of pool) { roll -= p.w; if (roll <= 0) { pickedRar = p.r; break; } }
+      const gPool = M.GUARDIANS.filter((g) => g.rar === pickedRar);
+      const guardian = gPool[Math.floor(Math.random() * gPool.length)];
+      const gold = Math.round((45 + order.indexOf(pickedRar) * 140) * this.goldMult());
+      const gems = order.indexOf(pickedRar) >= 3 ? 12 : (Math.random() < 0.45 ? 5 : 0);
+      return { rar: pickedRar, guardian, gold, gems };
+    }
+
+    claimTrophy(trId) {
+      const tr = M.TROPHY_ROAD.find((x) => x.id === trId);
+      if (!tr || this.save.claimedTR[trId] || (this.save.trophies || 0) < tr.trophies) return null;
+      this.save.claimedTR[trId] = true;
+      if (tr.gold) this.save.gold += tr.gold;
+      if (tr.gems) this.save.gems += tr.gems;
+      if (tr.guardian) this.addGuardian(tr.guardian);
+      if (tr.drop) this.save.dropStock += 1;
+      A.win();
+      this.persist();
+      this.notifyUI();
+      return tr;
+    }
+
     startWave() {
       if (this.mode !== "home" || this.phase === "wave") return;
       this.phase = "wave";
@@ -390,21 +578,45 @@
     triggerHeroDash() {
       const h = this.units.find((u) => u.team === "player" && u.type === "hero" && u.hp > 0);
       if (!h || this.dashCd > 0) return false;
-      this.dashCd = 4.2;
+      this.dashCd = 4.0;
       A.dash();
-      this.shake = Math.max(this.shake, 0.5);
+      this.shake = Math.max(this.shake, 0.55);
       this.hitstop = 0.045;
-      this.spawnDust(h.x, h.y, 24, "#5be8ff");
+      this.spawnDust(h.x, h.y, 26, "#5be8ff");
       this.addFloat(h.x, h.y - 0.7, "WHIRLWIND!", "#7cf2ff", 1.3);
-      const r = 2.4;
+      const r = 2.6 + (this.currentWeapon().range || 0);
       this.units.forEach((u) => {
         if (u.team !== "enemy" || u.hp <= 0) return;
         const d = Math.hypot(u.x - h.x, u.y - h.y);
-        if (d <= r) {
-          const dmg = Math.round(h.dmg * 2.4);
-          this.damageUnit(u, dmg, true);
+        if (d <= r) this.damageUnit(u, Math.round(h.dmg * 2.5), true);
+      });
+      return true;
+    }
+
+    castMeteor(tx, ty) {
+      if (this.meteorCd > 0) return false;
+      this.meteorCd = 11.0;
+      A.cannon();
+      this.fireProjectile("fire", "player", tx - 1.2, Math.max(0.2, ty - 3.6), tx, ty, Math.round(95 + this.save.heroLv * 24), 2.15, null);
+      this.addFloat(tx, ty - 0.9, "METEOR!", "#ff9b42", 1.35);
+      this.shake = Math.max(this.shake, 0.75);
+      this.hitstop = 0.05;
+      return true;
+    }
+
+    castRage() {
+      if (this.rageCd > 0) return false;
+      this.rageCd = 14.0;
+      this.rageTimer = 7.0;
+      A.upgrade();
+      this.units.forEach((u) => {
+        if (u.team === "player" && u.hp > 0) {
+          u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.45));
+          this.spawnDust(u.x, u.y, 12, "#4fe38c");
         }
       });
+      this.addFloat(7.5, 4.0, "RAGE + HEAL!", "#62ff9e", 1.4);
+      if (this.cb.onToast) this.cb.onToast("⚡ RAGE AURA: +50% DMG & HEAL!");
       return true;
     }
 
@@ -578,11 +790,23 @@
 
     // ====== MAIN FIXED-STEP UPDATE LOOP ======
     tick(rawDt) {
-      const dt = Math.min(0.05, Math.max(0, rawDt));
+      const dtBase = Math.min(0.05, Math.max(0, rawDt));
+      // Live rotating event timer (always ticks in real time!)
+      this.eventTimer -= dtBase;
+      if (this.eventTimer <= 0) {
+        this.eventIdx = (this.eventIdx + 1) % M.EVENTS.length;
+        this.eventTimer = 90;
+        const ev = this.currentEvent();
+        if (this.cb.onToast) this.cb.onToast(`${ev.ico} EVENT: ${ev.name} — ${ev.desc}`);
+      }
+      const dt = dtBase * (this.phase === "wave" || this.phase === "raid_active" ? this.speedMult : 1);
       this.time += dt;
-      this.shake = Math.max(0, this.shake - dt * 2.8);
-      if (this.hitstop > 0) { this.hitstop -= dt; return; }
+      this.shake = Math.max(0, this.shake - dtBase * 2.8);
+      if (this.hitstop > 0) { this.hitstop -= dtBase; return; }
       this.dashCd = Math.max(0, this.dashCd - dt);
+      this.meteorCd = Math.max(0, this.meteorCd - dt);
+      this.rageCd = Math.max(0, this.rageCd - dt);
+      this.rageTimer = Math.max(0, this.rageTimer - dt);
 
       // 1. Passive Home Gold Mine generation
       if (this.mode === "home" && this.phase !== "gameover") {
@@ -644,7 +868,7 @@
           if (target) {
             b.angle = Math.atan2(target.y - b.y, target.x - b.x);
             b.recoil = 1;
-            b.cd = def.rate[idx];
+            b.cd = def.rate[idx] / (b.team === "player" ? this.spdMult() : 1);
             if (b.type === "archer") {
               A.bow();
               this.fireProjectile("arrow", b.team, b.x, b.y - 0.3, target.x, target.y, def.dmg[idx], 0, target);
@@ -769,14 +993,15 @@
           const bonus = Math.round((70 + this.save.wave * 32) * this.goldMult());
           this.save.gold += bonus;
           this.save.gems += 5 + (this.save.wave % 3 === 0 ? 10 : 0);
+          this.save.trophies = (this.save.trophies || 0) + 15 + this.save.wave * 2;
+          this.save.dropStock = (this.save.dropStock || 0) + 1;
           this.save.wave += 1;
           this.save.bestWave = Math.max(this.save.bestWave, this.save.wave);
-          // Heal keep slightly between waves
           const keep = this.getKeep("player");
           if (keep) keep.hp = Math.min(keep.maxHp, keep.hp + 40);
           this.recomputePreviewPaths();
           A.win();
-          this.addFloat(7.5, 3.6, `WAVE CLEAR! +${bonus}g`, "#ffe66b", 1.45);
+          this.addFloat(7.5, 3.6, `WAVE CLEAR! +${bonus}g +🏆`, "#ffe66b", 1.45);
           this.persist();
           if (this.cb.onWaveClear) this.cb.onWaveClear(this.save.wave - 1, bonus);
           this.notifyUI();
@@ -802,13 +1027,21 @@
       this.raidStarsEarned = stars;
       const bonusG = Math.round(this.raidBase.rewardGold * (stars / 3));
       const bonusGem = stars >= 3 ? this.raidBase.rewardGems : Math.round(this.raidBase.rewardGems * (stars / 3));
+      const trophyGain = stars * 18;
       this.save.gold += bonusG;
       this.save.gems += bonusGem;
+      this.save.trophies = (this.save.trophies || 0) + trophyGain;
+      let stolen = null;
+      if (stars >= 2 || this.raidKeepDead) {
+        const sg = this.raidBase.stealGuardian;
+        if (sg) { this.addGuardian(sg); stolen = this.guardianDef(sg); }
+        this.save.dropStock = (this.save.dropStock || 0) + 1;
+      }
       const prev = this.save.raidStars[this.raidBase.id] || 0;
       if (stars > prev) this.save.raidStars[this.raidBase.id] = stars;
       if (stars >= 1) A.win(); else A.lose();
       this.persist();
-      if (this.cb.onRaidEnd) this.cb.onRaidEnd({ stars, pct: Math.round(pct * 100), gold: bonusG + this.raidGoldLooted, gems: bonusGem, base: this.raidBase });
+      if (this.cb.onRaidEnd) this.cb.onRaidEnd({ stars, pct: Math.round(pct * 100), gold: bonusG + this.raidGoldLooted, gems: bonusGem, trophies: trophyGain, stolen, base: this.raidBase });
       this.notifyUI();
     }
 
