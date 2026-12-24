@@ -1,25 +1,21 @@
 from pathlib import Path
 root = Path(__file__).resolve().parent
-css = (root / "v6-style.css").read_text(encoding="utf-8")
+src = root / "src"
+css = (src / "ui.css").read_text(encoding="utf-8")
 data_files = [
-    "data-roles.js",
-    "variants.js",
-    "questions-foundation-science.js",
-    "questions-engineering.js",
-    "questions-software-a.js",
-    "questions-software-b1.js",
-    "questions-cyber.js",
-    "questions-software-b2.js",
-    "ruleset-data.js",
-    "campaign-data.js",
-    "unciv-map-data.js",
+    "pathfinding.js",
+    "fsm.js",
+    "audio.js",
+    "maps.js",
+    "simulation.js",
+    "renderer.js",
 ]
-data = "\n;\n".join((root / name).read_text(encoding="utf-8") for name in data_files)
-engine = (root / "v6-engine.js").read_text(encoding="utf-8")
-html = (root / "v6-template.html").read_text(encoding="utf-8")
+data = "\n;\n".join((src / name).read_text(encoding="utf-8") for name in data_files)
+engine = (src / "main.js").read_text(encoding="utf-8")
+html = (src / "template.html").read_text(encoding="utf-8")
 html = html.replace("/*__CSS__*/", css)
 html = html.replace("/*__DATA__*/", data)
 html = html.replace("/*__ENGINE__*/", engine)
 
 (root / "index.html").write_text(html, encoding="utf-8")
-print(f"Built {root / 'index.html'} ({len(html)} chars)")
+print(f"Built Crownvale {root / 'index.html'} ({len(html)} chars)")
