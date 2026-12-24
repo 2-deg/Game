@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>MindIsles — Knowledge Beehive Kingdom</title>
 <meta name="description" content="An original educational strategy game on a living hexagonal beehive map. No weapons — every clash is a battle of knowledge.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,6 92,28 92,72 50,94 8,72 8,28' fill='%23ffb52e' stroke='%23ffd35c' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 /*__CSS__*/
 </style>
@@ -130,15 +131,15 @@
   <div class="modal">
     <div class="arena-shell">
       <div class="arena-top">
-        <div>
+        <div class="arena-titleblock">
           <div class="kicker">Challenge Arena • Battle of Knowledge</div>
           <h2 id="arenaTitle" style="margin:0;font-size:clamp(21px,4vw,30px)">Cell Challenge</h2>
           <div id="arenaSub" class="small" style="margin-top:4px"></div>
         </div>
-        <div style="text-align:right">
+        <div class="arena-tools">
           <div aria-label="Tries remaining"><span class="tries" id="tryDots">● ● ●</span></div>
           <div class="small" id="arenaFocus">⚡ Focus 0</div>
-          <button class="icon-btn" id="exitArenaBtn" title="Leave challenge" aria-label="Leave challenge" style="margin-top:7px">×</button>
+          <button class="icon-btn" id="exitArenaBtn" title="Leave challenge" aria-label="Leave challenge">×</button>
         </div>
       </div>
       <div class="chips">

@@ -70,6 +70,8 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(255,213,92,
 .modal{width:min(1040px,100%);max-height:94vh;overflow:auto;border-radius:22px;border:1px solid rgba(255,213,92,.25);background:linear-gradient(180deg,#122544,#081527);box-shadow:0 30px 90px rgba(0,0,0,.55);padding:18px;animation:pop .22s ease}
 .modal.wide{width:min(1180px,100%)}
 .modal-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px}
+.modal-head>div:first-child{min-width:0;flex:1 1 auto}
+.map-head>div:first-child{min-width:0}
 .modal-head h2{margin:0;font-size:clamp(20px,4vw,30px)}
 .modal-head p{margin:6px 0 0;color:var(--muted);line-height:1.45;max-width:760px}
 .close-btn{flex:0 0 auto;width:42px;height:42px;border-radius:13px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:#fff;font-size:20px}
@@ -77,13 +79,16 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(255,213,92,
 .filter-btn{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);padding:9px 12px;border-radius:999px;font-weight:900;font-size:13px}
 .filter-btn.active{background:linear-gradient(180deg,var(--gold),var(--amber));color:#211100;border-color:transparent}
 .role-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(218px,1fr));gap:11px}
-.role-card{border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.055);padding:12px;text-align:left;color:var(--text);transition:.16s}
+.role-grid>*{min-width:0}
+.role-card{border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.055);padding:12px;text-align:left;color:var(--text);transition:.16s;min-width:0;overflow:hidden}
 .role-card:hover{transform:translateY(-1px);border-color:rgba(255,211,92,.5)}
 .role-card.selected{border-color:var(--gold);background:rgba(255,181,46,.14);box-shadow:0 0 0 2px rgba(255,211,92,.15)}
-.role-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
-.role-icon{font-size:30px;width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:rgba(255,255,255,.08)}
-.role-name{font-weight:950;font-size:16px;line-height:1.15;margin-top:2px}
-.role-badge{font-size:10px;font-weight:950;letter-spacing:.04em;text-transform:uppercase;padding:5px 7px;border-radius:999px;background:rgba(69,224,139,.16);color:#8affc0;border:1px solid rgba(69,224,139,.3);white-space:nowrap}
+.role-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap;min-width:0}
+.role-idbox{display:flex;gap:9px;align-items:center;flex:1 1 150px;min-width:0}
+.role-idtext{min-width:0}
+.role-icon{font-size:30px;width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:rgba(255,255,255,.08);flex:0 0 auto}
+.role-name{font-weight:950;font-size:16px;line-height:1.15;margin-top:2px;overflow-wrap:anywhere}
+.role-badge{font-size:10px;font-weight:950;letter-spacing:.04em;text-transform:uppercase;padding:5px 7px;border-radius:999px;background:rgba(69,224,139,.16);color:#8affc0;border:1px solid rgba(69,224,139,.3);white-space:nowrap;flex:0 0 auto}
 .role-badge.cross{background:rgba(183,140,255,.16);color:#d6bdff;border-color:rgba(183,140,255,.35)}
 .role-spec{color:var(--muted);font-size:12.5px;line-height:1.4;margin:8px 0;min-height:34px}
 .role-power{font-size:12px;line-height:1.4;color:#c9f3ff;background:rgba(56,225,255,.07);border:1px solid rgba(56,225,255,.14);border-radius:10px;padding:8px}
@@ -92,11 +97,15 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(255,213,92,
 .upgrade-btn{border:1px solid rgba(255,211,92,.45);background:rgba(255,181,46,.12);color:#ffe49a;border-radius:999px;padding:7px 9px;font-weight:900;font-size:12px}
 .upgrade-btn:disabled{opacity:.4}
 .modal-foot{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:15px;padding-top:13px;border-top:1px solid rgba(255,255,255,.09)}
-.selected-info{color:var(--muted);font-size:13px;line-height:1.45;max-width:620px}
+.selected-info{color:var(--muted);font-size:13px;line-height:1.45;max-width:620px;min-width:0;flex:1 1 240px;padding-right:6px}
+.foot-actions .btn{min-width:0}
 .selected-info b{color:#fff}
 .foot-actions{display:flex;gap:9px;flex-wrap:wrap}
 .arena-shell{max-width:900px;margin:0 auto}
-.arena-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.arena-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:nowrap}
+.arena-titleblock{flex:1 1 auto;min-width:0}
+.arena-tools{display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto;text-align:right;min-width:0}
+.arena-tools .icon-btn{margin-top:7px;flex:0 0 auto}
 .chips{display:flex;gap:7px;flex-wrap:wrap;margin:11px 0}
 .chip{font-size:12px;font-weight:900;padding:7px 9px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06)}
 .chip.role{background:rgba(255,181,46,.15);border-color:rgba(255,181,46,.35);color:#ffe49a}
@@ -139,9 +148,10 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(255,213,92,
 .ach.unlocked{opacity:1;border-color:rgba(255,211,92,.5);background:rgba(255,181,46,.10)}
 .ach b{display:block;margin:6px 0 4px}
 .ach span{color:var(--muted);font-size:12.5px;line-height:1.4}
-#toastBox{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(92vw,560px)}
-.toast{max-width:100%;padding:12px 15px;border-radius:999px;background:rgba(8,24,48,.96);border:1px solid rgba(255,211,92,.45);box-shadow:var(--shadow);font-weight:850;font-size:13.5px;text-align:center;animation:toastIn .25s ease}
+#toastBox{position:fixed;left:50%;top:14px;bottom:auto;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(92vw,560px)}
+.toast{max-width:100%;padding:12px 15px;border-radius:999px;background:rgba(8,24,48,.96);border:1px solid rgba(255,211,92,.45);box-shadow:var(--shadow);font-weight:850;font-size:13.5px;text-align:center;animation:toastIn .25s ease;pointer-events:none}
 .footer{color:var(--muted);text-align:center;font-size:12.5px;padding:18px}
+.hex-cell{cursor:pointer}
 .hex-label{font-family:inherit;font-weight:900;pointer-events:none}
 .hex-icon{font-size:24px;pointer-events:none}
 .hex-small{font-size:10px;fill:#cfe4ff;font-weight:800;pointer-events:none}
@@ -162,6 +172,11 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(255,213,92,
   .pill{padding:7px 9px;font-size:12px}.map-wrap{height:58vh;min-height:360px}.options{grid-template-columns:1fr}
   .role-grid{grid-template-columns:1fr 1fr}.role-spec{min-height:48px}
   .modal{padding:14px}.foot-actions{width:100%}.foot-actions .btn{flex:1}
+  #toastBox{top:10px;width:min(94vw,560px)}
+  .arena-top{gap:9px;flex-wrap:nowrap}
+  .arena-tools .tries{font-size:18px;letter-spacing:2px}
+  .arena-tools .small{font-size:11px}
+  .arena-tools .icon-btn{width:38px;height:38px;margin-top:6px}
 }
 @media (max-width:430px){.role-grid{grid-template-columns:1fr}.top-actions{justify-content:flex-start}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

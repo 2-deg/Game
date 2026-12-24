@@ -31,6 +31,7 @@ let state=null; let selectedCellId="0,0";
 let pendingCellId=null; let selectedRoleId="Student"; let roleFilter="All";
 let run=null; let arenaTimer=null; let vaultFilterCell=null;
 let view={cx:0,cy:0,scale:1}; let drag=null; let suppressClick=false;
+let freshHive=false; let lastPointerSelect={id:null,at:0}; let suppressClickForId=null;
 let audioCtx=null;
 
 function keyOf(q,r){return q+","+r;}
@@ -91,7 +92,8 @@ function loadState(){
  let parsed=null;
  try{parsed=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");}catch(e){parsed=null;}
  const def=defaultState();
- if(!parsed||parsed.v!==1){state=def;return;}
+ freshHive=!parsed||parsed.v!==1;
+ if(freshHive){state=def;return;}
  state=Object.assign(def,parsed);
  state.cells=Object.assign(def.cells,parsed.cells||{});
  state.roles=Object.assign(def.roles,parsed.roles||{});
@@ -137,6 +139,7 @@ function openModal(id){$(id).classList.add("open");document.body.classList.add("
 function closeModal(id){$(id).classList.remove("open");if(!document.querySelector(".modal-overlay.open"))document.body.classList.remove("modal-open");}
 function closeAllModals(){document.querySelectorAll(".modal-overlay.open").forEach(m=>m.classList.remove("open"));document.body.classList.remove("modal-open");}
 function difficultyBand(level){if(level<=2)return "Foundations & basics";if(level<=4)return "Core principles & rules";if(level<=6)return "Applied multi-step problem solving";if(level<=8)return "Advanced edge cases & trade-offs";return "Mastery / synthesis";}
+function articleFor(phrase){return /^[aeiou]/i.test(phrase)?"an ":"a ";}
 function entryCost(cell,target){
  const st=cellState(cell.id);
  if(!st.owned)return {stars:[0,10,20,35][cell.ring]||35,focus:0};
@@ -149,7 +152,8 @@ function costText(cost,target,cell,st){
  if(cost.stars)parts.push("Expansion cost: "+cost.stars+" ⭐ Knowledge Stars");
  if(cost.focus)parts.push("High-tier attempt Focus cost: "+cost.focus+" ⚡");
  if(!parts.length)parts.push("No entry cost for this challenge.");
- return parts.join(" • ")+"  You will face a "+difficultyBand(target)+" challenge at Lv."+target+".";
+ const band=difficultyBand(target);
+ return parts.join(" • ")+"  You will face "+articleFor(band)+band+" challenge at Lv."+target+".";
 }
 function arcPath(cx,cy,r,a0,a1){const p0=[cx+r*Math.cos(a0),cy+r*Math.sin(a0)],p1=[cx+r*Math.cos(a1),cy+r*Math.sin(a1)];const large=(a1-a0)>Math.PI?1:0;return "M "+p0[0].toFixed(1)+" "+p0[1].toFixed(1)+" A "+r+" "+r+" 0 "+large+" 1 "+p1[0].toFixed(1)+" "+p1[1].toFixed(1);}
 function svgEl(tag,attrs){const el=document.createElementNS("http://www.w3.org/2000/svg",tag);Object.keys(attrs||{}).forEach(k=>el.setAttribute(k,attrs[k]));return el;}
@@ -169,7 +173,7 @@ function renderMap(){
  const frontierSet={};CELLS.forEach(c=>{if(isFrontier(c))frontierSet[c.id]=true;});
  CELLS.slice().sort((a,b)=>a.ring-b.ring).forEach(cell=>{
   const st=cellState(cell.id);const role=window.ROLE_BY_ID[cell.nativeRole];const color=window.SECTOR_COLORS[cell.sector]||"#ffb52e";
-  const g=svgEl("g",{class:"hex-cell","data-id":cell.id,tabindex:"0",role:"button","aria-label":cell.nativeRole+" cell "+cell.label});
+  const g=svgEl("g",{class:"hex-cell","data-id":cell.id,tabindex:"0",role:"button","aria-pressed":selectedCellId===cell.id?"true":"false","aria-label":cell.nativeRole+" cell "+cell.label});
   const golden=st.owned&&st.level>=10;
   const poly=svgEl("polygon",{points:hexPoints(cell.x,cell.y,HEX),"data-id":cell.id,fill:golden?"url(#goldGrad)":color,"fill-opacity":golden?1:(st.owned?.36:(frontierSet[cell.id]?.20:.09)),stroke:golden?"#fff2b0":color,"stroke-width":st.owned?3.2:(frontierSet[cell.id]?2.4:1.3),"stroke-dasharray":frontierSet[cell.id]?"7 5":"none",class:(frontierSet[cell.id]?"frontier-pulse ":"")+(golden?"golden-glow":""),"stroke-linejoin":"round"});
   g.appendChild(poly);
@@ -180,13 +184,13 @@ function renderMap(){
   const label=svgEl("text",{x:cell.x,y:cell.y+17,"text-anchor":"middle",class:"hex-small"});label.textContent=cell.label+" • "+(ROLE_SHORT[cell.nativeRole]||"");g.appendChild(label);
   const badge=svgEl("rect",{x:cell.x-23,y:cell.y+24,width:46,height:17,rx:8,fill:golden?"#5b3a00":"#ffb52e",stroke:"rgba(255,255,255,.5)","stroke-width":1});g.appendChild(badge);
   const bt=svgEl("text",{x:cell.x,y:cell.y+37,"text-anchor":"middle",class:"level-badge"});bt.textContent="Lv."+displayLevel;g.appendChild(bt);
-  g.addEventListener("click",e=>{if(suppressClick)return;selectCell(cell.id);});
-  g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectCell(cell.id);}});
+  g.addEventListener("click",()=>{if(lastPointerSelect.id===cell.id&&Date.now()-lastPointerSelect.at<700)return;if(suppressClick&&(!suppressClickForId||suppressClickForId===cell.id))return;selectCell(cell.id);});
+  g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "||e.key==="Spacebar"){e.preventDefault();selectCell(cell.id);}});
   cellsG.appendChild(g);
  });
  svg.appendChild(cellsG);renderView();
 }
-function selectCell(id){selectedCellId=id;sound("click");renderMap();renderScout();save();}
+function selectCell(id){selectedCellId=id;sound("click");const ae=document.activeElement;const hadHexFocus=!!(ae&&ae.classList&&ae.classList.contains("hex-cell"));renderMap();renderScout();save();if(hadHexFocus){const el=document.querySelector(".hex-cell[data-id=\""+id+"\"]");if(el&&el.focus){try{el.focus({preventScroll:true});}catch(e){el.focus();}}}}
 function renderResources(){
  $("starsVal").textContent=Math.floor(state.stars);
  $("focusVal").textContent=Math.floor(state.focus);
@@ -233,7 +237,7 @@ function renderRoles(){
  window.ROLES.filter(r=>roleFilter==="All"||r.sector===roleFilter).forEach(role=>{
   const matching=role.id===cell.nativeRole;const tier=roleTier(role.id);const upCost=20*tier;
   const card=document.createElement("div");card.className="role-card"+(role.id===selectedRoleId?" selected":"");
-  card.innerHTML="<div class='role-top'><div style='display:flex;gap:9px;align-items:center'><div class='role-icon'>"+role.icon+"</div><div><div class='role-name'>"+role.name+"</div><div class='small'>"+role.sector+"</div></div></div><span class='role-badge"+(matching?"":" cross")+"'>"+(matching?"Home-field":"Crossover")+"</span></div><div class='role-spec'>"+role.spec+"</div><div class='role-power'><b>"+role.powerName+":</b> "+role.powerText+"</div><div class='role-foot'><span class='tier'>Power Tier "+tier+"/5</span><button class='upgrade-btn' data-upgrade='"+role.id+"' "+(tier>=5||state.stars<upCost?"disabled":"")+">"+(tier>=5?"MAX":"Upgrade "+upCost+"⭐")+"</button></div>";
+  card.innerHTML="<div class='role-top'><div class='role-idbox'><div class='role-icon'>"+role.icon+"</div><div class='role-idtext'><div class='role-name'>"+role.name+"</div><div class='small'>"+role.sector+"</div></div></div><span class='role-badge"+(matching?"":" cross")+"'>"+(matching?"Home-field":"Crossover")+"</span></div><div class='role-spec'>"+role.spec+"</div><div class='role-power'><b>"+role.powerName+":</b> "+role.powerText+"</div><div class='role-foot'><span class='tier'>Power Tier "+tier+"/5</span><button class='upgrade-btn' data-upgrade='"+role.id+"' "+(tier>=5||state.stars<upCost?"disabled":"")+">"+(tier>=5?"MAX":"Upgrade "+upCost+"⭐")+"</button></div>";
   card.addEventListener("click",()=>{selectedRoleId=role.id;sound("click");renderRoles();});
   const up=card.querySelector("[data-upgrade]");
   if(up)up.addEventListener("click",e=>{e.stopPropagation();upgradeRole(role.id);});
@@ -426,10 +430,26 @@ function attachEvents(){
  $("zoomResetBtn").addEventListener("click",resetView);
  const svg=$("mapSvg");svg.setAttribute("tabindex","0");
  svg.addEventListener("wheel",e=>{e.preventDefault();setZoom(e.deltaY<0?1.12:.89);},{passive:false});
- svg.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,cx:view.cx,cy:view.cy,moved:false};try{svg.setPointerCapture(e.pointerId);}catch(err){}});
- svg.addEventListener("pointermove",e=>{if(!drag)return;const rect=svg.getBoundingClientRect();const w=BOUNDS.w/view.scale,h=BOUNDS.h/view.scale;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;if(drag.moved){view.cx=drag.cx-dx*(w/rect.width);view.cy=drag.cy-dy*(h/rect.height);renderView();}});
- function endDrag(){if(drag&&drag.moved){suppressClick=true;setTimeout(()=>suppressClick=false,60);}drag=null;}
- svg.addEventListener("pointerup",endDrag);svg.addEventListener("pointercancel",endDrag);
+ function cellIdFromRectTarget(e){const t=e.target;if(!t||!t.closest)return null;const g=t.closest("[data-id]");return g?g.getAttribute("data-id"):null;}
+ svg.addEventListener("pointerdown",e=>{
+   if(e.pointerType==="mouse"&&e.button!==undefined&&e.button!==0)return;
+   drag={x:e.clientX,y:e.clientY,cx:view.cx,cy:view.cy,moved:false,pointerId:e.pointerId,cellId:cellIdFromRectTarget(e)};
+ });
+ svg.addEventListener("pointermove",e=>{
+   if(!drag)return;
+   if(drag.pointerId!==undefined&&e.pointerId!==undefined&&e.pointerId!==drag.pointerId)return;
+   const rect=svg.getBoundingClientRect();const w=BOUNDS.w/view.scale,h=BOUNDS.h/view.scale;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+   if(!drag.moved&&Math.hypot(dx,dy)>6){drag.moved=true;try{svg.setPointerCapture(e.pointerId);}catch(err){}}
+   if(drag.moved){view.cx=drag.cx-dx*(w/rect.width);view.cy=drag.cy-dy*(h/rect.height);renderView();}
+ });
+ function endDrag(isCancel){
+   if(!drag)return;
+   const d=drag;drag=null;
+   if(isCancel)return;
+   if(d.moved){suppressClick=true;suppressClickForId=d.cellId;setTimeout(()=>{suppressClick=false;suppressClickForId=null;},150);return;}
+   if(d.cellId){lastPointerSelect={id:d.cellId,at:Date.now()};suppressClick=true;suppressClickForId=d.cellId;setTimeout(()=>{suppressClick=false;suppressClickForId=null;},150);selectCell(d.cellId);}
+ }
+ svg.addEventListener("pointerup",()=>endDrag(false));svg.addEventListener("pointercancel",()=>endDrag(true));
  svg.addEventListener("keydown",e=>{const step=35;if(e.key==="ArrowLeft"){view.cx-=step;renderView();e.preventDefault();}else if(e.key==="ArrowRight"){view.cx+=step;renderView();e.preventDefault();}else if(e.key==="ArrowUp"){view.cy-=step;renderView();e.preventDefault();}else if(e.key==="ArrowDown"){view.cy+=step;renderView();e.preventDefault();}else if(e.key==="+"||e.key==="="){setZoom(1.15);}else if(e.key==="-"){setZoom(.87);}});
  document.addEventListener("keydown",e=>{
   const arenaOpen=$("arenaModal").classList.contains("open");
@@ -442,7 +462,7 @@ function init(){
  buildCells();loadState();applyPassive(true);
  attachEvents();renderAll();save();
  setInterval(()=>{state.focus=Math.min(100,state.focus+focusGainPerTick());state.lastSeen=Date.now();save();renderResources();if(run)updateArenaHead();},5000);
- setTimeout(()=>toast("Welcome to MindIsles! Tap the glowing Core Cell, scout a neighbor, then prove a role."),350);
+ if(freshHive)setTimeout(()=>toast("Welcome to MindIsles! Tap the glowing Core Cell, scout a neighbor, then prove a role."),350);
  checkAchievements();
 }
 document.addEventListener("DOMContentLoaded",init);
