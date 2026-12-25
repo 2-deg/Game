@@ -173,27 +173,36 @@
     }
 
     initLivingWorld() {
-      this.villagers = [];
-      for (let i = 0; i < 6; i++) {
-        this.villagers.push({
-          x: 6 + Math.random() * 4, y: 3 + Math.random() * 4,
-          tx: 7.5, ty: 4.5,
-          role: i % 3 === 0 ? "carrier" : (i % 3 === 1 ? "mason" : "lantern"),
-          color: ["#d97706", "#2563eb", "#16a34a", "#b45309", "#0891b2", "#be123c"][i],
-          phase: Math.random() * Math.PI * 2,
-          wait: Math.random() * 2
-        });
-      }
+      this.battleStats = { shieldsBlocked: 0, fireResisted: 0, armorResisted: 0, keepDir: { West: 0, East: 0, North: 0, South: 0 } };
+      this.villagers = [
+        { x: 5.5, y: 3.6, tx: 7.4, ty: 4.5, role: "miner",    color: "#b45309", phase: 0.4, wait: 0.2 },
+        { x: 6.4, y: 4.4, tx: 8.6, ty: 4.5, role: "carrier",  color: "#d97706", phase: 1.2, wait: 0.6 },
+        { x: 8.8, y: 3.8, tx: 7.5, ty: 5.2, role: "builder",  color: "#0284c7", phase: 2.0, wait: 0.8 },
+        { x: 7.5, y: 5.6, tx: 7.5, ty: 3.2, role: "guard",    color: "#1d4ed8", phase: 2.9, wait: 0.4 },
+        { x: 6.8, y: 6.2, tx: 9.2, ty: 5.8, role: "merchant", color: "#9333ea", phase: 3.7, wait: 1.1 },
+        { x: 7.4, y: 8.9, tx: 7.4, ty: 8.9, role: "fisher",   color: "#0f766e", phase: 4.4, wait: 99 },
+        { x: 9.6, y: 4.8, tx: 7.8, ty: 4.8, role: "lantern",  color: "#be123c", phase: 5.1, wait: 0.7 }
+      ];
       this.birds = [];
       for (let b = 0; b < 5; b++) {
         this.birds.push({
           x: Math.random() * this.cols,
           y: 0.8 + Math.random() * (this.rows - 1.6),
-          vx: 0.7 + Math.random() * 0.45,
-          vy: (Math.random() - 0.5) * 0.12,
+          vx: 0.62 + Math.random() * 0.42,
+          vy: (Math.random() - 0.5) * 0.14,
           phase: Math.random() * Math.PI * 2
         });
       }
+      this.butterflies = [];
+      for (let i = 0; i < 6; i++) {
+        this.butterflies.push({
+          x: 3 + Math.random() * 10, y: 2 + Math.random() * 6,
+          color: i % 2 === 0 ? "#fef08a" : "#bae6fd",
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+      this.ship = { x: -2.0, y: 1.1, speed: 0.36, bob: 0 };
+      this.smoke = [];
     }
 
     currentEvent() { return M.EVENTS[this.eventIdx % M.EVENTS.length]; }
@@ -1159,6 +1168,7 @@
       this.raidGoldLooted = 0;
       this.raidRally = null;
       this.battleEvents = [];
+      this.battleStats = { shieldsBlocked: 0, fireResisted: 0, armorResisted: 0, keepDir: { West: 0, East: 0, North: 0, South: 0 } };
       this.telegraphs = [];
       this.fxArcs = [];
       this.dashCd = 0;
@@ -1171,13 +1181,18 @@
           mage: Math.max(0, customLoadout.mage || 0)
         };
       } else {
-        this.raidTroopBudget = {
-          hero: 1,
-          knight: 5 + Math.floor(this.heroLevel() / 2),
-          archer: 4 + Math.floor(this.heroLevel() / 3),
-          giant: 2,
-          mage: 2
-        };
+        const cap = base.defaultCap || this.armyCapacity();
+        if (base.id === "r1") {
+          this.raidTroopBudget = { hero: 1, knight: 3, archer: 3, giant: 1, mage: 1 };
+        } else {
+          this.raidTroopBudget = {
+            hero: 1,
+            knight: Math.max(2, Math.floor(cap * 0.3)),
+            archer: Math.max(2, Math.floor(cap * 0.25)),
+            giant: Math.min(2, Math.max(1, Math.floor(cap / 7))),
+            mage: Math.min(2, Math.max(1, Math.floor(cap / 8)))
+          };
+        }
       }
       this.raidInitialTroops = Object.values(this.raidTroopBudget).reduce((a, b) => a + b, 0);
       this.raidTroopsLost = 0;
@@ -1284,10 +1299,16 @@
       if (u.resist && typeof u.resist[dmgType] === "number") {
         const res = u.resist[dmgType];
         dmg = Math.round(dmg * (1 - res));
-        if (res >= 0.3) tag = "RES";
-        else if (res <= -0.25) tag = "WEAK!";
+        if (res >= 0.3) {
+          tag = "RES";
+          if (this.battleStats) {
+            if (u.shield) this.battleStats.shieldsBlocked += 1;
+            if (dmgType === "fire") this.battleStats.fireResisted += 1;
+          }
+        } else if (res <= -0.25) tag = "WEAK!";
       } else if (u.armor && dmgType !== "magic" && dmgType !== "frost") {
         dmg = Math.round(dmg * (1 - u.armor));
+        if (this.battleStats) this.battleStats.armorResisted += 1;
       }
       if (dmgType === "magic" && u.shield) { dmg = Math.round(dmg * 1.35); tag = "SHRED!"; }
       if (dmgType === "pierce" && u.flying) { dmg = Math.round(dmg * 1.25); }
@@ -1386,7 +1407,6 @@
     }
 
     updateAmbience(dt) {
-      // Gentle day/dusk/night cycle (user can lock in Settings!)
       const cycle = (this.save.settings && this.save.settings.dayCycle) || "auto";
       if (cycle === "day") this.dayTime = 0.15;
       else if (cycle === "dusk") this.dayTime = 0.52;
@@ -1400,24 +1420,75 @@
         this.weatherTimer = 95;
       }
 
-      // Living villagers walking peacefully between Keep and buildings!
+      // Merchant caravel gliding slowly around the northern sea horizon!
+      if (this.ship) {
+        this.ship.x += this.ship.speed * dt;
+        this.ship.bob += dt * 2.2;
+        if (this.ship.x > this.cols + 3) {
+          this.ship.x = -3;
+          this.ship.y = Math.random() < 0.5 ? 0.45 : 9.6;
+        }
+      }
+
+      // Chimney smoke wisps drifting lazily from active Mines, Keep & Academy
+      if (this.mode === "home" && this.smoke && this.smoke.length < 28 && Math.random() < dt * 4.5) {
+        const srcs = this.buildings.filter((b) => b.hp > 0 && (b.type === "mine" || b.type === "keep" || b.type === "academy"));
+        if (srcs.length) {
+          const b = srcs[Math.floor(Math.random() * srcs.length)];
+          this.smoke.push({ x: b.x + (b.type === "keep" ? 0.22 : -0.15), y: b.y - (b.type === "keep" ? 0.9 : 0.42), vx: 0.2 + Math.random() * 0.14, vy: -0.45 - Math.random() * 0.2, life: 2.2, maxLife: 2.2, r: 0.09 + Math.random() * 0.08 });
+        }
+      }
+      if (this.smoke) {
+        for (let i = this.smoke.length - 1; i >= 0; i--) {
+          const sm = this.smoke[i];
+          sm.x += sm.vx * dt; sm.y += sm.vy * dt; sm.r += dt * 0.06; sm.life -= dt;
+          if (sm.life <= 0) this.smoke.splice(i, 1);
+        }
+      }
+
+      // Butterflies fluttering gently across flower meadows
+      if (this.butterflies) {
+        this.butterflies.forEach((bf) => {
+          bf.phase += dt * 6;
+          bf.x += Math.cos(bf.phase * 0.4) * dt * 0.42;
+          bf.y += Math.sin(bf.phase * 0.55) * dt * 0.35;
+          if (bf.x < 2 || bf.x > this.cols - 2) bf.x = 7.5;
+          if (bf.y < 1.5 || bf.y > this.rows - 1.5) bf.y = 4.5;
+        });
+      }
+
+      // Role-specific citizens performing daily kingdom work!
       if (this.mode === "home") {
         this.villagers.forEach((v) => {
           v.phase += dt * 7;
+          if (v.role === "fisher") return; // sits calmly casting at the southern pier!
           if (v.wait > 0) { v.wait -= dt; return; }
           const dx = v.tx - v.x, dy = v.ty - v.y;
           const d = Math.hypot(dx, dy);
           if (d < 0.18) {
-            v.wait = 1.2 + Math.random() * 2.0;
-            const targets = this.buildings.filter((b) => b.hp > 0 && b.type !== "wall" && b.type !== "trap");
-            if (targets.length) {
-              const pick = targets[Math.floor(Math.random() * targets.length)];
-              v.tx = pick.x + (Math.random() - 0.5) * 0.6;
-              v.ty = Math.min(8.5, pick.y + 0.55);
+            v.wait = v.role === "miner" ? 2.2 : (1.1 + Math.random() * 1.8);
+            const mines = this.buildings.filter((b) => b.hp > 0 && b.type === "mine");
+            const keep = this.getKeep("player");
+            if (v.role === "miner" && mines.length && keep) {
+              const m = mines[0];
+              const toMine = Math.hypot(v.x - keep.x, v.y - keep.y) < 1.2;
+              v.tx = toMine ? m.x : keep.x;
+              v.ty = (toMine ? m.y : keep.y) + 0.5;
+            } else if (v.role === "guard" && keep) {
+              v.tx = keep.x + (Math.random() < 0.5 ? -1.4 : 1.4);
+              v.ty = keep.y + (Math.random() < 0.5 ? -0.9 : 0.9);
+            } else {
+              const targets = this.buildings.filter((b) => b.hp > 0 && b.type !== "wall" && b.type !== "trap");
+              if (targets.length) {
+                const pick = targets[Math.floor(Math.random() * targets.length)];
+                v.tx = pick.x + (Math.random() - 0.5) * 0.6;
+                v.ty = Math.min(8.4, pick.y + 0.55);
+              }
             }
           } else {
-            v.x += (dx / d) * dt * 1.15;
-            v.y += (dy / d) * dt * 1.15;
+            const spd = v.role === "guard" ? 1.25 : 1.0;
+            v.x += (dx / d) * dt * spd;
+            v.y += (dy / d) * dt * spd;
           }
         });
       }
@@ -1931,28 +2002,66 @@
       }
     }
 
+    getDefeatCoachTips(isRaid = false) {
+      const tips = [];
+      const bs = this.battleStats || {};
+      if (isRaid) {
+        if ((bs.shieldsBlocked || 0) >= 2) tips.push("Enemy shields absorbed heavy hits — bring Pyromages or target flanking towers first.");
+        if ((bs.fireResisted || 0) >= 2) tips.push("Ember foes resisted fire damage — rely on Archers, Golems, or Frost Archmage.");
+        if (!this.raidRally) tips.push("Try tapping the Rally Flare to focus your whole squad on the Cannon or Keep.");
+        tips.push("Drop Golems on one side to soak Cannon fire, then flank Archers from the opposite rim.");
+      } else {
+        const archerCount = this.buildings.filter((b) => b.type === "archer" || b.type === "cannon" || b.type === "arcane").length;
+        if (archerCount < 2) tips.push("Build a second tower on the opposite flank so raiders can't overwhelm an open road.");
+        if ((bs.shieldsBlocked || 0) >= 2) tips.push("Shieldbearers blocked physical hits — add an Arcane Spire to shred their shields.");
+        tips.push("Move your Hero with WASD or tap-to-walk, and use your Hero skill when raiders cluster.");
+      }
+      return tips.slice(0, 2);
+    }
+
     findBestTarget(u, maxRange = Infinity) {
       let best = null, bestScore = Infinity;
-      // Units first (unless giant/bomber prefers buildings!)
-      const preferBuildings = u.type === "giant" || u.type === "bomber";
-      if (!preferBuildings) {
+      const isSiege = u.type === "giant" || u.type === "bomber" || u.type === "juggernaut";
+      const isRaiderScout = u.type === "scout" && u.team === "enemy";
+
+      // Scouts sprint past frontline soldiers to raid exposed economy buildings!
+      if (isRaiderScout) {
+        this.buildings.forEach((b) => {
+          if (b.team === u.team || b.hp <= 0) return;
+          if (b.type === "mine" || b.type === "academy" || b.type === "shrine") {
+            const d = Math.hypot(b.x - u.x, b.y - u.y);
+            if (d <= maxRange && d < bestScore) { bestScore = d; best = b; }
+          }
+        });
+        if (best) return best;
+      }
+
+      // Standard units prioritize nearby opposing soldiers unless siege unit
+      if (!isSiege) {
         this.units.forEach((other) => {
           if (other.team === u.team || other.hp <= 0) return;
           const d = Math.hypot(other.x - u.x, other.y - u.y);
-          if (d <= maxRange && d < bestScore) { bestScore = d; best = other; }
+          // Shieldbearers pull aggro slightly more than ranged backliners
+          const aggro = other.shield ? d * 0.85 : (other.healer ? d * 0.78 : d);
+          if (d <= maxRange && aggro < bestScore) { bestScore = aggro; best = other; }
         });
       }
-      if (best && bestScore <= (u.team === "player" && this.mode === "home" ? 4.2 : 2.6)) return best;
+      if (best && bestScore <= (u.team === "player" && this.mode === "home" ? 4.4 : 2.8)) return best;
 
-      // Buildings
+      // Buildings with role-aware weighting
       this.buildings.forEach((b) => {
         if (b.team === u.team || b.hp <= 0) return;
         const d = Math.hypot(b.x - u.x, b.y - u.y);
-        const priority = b.type === "keep" ? d * 0.92 : (b.type === "wall" ? d * 1.45 : d);
-        if (d <= maxRange && priority < bestScore) { bestScore = priority; best = b; }
+        let weight = 1.0;
+        if (isSiege && (b.type === "cannon" || b.type === "archer" || b.type === "arcane")) weight = 0.68;
+        else if (isSiege && b.type === "wall") weight = 0.92;
+        else if (b.type === "keep") weight = 0.90;
+        else if (b.type === "wall") weight = 1.48;
+        const score = d * weight;
+        if (d <= maxRange && score < bestScore) { bestScore = score; best = b; }
       });
 
-      if (!best && preferBuildings) {
+      if (!best && isSiege) {
         this.units.forEach((other) => {
           if (other.team === u.team || other.hp <= 0) return;
           const d = Math.hypot(other.x - u.x, other.y - u.y);

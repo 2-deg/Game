@@ -23,7 +23,7 @@
   const BUILDINGS = {
     keep: {
       id: "keep", name: "Keep", ico: "🏰", cost: 0, maxLv: 5,
-      hp: [280, 420, 620, 880, 1250],
+      hp: [360, 520, 740, 1020, 1420],
       cps: [3, 6, 11, 18, 28],
       upCost: [0, 150, 360, 720, 1350],
       desc: "Heart of your realm. Evolves your courtyard, HP & kingdom era."
@@ -201,7 +201,8 @@
   // 5 Raidable Enemy Fortresses (True Clash-of-Clans-style drop-and-raid!)
   const RAID_BASES = [
     {
-      id: "r1", name: "Oakwatch Camp", diff: "EASY", rewardGold: 220, rewardGems: 10, rewardTrophies: 21, hpMult: 1.65,
+      id: "r1", name: "Oakwatch Camp", diff: "EASY", rewardGold: 240, rewardGems: 10, rewardTrophies: 21, hpMult: 1.75,
+      defaultCap: 9,
       grid: [
         "WWWWWWWWWWWWWWWW",
         "WWGGGGGGGGGGGGWW",
@@ -218,12 +219,16 @@
         { type: "keep",   x: 7, y: 4, lv: 2 },
         { type: "mine",   x: 6, y: 5, lv: 1 },
         { type: "mine",   x: 9, y: 5, lv: 1 },
-        { type: "archer", x: 9, y: 4, lv: 2 },
+        { type: "archer", x: 9, y: 4, lv: 1 },
         { type: "archer", x: 6, y: 3, lv: 1 },
+        { type: "cannon", x: 8, y: 3, lv: 1 },
+        { type: "wall",   x: 5, y: 3, lv: 1 },
         { type: "wall",   x: 5, y: 4, lv: 1 },
-        { type: "wall",   x: 5, y: 5, lv: 1 }
+        { type: "wall",   x: 5, y: 5, lv: 1 },
+        { type: "wall",   x: 7, y: 2, lv: 1 },
+        { type: "wall",   x: 8, y: 2, lv: 1 }
       ],
-      guards: [{ type: "goblin", x: 8, y: 4 }, { type: "goblin", x: 6, y: 4 }, { type: "archer", x: 8, y: 5 }]
+      guards: [{ type: "shield", x: 6, y: 4 }, { type: "archer", x: 8, y: 4 }, { type: "goblin", x: 7, y: 5 }]
     },
     {
       id: "r2", name: "Timber Fort", diff: "MEDIUM", rewardGold: 420, rewardGems: 16, rewardTrophies: 36, hpMult: 1.95,
@@ -411,7 +416,24 @@
     const lanes = [
       { x: 0.4, y: 4.5 }, { x: 15.6, y: 4.5 }, { x: 7.5, y: 0.4 }, { x: 7.5, y: 9.6 }
     ];
-    const activeLanes = waveNum === 1 ? [lanes[0], lanes[1]] : (waveNum === 2 ? [lanes[0], lanes[1], lanes[2]] : lanes);
+
+    // Handcrafted Wave 1 intro: clear primary West lane + 1 late scouting pair from East (winnable & readable!)
+    if (waveNum === 1 && gameMode === "campaign") {
+      return {
+        theme: "Harbor Raiders",
+        activeLanes: [lanes[0], lanes[1]],
+        spawns: [
+          { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 0.4 },
+          { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 2.2 },
+          { type: "scout",  elite: false, x: lanes[1].x, y: lanes[1].y, delay: 4.0 },
+          { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 5.8 },
+          { type: "goblin", elite: false, x: lanes[1].x, y: lanes[1].y, delay: 7.6 },
+          { type: "scout",  elite: false, x: lanes[0].x, y: lanes[0].y, delay: 9.4 }
+        ]
+      };
+    }
+
+    const activeLanes = waveNum === 1 ? [lanes[0]] : (waveNum === 2 ? [lanes[0], lanes[1]] : lanes);
 
     if (gameMode === "boss_rush") {
       const bossCount = 1 + Math.floor(waveNum / 2);

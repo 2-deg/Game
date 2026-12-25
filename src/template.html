@@ -105,8 +105,15 @@
 
     <!-- Bottom Contextual Dock -->
     <footer id="hudBottom" class="hud-bottom hidden">
-      <div id="buildDock" class="dock">
-        <div id="buildCards" class="build-cards scroll-row"></div>
+      <div id="buildDock" class="dock dock-build">
+        <div class="build-col">
+          <div id="buildCatTabs" class="cat-tabs">
+            <button class="cat-tab active" type="button" data-cat="def">DEFENSE</button>
+            <button class="cat-tab" type="button" data-cat="eco">ECONOMY</button>
+            <button class="cat-tab" type="button" data-cat="magic">ARCANA</button>
+          </div>
+          <div id="buildCards" class="build-cards"></div>
+        </div>
         <button id="btnOpenVault" class="b-card vault-btn" type="button">
           <span class="b-ico" id="icoSanctuary"></span><strong>SANCTUARY</strong><small id="vaultCps">+2/s</small>
         </button>

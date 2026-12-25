@@ -14,9 +14,14 @@
   const canvas = document.getElementById("gameCanvas");
   const $ = (id) => document.getElementById(id);
 
-  const BUILD_ORDER = ["mine", "archer", "cannon", "arcane", "shrine", "barracks", "academy", "trap", "wall"];
+  const BUILD_CATS = {
+    def: ["archer", "cannon", "barracks", "wall"],
+    eco: ["mine", "academy"],
+    magic: ["arcane", "shrine", "trap"]
+  };
   const RAID_ORDER = ["hero", "knight", "archer", "giant", "mage"];
 
+  let buildCat = "def";
   let selectedBuildType = null;
   let selectedBuildingId = null;
   let movingBuildingId = null;
@@ -271,6 +276,7 @@
     const tutStep = sim.save.tutorialStep || 0;
     const showTut = sim.mode === "home" && tutStep < 4 && $("titleOverlay").classList.contains("hidden");
     $("tutBanner").classList.toggle("hidden", !showTut);
+    document.body.classList.toggle("tut-open", showTut);
     if (showTut && L.TUTORIAL_STEPS[tutStep]) {
       $("tutTitle").textContent = `STEP ${tutStep + 1}/4 — ${L.TUTORIAL_STEPS[tutStep].title}`;
       $("tutText").textContent = L.TUTORIAL_STEPS[tutStep].text;
@@ -320,8 +326,12 @@
 
     if (!isRaid && sim.phase === "build") {
       $("waveBtnSub").textContent = `WAVE ${sim.save.wave}`;
+      $("buildCatTabs").querySelectorAll(".cat-tab").forEach((tb) => {
+        tb.classList.toggle("active", tb.dataset.cat === buildCat);
+        tb.onclick = () => { A.tap(); buildCat = tb.dataset.cat; syncUI(); };
+      });
       const bc = $("buildCards"); bc.innerHTML = "";
-      BUILD_ORDER.forEach((id) => {
+      (BUILD_CATS[buildCat] || BUILD_CATS.def).forEach((id) => {
         const d = M.BUILDINGS[id];
         const btn = document.createElement("button"); btn.type = "button";
         btn.className = `b-card ${selectedBuildType === id ? "active" : ""} ${sim.save.gold < d.cost ? "poor" : ""}`;
@@ -332,7 +342,7 @@
           movingBuildingId = null; ren.movingBuilding = null;
           ren.placingType = selectedBuildType;
           selectedBuildingId = null; ren.selectedTile = null;
-          if (selectedBuildType) showToast(`Tap grass to build ${d.name} (${d.desc})`);
+          if (selectedBuildType) showToast(`Tap grass to place ${d.name}`);
           syncUI();
         };
         bc.appendChild(btn);
@@ -420,7 +430,7 @@
     const cv = $("scoutCanvas");
     const ctx = cv.getContext("2d");
     const w = cv.width, h = cv.height;
-    ctx.fillStyle = "#125c7d";
+    ctx.fillStyle = "#10506e";
     ctx.fillRect(0, 0, w, h);
     const tw = w / M.COLS, th = h / M.ROWS;
     for (let gy = 0; gy < M.ROWS; gy++) {
@@ -429,15 +439,30 @@
         if (ch === "W") continue;
         ctx.fillStyle = ch === "R" ? "#d9bc82" : "#69b747";
         ctx.fillRect(gx * tw, gy * th, tw + 0.5, th + 0.5);
+        // Cyan valid entry deployment rim
+        if (ch === "G" && (gx <= 3 || gx >= 12 || gy <= 1 || gy >= 8)) {
+          ctx.fillStyle = "rgba(56,189,248,0.28)";
+          ctx.fillRect(gx * tw + 1, gy * th + 1, tw - 2, th - 2);
+        }
       }
     }
+    // Red translucent enemy defensive coverage rings!
     base.buildings.forEach((b) => {
-      ctx.fillStyle = b.type === "keep" ? "#f43f5e" : (b.type === "cannon" ? "#334155" : (b.type === "archer" ? "#fbbf24" : (b.type === "wall" ? "#94a3b8" : "#f59e0b")));
+      const def = M.BUILDINGS[b.type];
+      if (!def || !def.range) return;
+      const r = def.range[Math.min((b.lv || 1) - 1, def.range.length - 1)] * tw;
+      ctx.fillStyle = "rgba(244,63,94,0.14)";
+      ctx.strokeStyle = "rgba(244,63,94,0.58)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc((b.x + 0.5) * tw, (b.y + 0.5) * th, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+    base.buildings.forEach((b) => {
+      ctx.fillStyle = b.type === "keep" ? "#f43f5e" : (b.type === "cannon" ? "#1e293b" : (b.type === "archer" ? "#facc15" : (b.type === "wall" ? "#94a3b8" : "#d97706")));
       ctx.fillRect(b.x * tw + 2, b.y * th + 2, tw - 4, th - 4);
     });
     base.guards.forEach((g) => {
-      ctx.fillStyle = g.type === "titan_boss" || g.type === "boss" ? "#f43f5e" : "#7e22ce";
-      ctx.beginPath(); ctx.arc((g.x + 0.5) * tw, (g.y + 0.5) * th, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = g.type === "titan_boss" || g.type === "boss" ? "#f43f5e" : (g.type === "shield" ? "#cbd5e1" : "#9333ea");
+      ctx.beginPath(); ctx.arc((g.x + 0.5) * tw, (g.y + 0.5) * th, 4.5, 0, Math.PI * 2); ctx.fill();
     });
   }
 
@@ -484,8 +509,10 @@
     `;
     paintScoutPreview(base);
     // Keep default loadout within capacity
-    const cap = sim.armyCapacity();
-    customLoadout = { knight: Math.min(5, Math.floor(cap * 0.35)), archer: Math.min(4, Math.floor(cap * 0.28)), giant: 1, mage: 1 };
+    const cap = base.defaultCap || sim.armyCapacity();
+    customLoadout = base.id === "r1"
+      ? { knight: 3, archer: 3, giant: 1, mage: 1 }
+      : { knight: Math.min(5, Math.floor(cap * 0.35)), archer: Math.min(4, Math.floor(cap * 0.28)), giant: 1, mage: 1 };
     renderLoadoutUI();
   }
 
@@ -859,10 +886,12 @@
     $("resSub").textContent = `${res.base.name} — ${res.pct}% • ${res.duration}s • Lost ${res.troopsLost}/${res.troopsTotal} troops`;
     $("resRewards").innerHTML = `<div class="rew-chip">+${res.gold}g</div><div class="rew-chip">+${res.gems} Gems</div><div class="rew-chip">+${res.trophies} Trophies</div>${res.stolen ? `<div class="rew-chip" style="border-color:#c084fc;">STOLE ${res.stolen.name}!</div>` : ""}`;
     const rep = $("resReport");
-    if (res.events && res.events.length) {
-      rep.classList.remove("hidden");
-      rep.innerHTML = `<strong>Battle Log:</strong><br/>` + res.events.map((e) => `[${e.t}s] ${e.txt}`).join("<br/>");
-    } else rep.classList.add("hidden");
+    const tips = res.coachTips && res.coachTips.length ? res.coachTips : [];
+    const lines = [];
+    if (tips.length) lines.push(`<strong style="color:#fde047;">Tactical Advice:</strong><br/>` + tips.map((t) => `• ${t}`).join("<br/>"));
+    if (res.events && res.events.length) lines.push(`<strong>Battle Log:</strong><br/>` + res.events.map((e) => `[${e.t}s] ${e.txt}`).join("<br/>"));
+    if (lines.length) { rep.classList.remove("hidden"); rep.innerHTML = lines.join("<hr style='border:0;border-top:1px solid rgba(255,255,255,0.12);margin:6px 0;'/>"); }
+    else rep.classList.add("hidden");
     $("btnResHome").onclick = () => { closeModals(); sim.returnHome(); ren.resize(true); };
     const idx = M.RAID_BASES.findIndex((x) => x.id === res.base.id);
     const next = M.RAID_BASES[idx + 1] || M.RAID_BASES[0];
@@ -876,7 +905,12 @@
     $("resTitle").textContent = "KEEP FALLEN";
     $("resSub").textContent = `Reached Wave ${sim.save.wave} • Your kingdom & Guardians are safe.`;
     $("resRewards").innerHTML = `<div class="rew-chip">Best Wave: ${sim.save.bestWave}</div>`;
-    $("resReport").classList.add("hidden");
+    const tips = sim.getDefeatCoachTips(false);
+    const rep = $("resReport");
+    if (tips.length) {
+      rep.classList.remove("hidden");
+      rep.innerHTML = `<strong style="color:#fde047;">Tactical Advice:</strong><br/>` + tips.map((t) => `• ${t}`).join("<br/>");
+    } else rep.classList.add("hidden");
     $("btnResHome").onclick = () => { closeModals(); sim.initHome(); };
     $("btnResAction").textContent = "REBUILD & RETRY";
     $("btnResAction").onclick = () => { closeModals(); sim.initHome(); };

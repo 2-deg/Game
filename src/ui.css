@@ -167,6 +167,14 @@ button:disabled { opacity: 0.45; cursor: default; }
   background: rgba(15,23,42,0.9); border: 2.5px solid rgba(250,204,21,0.58);
   box-shadow: 0 12px 28px rgba(0,0,0,0.38); backdrop-filter: blur(8px);
 }
+.build-col { display: flex; flex-direction: column; gap: 4px; }
+.cat-tabs { display: flex; gap: 4px; }
+.cat-tab {
+  padding: 2px 9px; border-radius: 99px; border: 1.5px solid rgba(255,255,255,0.22);
+  background: rgba(15,23,42,0.72); color: #cbd5e1; font-size: 9px; font-weight: 800; letter-spacing: 0.06em;
+}
+.cat-tab.active { border-color: #facc15; background: #facc15; color: #2b1600; }
+body.tut-open .toast { top: 170px; }
 .build-cards { display: flex; align-items: center; gap: 4px; }
 .scroll-row { overflow-x: auto; max-width: 68vw; scrollbar-width: none; padding-bottom: 1px; }
 .scroll-row::-webkit-scrollbar { display: none; }
@@ -339,22 +347,22 @@ button:disabled { opacity: 0.45; cursor: default; }
   .tut-banner { top: 94px; left: 8px; right: 8px; max-width: none; }
   .boss-bar { top: 92px; }
   .toast { top: 96px; font-size: 11px; }
-  .cam-controls { top: auto; bottom: 72px; right: 8px; transform: none; flex-direction: row; gap: 4px; }
+  .cam-controls { top: auto; bottom: 96px; right: 8px; transform: none; flex-direction: row; gap: 4px; }
   .cam-btn { width: 28px; height: 28px; font-size: 14px; background: rgba(15,23,42,0.82); }
   .hud-bottom { bottom: max(8px, env(safe-area-inset-bottom)); }
-  .dock { padding: 4px 5px; gap: 3px; border-radius: 14px; max-width: 98vw; }
-  .scroll-row { max-width: 55vw; }
-  .b-card { min-width: 42px; padding: 4px 3px; border-radius: 9px; }
+  .dock { padding: 5px 6px; gap: 4px; border-radius: 14px; max-width: 98vw; }
+  .cat-tab { padding: 2px 7px; font-size: 8px; }
+  .b-card { min-width: 48px; padding: 4px 4px; border-radius: 9px; }
   .b-card .b-ico { font-size: 14px; }
-  .b-card strong { font-size: 7px; }
-  .b-card small { font-size: 7px; }
+  .b-card strong { font-size: 7.5px; }
+  .b-card small { font-size: 7.5px; }
   #raidDock .b-card { min-width: 34px; padding: 3px 2px; }
   #raidDock .b-card strong { font-size: 6.5px; }
   #raidDock .big-exit { padding: 7px 6px; font-size: 9.5px; }
   .btn-wave { padding: 6px 8px; border-radius: 10px; }
   .btn-wave small { font-size: 7px; }
   .btn-wave strong { font-size: 10.5px; }
-  .sel-bar { bottom: 108px; padding: 7px 9px; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .sel-bar { bottom: 132px; padding: 7px 9px; gap: 6px; flex-wrap: wrap; justify-content: center; }
   .scout-grid, .research-grid, .perk-grid { grid-template-columns: 1fr; }
   .loadout-row { grid-template-columns: repeat(2, 1fr); }
   .hero-showcase { flex-direction: column; text-align: center; }
