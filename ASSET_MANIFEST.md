@@ -1,0 +1,33 @@
+# Crownvale — 3D Asset License Manifest
+
+Every external 3D asset integrated into **Crownvale — The Sunward Isles** is verified **CC0 1.0 Universal (Public Domain Dedication)**. Zero commercial-game-extracted, pirated, or restricted assets are used.
+
+| Category | File(s) in `assets/models/` | Original Pack / Asset Name | Creator | Source URL | License | Attribution Required | Modifications in Crownvale |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Characters (Animated)** | `chars/knight.glb` | Animated Knight Pack (`KnightCharacter.glb`) | Quaternius | https://quaternius.com/packs/knightcharacter.html | CC0-1.0 | No (credited voluntarily) | Auto-normalized scale via `Box3`; material tinting per hero/unit/skin; weapon attachment to hand bones; 12 embedded skeletal clips played via `THREE.AnimationMixer`. |
+| **Characters (Rigged)** | `chars/king.glb`, `chars/adventurer_m.glb`, `chars/farmer.glb`, `chars/worker.glb` | Ultimate Modular Men Pack | Quaternius | https://quaternius.com/packs/ultimatemodularcharacters.html | CC0-1.0 | No (credited voluntarily) | Auto-normalized scale; per-hero/faction palette tinting & emissive accents; attached weapons/wings/crowns; skeletal walk/run/attack/cast/hit/death animation driver. |
+| **Characters (Rigged)** | `chars/soldier_f.glb`, `chars/witch.glb`, `chars/medieval_f.glb`, `chars/adventurer_f.glb` | Ultimate Modular Women Pack | Quaternius | https://quaternius.com/packs/ultimatemodularwomen.html | CC0-1.0 | No (credited voluntarily) | Auto-normalized scale; Valkyrie/Frost Archmage/Phoenix Queen/Archer/Pyromage palettes & emissive gear; attached weapons/halos/wings; skeletal animation driver. |
+| **Creatures (Animated)** | `creatures/dragon.glb`, `creatures/bird.glb`, `creatures/cobra.glb` | Free 3D Game Animations (`dragon_all_motions`, `bird_all_motions`, `snake_all_motions`) | Jaehyun Cho (GameShipKit) | https://github.com/johnisking/free-3d-game-animations | CC0-1.0 | No (credited voluntarily) | Auto-normalized scale; prismatic/solar/jade shader tinting; embedded clips (`idle-loop`, `fly-loop`, `glide-loop`, `roar`, `swipe`, `slither-loop`, `strike`) played via `AnimationMixer`. |
+| **Creatures (Animated)** | `creatures/fox.glb`, `creatures/wolf.glb`, `creatures/stag.glb`, `creatures/horse_white.glb` | Ultimate Animated Animal Pack | Quaternius | https://quaternius.com/packs/ultimateanimatedanimals.html | CC0-1.0 | No (credited voluntarily) | Guardian habitats & evolutions (Spark Fox, Storm Wolf, Crystal Stag, Star Sovereign unicorn horn attachment); embedded skeletal clips (`Idle`, `Gallop`, `Attack`, `Eating`). |
+| **Creatures (Animated)** | `creatures/spider.glb`, `creatures/wasp.glb`, `creatures/frog.glb` | Easy Enemy Pack | Quaternius | https://quaternius.com/packs/easyenemy.html | CC0-1.0 | No (credited voluntarily) | Armored Shell Titan variant, Scout/Flying Swarm enemies; embedded clips (`Idle`, `Walk`, `Attack`, `Death`, `Flying`). |
+| **Boss Creature (Animated)** | `creatures/titan_beast.glb` | Animated Dinosaur Pack (`Trex.glb`) | Quaternius | https://quaternius.com/packs/animateddinosaurs.html | CC0-1.0 | No (credited voluntarily) | Rescaled & armored volcanic/storm tint for Emperor Titan boss beast encounters; embedded clips (`TRex_Idle`, `TRex_Walk`, `TRex_Run`, `TRex_Attack`, `TRex_Death`). |
+| **Buildings (Lv.1–5 Evolution)** | `buildings/keep_1..5.glb`, `archer_1..5.glb`, `cannon_1..2.glb`, `barracks_1..3.glb`, `arcane_1..3.glb`, `mine.glb`, `wall_1..2.glb`, `windmill.glb`, `farm.glb`, `dock.glb` | Ultimate Fantasy RTS (`real_time_strategy_pack`) | Quaternius | https://quaternius.com/packs/ultimatefantasyrts.html | CC0-1.0 | No (credited voluntarily) | Mapped Lv.1→Lv.5 distinct architectural upgrades; custom brass cannon turret & spinning arcane crystal mounts; windmill sails rotation; biome tinting in raids. |
+| **Buildings (Village)** | `buildings/academy.glb` (`Bell_Tower.glb`), `buildings/shrine.glb` (`Gazebo.glb`) | Medieval Village Pack | Quaternius | https://quaternius.com/packs/medievalvillage.html | CC0-1.0 | No (credited voluntarily) | Auto-normalized scale; healing light ring/crystal over Shrine; sapphire banners on Academy. |
+| **Ships** | `env/sail_ship.glb`, `env/fishing_boat.glb` | Ships Pack | Quaternius | https://quaternius.com/packs/ships.html | CC0-1.0 | No (credited voluntarily) | Animated wave bobbing, ambient merchant caravel sailing around island perimeter & moored fishing boat by dock. |
+| **Nature & Props** | `env/tree_1..4.glb`, `env/bush_1.glb`, `env/rock_1..2.glb` | Simple Nature Pack | Quaternius | https://quaternius.com/packs/simplenature.html | CC0-1.0 | No (credited voluntarily) | Clustered around organic island rim & biome raid islands with varied scales, yaw rotations, and wind sway. |
+| **World Props & Relics** | `env/gold_ore.glb`, `env/bonfire.glb`, `env/well.glb`, `env/torch.glb`, `env/chest_closed.glb`, `env/chest_open.glb`, `env/crystal.glb`, `env/coin.glb`, `env/crown.glb` | RTS / Medieval Village / Dungeon / RPG Packs | Quaternius | https://quaternius.com/ | CC0-1.0 | No (credited voluntarily) | Gold mines, hearth fires, rotating floating coins, Guardian shrine crystals, and animated 3D Mystery Relic chest accents. |
+| **Weapons** | `weapons/sword_gold.glb`, `sword_big.glb`, `axe_double.glb`, `hammer_double.glb`, `bow.glb`, `shield.glb`, `spear.glb` | Modular Weapons Pack | Quaternius | https://quaternius.com/packs/medievalweapons.html | CC0-1.0 | No (credited voluntarily) | Attached directly to character hand bones (`Hand.R` / `Hand.L` / `MiddleHand.R`); material sheen updates with Blacksmith Forge tier (`iron`→`prismatic`). |
+
+## Runtime Libraries
+
+| Library | File(s) | Version | Source | License |
+| --- | --- | --- | --- | --- |
+| Three.js | `vendor/three.module.min.js` | r170 (`0.170.0`) | https://github.com/mrdoob/three.js | MIT |
+| Three.js Addons | `vendor/addons/GLTFLoader.js`, `OrbitControls.js`, `SkeletonUtils.js`, `BufferGeometryUtils.js` | r170 (`0.170.0`) | https://unpkg.com/three@0.170.0/examples/jsm/ | MIT |
+
+## Mirror Note
+Quaternius CC0 GLB files were mirrored directly from `https://github.com/trebeljahr/quaternius-showcase` (all packs independently verified `CC0-1.0` in its `LICENSES.md` against `quaternius.com`).
+
+## Legal & Integrity Notes
+- Total downloaded 3D asset payload: ~22 MB (binary `.glb` only — zero raw `.blend`/`.fbx` source dumps).
+- Every model is loaded dynamically with graceful non-blocking fallback so players on slow networks or WebGL-disabled browsers can still play seamlessly via the built-in Canvas 2D fallback renderer (`src/renderer.js`).

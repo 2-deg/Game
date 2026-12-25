@@ -12,6 +12,9 @@ data_files = [
     "sprites.js",
     "simulation.js",
     "renderer.js",
+    "models3d.js",
+    "renderer3d.js",
+    "preview3d.js",
 ]
 data = "\n;\n".join((src / name).read_text(encoding="utf-8") for name in data_files)
 engine = (src / "main.js").read_text(encoding="utf-8")

@@ -51,6 +51,7 @@
 
   function closeModals() {
     document.querySelectorAll(".modal-bg").forEach((m) => m.classList.remove("open"));
+    if (window.CV_PREVIEW3D) window.CV_PREVIEW3D.stop();
   }
 
   // Hydrate crisp SVG icons throughout HUD & Title
@@ -780,7 +781,14 @@
       const hqReady = hq && !hqDone && hqProg >= hq.target;
 
       sc.classList.remove("hidden");
-      sc.innerHTML = `<canvas id="activeHeroCv" width="120" height="120" class="portrait-cv"></canvas>
+      sc.innerHTML = `<div class="hero3d-wrap">
+          <div class="hero3d-stage" id="hero3dStage"><span class="hero3d-hint">DRAG TO ROTATE 360°</span></div>
+          <div class="anim-btn-row" id="heroAnimBtns">
+            <button type="button" class="anim-pill active" data-anim="idle">IDLE</button>
+            <button type="button" class="anim-pill" data-anim="run">RUN</button>
+            <button type="button" class="anim-pill" data-anim="attack">ATTACK</button>
+          </div>
+        </div>
         <div style="flex:1;text-align:left;">
           <div class="diff-tag">${hd.tag} • LV.${sim.heroLevel(hd.id)} • Platforms: ${sim.buildings.filter((b) => b.type === "hero_tile").length}/${sim.maxHeroPlatforms()}</div>
           <h3 style="font-family:var(--font-display);font-size:19px;margin:2px 0;color:#fef3c7;">${hd.name}</h3>
@@ -791,13 +799,24 @@
           <div class="hero-skill-row" id="heroSkillRow"></div>
           ${hq ? `<div class="hero-quest-bar"><span><strong>${hq.title}:</strong> ${hq.desc} (${Math.min(hq.target, hqProg)}/${hq.target})</span><button id="btnClaimHeroQ" class="${hqDone ? "btn-ghost-sm" : (hqReady ? "btn-green" : "btn-ghost-sm")}" type="button" ${!hqReady ? "disabled" : ""} style="padding:4px 8px;font-size:10px;white-space:nowrap;">${hqDone ? "CLAIMED" : (hqReady ? `CLAIM ${hq.gold}g` : `${hq.gold}g • ${hq.gems}💎`)}</button></div>` : ""}
         </div>`;
-      SP.paintPortraitCanvas($("activeHeroCv"), "hero", hd.id, {
-        bg: "#0c192c", bgHi: "#1d4ed8",
-        cape: sim.currentSkin().cape,
-        weapon: sim.currentWeapon().color,
-        weaponTier: sim.save.weaponTier || 0,
-        skillId: curSkill || null
-      });
+      if (window.CV_PREVIEW3D) {
+        window.CV_PREVIEW3D.showHero($("hero3dStage"), hd.id, {
+          skinBody: sim.currentSkin().id !== "royal" ? sim.currentSkin().body : null,
+          cape: sim.currentSkin().cape,
+          weaponColor: sim.currentWeapon().color,
+          weaponTier: sim.save.weaponTier || 0
+        });
+        const ab = $("heroAnimBtns");
+        if (ab) {
+          ab.querySelectorAll(".anim-pill").forEach((btn) => {
+            btn.onclick = () => {
+              ab.querySelectorAll(".anim-pill").forEach((x) => x.classList.remove("active"));
+              btn.classList.add("active");
+              window.CV_PREVIEW3D.setAnim(btn.dataset.anim);
+            };
+          });
+        }
+      }
       const skRow = $("heroSkillRow");
       if (skRow) {
         skList.forEach((sk) => {
