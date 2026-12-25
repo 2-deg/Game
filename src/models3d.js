@@ -452,28 +452,27 @@
       attackState: "attack"
     },
     frostmage: {
-      glb: "chars/witch.glb",
-      height: 1.02,
-      colorMap: { main: "#0284c7", hat: "#0369a1", cloth: "#0891b2", accent: "#67e8f9" },
-      tint: "#06b6d4",
-      tintAmt: 0.44,
+      glb: "chars/kaykit_mage.glb",
+      height: 1.06,
+      tint: "#0284c7",
+      tintAmt: 0.42,
       emissive: "#0e7490",
-      emissiveIntensity: 0.35,
+      emissiveIntensity: 0.28,
       weapon: "weapons/spear.glb",
       weaponSize: 0.96,
       aura: "#67e8f9",
       attackState: "cast"
     },
     titan: {
-      glb: "chars/knight.glb",
-      height: 1.38,
+      glb: "chars/kaykit_barbarian.glb",
+      height: 1.42,
       tint: "#334155",
-      tintAmt: 0.52,
-      forceTint: true,
+      tintAmt: 0.48,
+      forceTint: false,
       emissive: "#0ea5e9",
-      emissiveIntensity: 0.32,
+      emissiveIntensity: 0.30,
       weapon: "weapons/hammer_double.glb",
-      weaponSize: 1.05,
+      weaponSize: 1.12,
       aura: "#38bdf8",
       attackState: "attack"
     },
@@ -523,6 +522,7 @@
   ];
 
   const EXTRA_MODELS = [
+    "chars/kaykit_mage.glb", "chars/kaykit_barbarian.glb",
     "buildings/keep_4.glb", "buildings/keep_5.glb",
     "buildings/archer_4.glb", "buildings/archer_5.glb",
     "buildings/cannon_2.glb", "buildings/barracks_2.glb", "buildings/barracks_3.glb",

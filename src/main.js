@@ -459,7 +459,7 @@
         const hd = selB.heroId ? sim.heroDef(selB.heroId) : null;
         const gRad = (def.guardRadius[Math.min(selB.lv - 1, 2)] || 3.2).toFixed(1);
         const hpb = Math.round((def.heroHpBonus[Math.min(selB.lv - 1, 2)] || 0) * 100);
-        $("selName").textContent = `Hero Platform Lv.${selB.lv}${hd ? ` • ${hd.name.split(" ")[0]}` : " • EMPTY"}`;
+        $("selName").textContent = `${sim.platformLabel(selB)} Lv.${selB.lv}${hd ? ` • ${hd.name.split(" ")[0]}` : " • EMPTY"}`;
         $("selStats").textContent = `Guard ${gRad} tiles • +${hpb}% HP Aura • Drag or tap MOVE`;
       } else {
         $("selName").textContent = `${def.name} Lv.${selB.lv}${selB.branch ? ` • ${selB.branch.toUpperCase()}` : ""}`;
@@ -467,7 +467,10 @@
         $("selStats").textContent = `HP ${Math.ceil(selB.hp)}/${selB.maxHp}${statExtra}`;
       }
       const canUp = selB.lv < def.maxLv;
+      const isTower = selB.type === "archer" || selB.type === "cannon" || selB.type === "arcane";
       $("btnSelAssign").classList.toggle("hidden", !isHeroTile);
+      $("btnSelTarget").classList.toggle("hidden", !isTower);
+      if (isTower) $("btnSelTarget").textContent = (selB.targetMode || "first").toUpperCase();
       $("btnSelUp").textContent = canUp ? `UP ${def.upCost[selB.lv]}g` : "MAX";
       $("btnSelUp").disabled = !canUp || sim.save.gold < def.upCost[selB.lv];
       const hasBranchOpts = !!(L.TOWER_BRANCHES[selB.type] && selB.lv >= 3 && !selB.branch);
@@ -617,6 +620,27 @@
       };
       nodes.appendChild(tb);
     });
+    const bfGrid = $("battlefieldGrid");
+    if (bfGrid && M.BATTLEFIELDS) {
+      bfGrid.innerHTML = "";
+      M.BATTLEFIELDS.forEach((bf) => {
+        const unlocked = (sim.save.bestWave || 1) >= (bf.unlockWave || 1);
+        const active = sim.battlefield && sim.battlefield.id === bf.id;
+        const c = document.createElement("button");
+        c.type = "button";
+        c.className = `bf-card ${active ? "active" : ""}`;
+        c.disabled = !unlocked || sim.phase === "wave";
+        c.innerHTML = `<span class="diff-tag" style="font-size:8px;padding:1px 5px;">${unlocked ? bf.tag : `WAVE ${bf.unlockWave}`}</span><strong>${bf.name}</strong><small>${unlocked ? bf.bonus : `Clear W${bf.unlockWave - 1} to unlock`}</small>`;
+        c.onclick = () => {
+          if (sim.setBattlefield(bf.id)) {
+            closeModals();
+            ren.resize(true);
+            syncUI();
+          }
+        };
+        bfGrid.appendChild(c);
+      });
+    }
     $("raidModal").classList.add("open");
   }
 
@@ -804,7 +828,8 @@
           skinBody: sim.currentSkin().id !== "royal" ? sim.currentSkin().body : null,
           cape: sim.currentSkin().cape,
           weaponColor: sim.currentWeapon().color,
-          weaponTier: sim.save.weaponTier || 0
+          weaponTier: sim.save.weaponTier || 0,
+          renderMode: (sim.save.settings && sim.save.settings.renderMode) || "auto"
         });
         const ab = $("heroAnimBtns");
         if (ab) {
@@ -1265,6 +1290,7 @@
     $("setMusic").value = st.music ?? 0.35;
     $("setAmb").value = st.ambience ?? 0.28;
     $("setDay").value = st.dayCycle || "auto";
+    if ($("setRenderMode")) $("setRenderMode").value = st.renderMode || "auto";
     $("setQual").value = st.quality || "high";
     $("setScale").value = st.uiScale || 1;
     $("setLarge").checked = !!st.largeText;
@@ -1276,21 +1302,25 @@
 
   function wireSettings() {
     const upd = () => {
+      const nextMode = $("setRenderMode") ? $("setRenderMode").value : "auto";
       sim.applySettings({
         sfx: Number($("setSfx").value),
         music: Number($("setMusic").value),
         ambience: Number($("setAmb").value),
         dayCycle: $("setDay").value,
+        renderMode: nextMode,
         quality: $("setQual").value,
         uiScale: Number($("setScale").value),
         largeText: $("setLarge").checked,
         reducedMotion: $("setReduced").checked,
         colorblind: $("setCB").checked
       });
+      if (ren && ren.setRenderMode) ren.setRenderMode(nextMode);
       applyDOMAccessibility();
       ren.resize(false);
     };
-    ["setSfx", "setMusic", "setAmb", "setDay", "setQual", "setScale", "setLarge", "setReduced", "setCB"].forEach((id) => {
+    ["setSfx", "setMusic", "setAmb", "setDay", "setRenderMode", "setQual", "setScale", "setLarge", "setReduced", "setCB"].forEach((id) => {
+      if (!$(id)) return;
       $(id).addEventListener("input", upd);
       $(id).addEventListener("change", upd);
     });
@@ -1365,6 +1395,25 @@
   $("btnCloseBranch").onclick = closeModals;
   $("btnSettings").onclick = openSettingsModal; $("btnCloseSettings").onclick = closeModals;
   $("btnExitRaid").onclick = () => { sim.returnHome(); ren.resize(true); };
+  $("btnPause").onclick = () => {
+    A.tap();
+    sim.paused = !sim.paused;
+    $("btnPause").textContent = sim.paused ? "▶" : "⏸";
+    showToast(sim.paused ? "Paused" : "Resumed");
+  };
+  $("btnFullscreen").onclick = () => {
+    A.tap();
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen && document.exitFullscreen().catch(() => {});
+    }
+  };
+  $("btnSelTarget").onclick = () => {
+    if (!selectedBuildingId) return;
+    const mode = sim.cycleTowerTarget(selectedBuildingId);
+    if (mode) { showToast(`Target priority: ${mode.toUpperCase()}`); syncUI(); }
+  };
   $("btnSelAssign").onclick = openHeroAssignModal;
   $("btnSelUp").onclick = () => { if (selectedBuildingId) sim.upgradeBuilding(selectedBuildingId); };
   $("btnSelBranch").onclick = openBranchModal;

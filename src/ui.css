@@ -306,6 +306,13 @@ body.tut-open .toast { top: 170px; }
 .anim-btn-row { display: flex; gap: 4px; width: 100%; }
 .anim-pill { flex: 1; padding: 4px 2px; font-size: 9.5px; font-weight: 800; border-radius: 7px; border: 1px solid rgba(148,163,184,0.45); background: rgba(15,23,42,0.88); color: #cbd5e1; cursor: pointer; }
 .anim-pill.active, .anim-pill:hover { border-color: #facc15; color: #fef08a; background: rgba(30,58,138,0.85); }
+.bf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+.bf-card { padding: 7px 6px; border-radius: 10px; background: rgba(15,23,42,0.88); border: 1.5px solid rgba(148,163,184,0.32); color: #e2e8f0; text-align: left; cursor: pointer; font-size: 10px; }
+.bf-card strong { display: block; font-size: 11px; color: #fef3c7; }
+.bf-card small { display: block; font-size: 9px; color: #7dd3fc; margin-top: 2px; }
+.bf-card.active { border-color: #facc15; background: rgba(30,58,138,0.72); box-shadow: 0 0 12px rgba(250,204,21,0.28); }
+.bf-card:disabled { opacity: 0.45; cursor: not-allowed; }
+@media (max-width: 600px) { .bf-grid { grid-template-columns: repeat(2, 1fr); } }
 .research-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .res-col { padding: 10px; border-radius: 14px; background: rgba(0,0,0,0.25); border: 1.5px solid rgba(56,189,248,0.28); display: flex; flex-direction: column; gap: 8px; }
 .res-col h3 { font-family: var(--font-display); font-size: 12.5px; color: #7dd3fc; text-align: center; letter-spacing: 0.08em; }

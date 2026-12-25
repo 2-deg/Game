@@ -237,8 +237,32 @@
     ctx.restore();
   }
 
-  // ====== ILLUSTRATED HERO PORTRAITS (Distinct armor, silhouette, skill aura & weapon tier!) ======
-  function drawHeroArt(ctx, heroId, x, y, r, t, opts = {}) {
+  // ====== STUDIO-GRADE PAINTED 2.5D HERO & BOSS SPRITES / PORTRAITS (assets/heroes/*.webp) ======
+  const HERO_IDS = ["commander", "valkyrie", "frostmage", "titan", "phoenix", "dragonlord", "titan_boss"];
+  const spriteImgs = {};
+  const portImgs = {};
+  HERO_IDS.forEach((id) => {
+    const si = new Image();
+    si.decoding = "async";
+    si.src = `./assets/heroes/${id}.webp`;
+    spriteImgs[id] = si;
+    const pi = new Image();
+    pi.decoding = "async";
+    pi.src = `./assets/heroes/${id}_port.webp`;
+    portImgs[id] = pi;
+  });
+
+  function getHeroSprite(id) {
+    const im = spriteImgs[id];
+    return (im && im.complete && im.naturalWidth > 0) ? im : null;
+  }
+
+  function getHeroPortrait(id) {
+    const im = portImgs[id];
+    return (im && im.complete && im.naturalWidth > 0) ? im : null;
+  }
+
+  function drawHeroArt(ctx, heroId, x, y, r, t = 0, opts = {}) {
     const capeCol = safeColor(opts.cape, "#dc2626");
     const bodyCol = opts.body ? safeColor(opts.body, "#2563eb") : null;
     const weaponCol = opts.weapon ? safeColor(opts.weapon, "#fde047") : null;
@@ -246,6 +270,34 @@
     const flash = !!opts.flash;
     const lunge = opts.lunge || 0;
     const wf = Math.sin(t * 10) * r * 0.32;
+    const img = getHeroSprite(heroId);
+
+    if (img) {
+      ctx.save();
+      ctx.translate(x, y);
+      // Aura glow ring for upgraded weapons / skill specialization
+      if (weaponTier >= 2 || opts.skillId || opts.auraColor) {
+        const auraCol = opts.auraColor || (weaponTier >= 5 ? "#facc15" : (weaponTier >= 4 ? "#fb7185" : (weaponTier >= 3 ? "#22d3ee" : "#fde047")));
+        const rg = ctx.createRadialGradient(0, -r * 0.3, r * 0.2, 0, -r * 0.3, r * 1.9);
+        rg.addColorStop(0, hexAlpha(auraCol, "44", "#facc15"));
+        rg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(0, -r * 0.3, r * 1.9, 0, Math.PI * 2); ctx.fill();
+      }
+      // Subtle breathing squash/stretch + attack lunge tilt
+      const breathe = 1 + Math.sin(t * 3.1) * 0.025;
+      const drawH = r * (heroId === "titan_boss" ? 3.85 : (heroId === "titan" || heroId === "dragonlord" ? 3.45 : 3.05));
+      const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+      const drawW = drawH * aspect;
+      ctx.translate(lunge * r * 0.55, 0);
+      ctx.rotate(lunge * 0.14);
+      ctx.scale(1 / Math.sqrt(breathe), breathe);
+      if (flash) ctx.filter = "brightness(2.2)";
+      ctx.drawImage(img, -drawW * 0.5, -drawH * 0.78, drawW, drawH);
+      if (flash) ctx.filter = "none";
+      ctx.restore();
+      return;
+    }
 
     ctx.save();
     ctx.translate(x, y);
@@ -381,6 +433,19 @@
     if (!ctx) return;
     const w = canvas.width, h = canvas.height;
     ctx.clearRect(0, 0, w, h);
+    if (kind === "hero" || kind === "boss") {
+      const pImg = getHeroPortrait(id);
+      if (pImg) {
+        const sc = Math.max(w / pImg.naturalWidth, h / pImg.naturalHeight);
+        const dw = pImg.naturalWidth * sc, dh = pImg.naturalHeight * sc;
+        ctx.drawImage(pImg, (w - dw) * 0.5, (h - dh) * 0.25, dw, dh);
+        return;
+      }
+      const raw = portImgs[id];
+      if (raw && !raw.complete) {
+        raw.addEventListener("load", () => paintPortraitCanvas(canvas, kind, id, opts), { once: true });
+      }
+    }
     if (opts.bg) {
       const bg = safeColor(opts.bg, "#1e0b36");
       const bgHi = safeColor(opts.bgHi, bg);
@@ -465,5 +530,5 @@
     }
   }
 
-  root.CV_SPRITES = { drawGuardian, drawHeroArt, drawChestArt, paintPortraitCanvas, safeColor, hexAlpha };
+  root.CV_SPRITES = { drawGuardian, drawHeroArt, drawChestArt, paintPortraitCanvas, getHeroSprite, getHeroPortrait, safeColor, hexAlpha };
 })(window);

@@ -20,8 +20,9 @@
       music: 0.35,
       ambience: 0.28,
       muted: false,
-      dayCycle: "auto", // auto | day | dusk | night
-      quality: "high",  // high | balanced
+      dayCycle: "auto",   // auto | day | dusk | night
+      quality: "high",    // high | balanced
+      renderMode: "auto", // auto | 3d | 2.5d | perf
       reducedMotion: false,
       largeText: false,
       uiScale: 1,
@@ -31,7 +32,7 @@
 
   function defaultSave() {
     return {
-      saveVersion: 3,
+      saveVersion: 4,
       gold: 180,
       gems: 35,
       trophies: 0,
@@ -39,6 +40,7 @@
       wave: 1,
       bestWave: 1,
       gameMode: "campaign",
+      battlefieldId: "emerald",
       heroLv: 1,
       activeHeroId: "commander",
       unlockedHeroes: ["commander"],
@@ -84,7 +86,8 @@
       const b = defaultSave();
       const merged = {
         ...b, ...s,
-        saveVersion: 3,
+        saveVersion: 4,
+        battlefieldId: s.battlefieldId || "emerald",
         unitLvs: { ...b.unitLvs, ...(s.unitLvs || {}) },
         heroLvs: { ...b.heroLvs, ...(s.heroLvs || {}), commander: (s.heroLvs && s.heroLvs.commander) || s.heroLv || 1 },
         heroSkills: s.heroSkills || {},
@@ -110,6 +113,21 @@
       if (!merged.buildings.some((x) => x && x.type === "hero_tile")) {
         merged.buildings.push({ id: "hero_tile_0", type: "hero_tile", x: 6, y: 3, lv: 1, branch: null, heroId: merged.activeHeroId || "commander" });
       }
+      // Enforce strict Hero Platform ID & heroId uniqueness on load!
+      const seenIds = new Set();
+      const seenHeroes = new Set();
+      merged.buildings.forEach((x, idx) => {
+        if (!x) return;
+        if (!x.id || seenIds.has(x.id)) x.id = `${x.type}_${idx}_${Date.now() % 10000}`;
+        seenIds.add(x.id);
+        if (x.type === "hero_tile") {
+          if (x.heroId && (!merged.unlockedHeroes.includes(x.heroId) || seenHeroes.has(x.heroId))) {
+            x.heroId = null;
+          } else if (x.heroId) {
+            seenHeroes.add(x.heroId);
+          }
+        }
+      });
       if (!s.saveVersion && (merged.wave > 1 || Object.keys(merged.raidStars).length > 0)) {
         merged.tutorialStep = 4;
       }
@@ -317,9 +335,64 @@
       return c;
     }
     totalCps() {
-      // Never stack temporary Gold Rush wildly on top of Guardians — cap total passive mult reasonably
-      const mult = Math.min(2.4, this.goldMult());
+      // Never stack temporary Gold Rush wildly on top of Guardians — cap total passive mult fairly
+      const mult = Math.min(2.0, this.goldMult());
       return Math.round(this.baseCps() * mult);
+    }
+
+    platformLabel(pl) {
+      if (!pl) return "Bastion";
+      const dx = pl.x - this.cols / 2;
+      const dy = pl.y - this.rows / 2;
+      if (Math.hypot(dx, dy) < 1.35) return "Central Bastion";
+      if (Math.abs(dy) >= Math.abs(dx)) return dy < 0 ? "North Bastion" : "South Bastion";
+      return dx < 0 ? "West Bastion" : "East Bastion";
+    }
+
+    cycleTowerTarget(id) {
+      const b = this.buildings.find((x) => x.id === id && x.hp > 0);
+      if (!b) return null;
+      const modes = ["first", "strong", "close", "air"];
+      const idx = modes.indexOf(b.targetMode || "first");
+      b.targetMode = modes[(idx + 1) % modes.length];
+      this.persist();
+      this.notifyUI();
+      return b.targetMode;
+    }
+
+    setBattlefield(bfId) {
+      const bf = M.BATTLEFIELDS && M.BATTLEFIELDS.find((x) => x.id === bfId);
+      if (!bf || this.phase === "wave") return false;
+      this.save.battlefieldId = bf.id;
+      this.battlefield = bf;
+      if (this.mode === "home") {
+        this.grid = bf.grid;
+        this.repairBuildingsOntoGrass();
+        this.spawnHeroAndGuards();
+        this.recomputePreviewPaths();
+      }
+      this.persist();
+      this.notifyUI();
+      if (this.cb.onToast) this.cb.onToast(`Battlefield: ${bf.name} (${bf.bonus})`);
+      return true;
+    }
+
+    repairBuildingsOntoGrass() {
+      if (!this.buildings) return;
+      this.buildings.forEach((b) => {
+        if (this.getTile(b.gx, b.gy) === "G") return;
+        // Snap onto nearest empty grass tile so changing battlefields never strands a tower on a road or cliff!
+        let best = null, bestD = 999;
+        for (let gy = 1; gy < this.rows - 1; gy++) {
+          for (let gx = 1; gx < this.cols - 1; gx++) {
+            if (this.getTile(gx, gy) !== "G") continue;
+            if (this.buildings.some((o) => o !== b && o.gx === gx && o.gy === gy)) continue;
+            const d = Math.hypot(gx - b.gx, gy - b.gy);
+            if (d < bestD) { bestD = d; best = { gx, gy }; }
+          }
+        }
+        if (best) { b.gx = best.gx; b.gy = best.gy; b.x = best.gx + 0.5; b.y = best.gy + 0.5; }
+      });
     }
 
     persist() {
@@ -331,6 +404,7 @@
           y: Math.floor(b.gy),
           lv: b.lv,
           branch: b.branch || null,
+          targetMode: b.targetMode || "first",
           heroId: b.type === "hero_tile" ? (b.heroId || null) : undefined
         }));
       }
@@ -346,8 +420,8 @@
         const keep = this.getKeep("player");
         const keepLv = keep ? keep.lv : 1;
         const mines = this.buildings.filter((b) => b.type === "mine").length;
-        const cap = Math.max(220, keepLv * 320 + mines * 120);
-        const raw = Math.floor(Math.min(away, 2 * 3600) * cps * 0.35 * resBoost);
+        const cap = Math.max(180, keepLv * 260 + mines * 90);
+        const raw = Math.floor(Math.min(away, 2 * 3600) * cps * 0.28 * resBoost);
         const gain = Math.min(cap, raw);
         if (gain >= 15) {
           this.save.gold += gain;
@@ -561,7 +635,8 @@
     initHome() {
       this.mode = "home";
       this.phase = "build";
-      this.grid = M.HOME_GRID;
+      this.battlefield = (M.BATTLEFIELDS && M.BATTLEFIELDS.find((bf) => bf.id === this.save.battlefieldId)) || (M.BATTLEFIELDS && M.BATTLEFIELDS[0]) || { id: "emerald", name: "Emerald Forest", biome: "emerald", grid: M.HOME_GRID };
+      this.grid = this.battlefield.grid || M.HOME_GRID;
       const healed = this.sanitizeHomeBuildings(this.save.buildings);
       this.save.buildings = healed.buildings;
       this.buildings = healed.buildings.map((s) => this.makeBuildingEntity(s, "player"));
@@ -792,8 +867,10 @@
       }
       pl.heroId = heroId || null;
       this.spawnHeroAndGuards();
+      const bLabel = this.platformLabel(pl);
       this.spawnDust(pl.x, pl.y, 16, "#fde047");
-      this.addFloat(pl.x, pl.y - 0.6, heroId ? `${this.heroDef(heroId).name.split(" ")[0]}!` : "Cleared", "#fef08a", 1.05);
+      this.addFloat(pl.x, pl.y - 0.6, heroId ? `${this.heroDef(heroId).name.split(" ")[0]} → ${bLabel}!` : "Cleared", "#fef08a", 1.05);
+      if (this.cb.onToast) this.cb.onToast(heroId ? `${this.heroDef(heroId).name} stationed on ${bLabel}` : `${bLabel} cleared`);
       A.heroAssign();
       this.persist();
       this.notifyUI();
@@ -2029,14 +2106,15 @@
             }
           }
         }
-        if (u.summoner && u.team === "enemy" && this.units.length < 48) {
+        if (u.summoner && u.team === "enemy" && this.units.length < 48 && (u.summonsMade || 0) < (u.isBoss ? 8 : 3)) {
           u.summonCd -= dt;
           if (u.summonCd <= 0) {
-            u.summonCd = u.isBoss ? 6.0 : 7.5;
+            u.summonCd = u.isBoss ? 6.5 : 8.0;
             const n = u.isBoss ? 2 : 1;
             for (let k = 0; k < n; k++) {
               this.units.push(this.makeUnit("goblin", "enemy", u.x + (Math.random() - 0.5) * 0.8, u.y + (Math.random() - 0.5) * 0.8));
             }
+            u.summonsMade = (u.summonsMade || 0) + n;
             this.spawnDust(u.x, u.y, 12, "#c084fc");
             this.addFloat(u.x, u.y - 0.65, "SUMMON!", "#d8b4fe", 1.0);
           }

@@ -84,12 +84,14 @@
         <button id="btnOpenArmy" class="hud-btn royal-btn" type="button"><span id="icoHero"></span><span>HEROES</span><span id="armyDot" class="dot hidden"></span></button>
         <button id="btnOpenResearch" class="hud-icon" type="button" title="Academy Research"></button>
         <button id="btnQuests" class="hud-icon" type="button" title="Missions & Modes" style="position:relative;"><span id="icoQuest"></span><span id="questDot" class="dot hidden"></span></button>
+        <button id="btnPause" class="hud-icon" type="button" title="Pause / Resume">⏸</button>
         <button id="btnSpeed" class="hud-icon speed-btn" type="button" title="Toggle 1x/2x Speed">1×</button>
-        <button id="btnSettings" class="hud-icon" type="button" title="Settings & Accessibility"></button>
+        <button id="btnFullscreen" class="hud-icon" type="button" title="Fullscreen">⛶</button>
+        <button id="btnSettings" class="hud-icon" type="button" title="Settings &amp; Renderer"></button>
       </div>
     </header>
 
-    <!-- Selected Building Action Bar (Upgrade + Move + Branch Specialize + Sell!) -->
+    <!-- Selected Building Action Bar (Upgrade + Move + Target + Branch Specialize + Sell!) -->
     <div id="selBar" class="sel-bar hidden">
       <div class="sel-info">
         <strong id="selName">Keep</strong>
@@ -97,6 +99,7 @@
       </div>
       <div class="sel-btns">
         <button id="btnSelAssign" class="btn-gold hidden" type="button" style="padding:6px 10px;font-size:11px;">HERO</button>
+        <button id="btnSelTarget" class="btn-ghost-sm hidden" type="button" title="Tower Targeting Priority">FIRST</button>
         <button id="btnSelUp" class="btn-green" type="button">UP</button>
         <button id="btnSelBranch" class="btn-arcane hidden" type="button">EVOLVE</button>
         <button id="btnSelMove" class="btn-ghost-sm" type="button" title="Reposition">MOVE</button>
@@ -158,6 +161,10 @@
             <div id="mapNodes"></div>
           </div>
           <p class="map-tip">Tap any illustrated island banner to scout defenses &amp; weaknesses, or tap glowing sea chests to claim hidden treasure!</p>
+          <div style="margin-top:12px;">
+            <strong style="font-size:11px;letter-spacing:0.08em;color:#fde047;">DEFENSE BATTLEFIELDS (8 REALMS)</strong>
+            <div id="battlefieldGrid" class="bf-grid"></div>
+          </div>
         </div>
         <div id="scoutView" class="hidden">
           <button id="btnBackToMap" class="btn-ghost-sm" type="button" style="margin-bottom:10px;">← World Map</button>
@@ -365,6 +372,14 @@
               <option value="day">Sunlit Day</option>
               <option value="dusk">Warm Dusk</option>
               <option value="night">Starlit Night</option>
+            </select>
+          </label>
+          <label class="set-row"><span>Renderer Mode</span>
+            <select id="setRenderMode">
+              <option value="auto">Automatic (Best for Device)</option>
+              <option value="3d">3D (Real-Time Three.js)</option>
+              <option value="2.5d">2.5D (Painted Sprites)</option>
+              <option value="perf">Performance (Low-End Battery)</option>
             </select>
           </label>
           <label class="set-row"><span>Graphics Quality</span>

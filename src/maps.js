@@ -529,5 +529,134 @@
   const RAID_LOOT_GUARDIANS = { r1: "fox_spark", r2: "wolf_storm", r3: "stag_frost", r4: "phoenix_sun", r5: "dragon_prism" };
   RAID_BASES.forEach((b) => { b.stealGuardian = RAID_LOOT_GUARDIANS[b.id] || "fox_spark"; });
 
-  root.CV_MAPS = { COLS, ROWS, HOME_GRID, BUILDINGS, HEROES, UNITS, ENEMIES, QUESTS, PERKS, RAID_BASES, RARITIES, GUARDIANS, WEAPONS, SKINS, TROPHY_ROAD, EVENTS, PEDESTAL_SPOTS, makeWave };
+  // 8 Distinct Strategic Battlefields (winding routes, bridges, multiple entry gates, chokepoints & unique biomes!)
+  const BATTLEFIELDS = [
+    {
+      id: "emerald", name: "Emerald Forest", biome: "emerald", tag: "HOME REALM",
+      desc: "Twin woodland trails converge across the Sunward Courtyard.", bonus: "Balanced Economy & Defense",
+      unlockWave: 1, rewardMult: 1.0, startBattleGold: 160,
+      grid: HOME_GRID
+    },
+    {
+      id: "frozen", name: "Frozen Mountain Pass", biome: "frozen", tag: "SLOW AURA",
+      desc: "Switchback alpine pass forcing raiders through narrow frost chokepoints.", bonus: "Enemies -15% Move Speed",
+      unlockWave: 1, rewardMult: 1.12, startBattleGold: 175,
+      grid: [
+        "WWWTTTTTTTTTTWWW",
+        "WWGGGRRRRGGGGGGW",
+        "SGRRRRGGGRRRRGGW",
+        "WGGGGTGGGGGGRGGW",
+        "WGGGRRRRRRRGRGGW",
+        "WGGGRGGGGGGGRGGW",
+        "WGGGRGGGGGGRRGGW",
+        "WGGGGRRRRRRGGGGS",
+        "WWGGGGGGGTGGGGGw".toUpperCase(),
+        "WWWWWWWWWWWWWWWW"
+      ]
+    },
+    {
+      id: "desert", name: "Desert Fortress", biome: "desert", tag: "SPLIT FLANKS",
+      desc: "Sun-baked oasis citadel hit from North & West dune corridors.", bonus: "+20% Gold Bounty",
+      unlockWave: 2, rewardMult: 1.2, startBattleGold: 190,
+      grid: [
+        "WWWWWWWSWWWWWWWW",
+        "WWGGGGGRGGGGGGWW",
+        "WGGGRRRRRRGGGTGW",
+        "SGRRRGGGGGRGGGGW",
+        "WGGGGGGGTGRRGGGW",
+        "WGGTGGGGGGGRRGGW",
+        "WGGGRRRRRRRRRGGW",
+        "WGGGRGGGGGGGTGGW",
+        "WWGGGRGGGGGGGGWW",
+        "WWWWWWWSWWWWWWWW"
+      ]
+    },
+    {
+      id: "volcanic", name: "Volcanic Valley", biome: "volcanic", tag: "BOSS RAMP",
+      desc: "Obsidian ridges overlooking twin magma crossings into the Keep.", bonus: "+20% Fire & Siege DMG",
+      unlockWave: 3, rewardMult: 1.32, startBattleGold: 210,
+      grid: [
+        "WWWWWWWSWWWWWWWW",
+        "WWGGGTGRGGGTGGWW",
+        "WGGGGGGRRGGGGGGW",
+        "SGRRRRRGRRRRRRGS",
+        "WGGGGGGGRGGGGGGW",
+        "WGGGRRRRRRRRGGGW",
+        "WGGGRTGGGGTGRGGW",
+        "WGGGRRRRRRRRGGGW",
+        "WWGGGGGRGGGGGGWW",
+        "WWWWWWWSWWWWWWWW"
+      ]
+    },
+    {
+      id: "haunted", name: "Haunted Woods", biome: "haunted", tag: "3-GATE SIEGE",
+      desc: "Foggy crossroads where undead converge from three cursed roads.", bonus: "+25% Magic & Arcane DMG",
+      unlockWave: 4, rewardMult: 1.4, startBattleGold: 220,
+      grid: [
+        "WWWTTWWSWWTTWWWW",
+        "WGGTGGGRGGGTGGGW",
+        "WGGGRRRRRRRGGGGW",
+        "SGRRRGGGGGGRRRGS",
+        "WGGGGTGGGGTGGGGW",
+        "WGGGRRRRRRRGGGGW",
+        "WGGTGRGGGRGTGRGW",
+        "WGGGGRRRRRGGGGGW",
+        "WWGGGGGRGGGGGGWW",
+        "WWWWWWWSWWWWWWWW"
+      ]
+    },
+    {
+      id: "coastal", name: "Coastal Stronghold", biome: "coastal", tag: "AMPHIBIOUS",
+      desc: "Fortified harbor piers funneling amphibious raiders toward the cliffs.", bonus: "+20% Archer Range",
+      unlockWave: 5, rewardMult: 1.48, startBattleGold: 230,
+      grid: [
+        "WWWWWWWWWWWWWWWW",
+        "WWGGGTGGGGGTGGWW",
+        "SGRRRRRRRRRRRRGS",
+        "WGGGGGRGGRGGGGGW",
+        "WGGGGGRGGRGGGGGW",
+        "WGGGRRRRRRRRGGGW",
+        "WGGGRTGGGGTGRGGW",
+        "WGGGGGRGGRGGGGGW",
+        "WWGGGGRGGRGGGGWW",
+        "WWWWWWSSSWWWWWWW"
+      ]
+    },
+    {
+      id: "ruins", name: "Ancient Ruins", biome: "ruins", tag: "LEY LINES",
+      desc: "Sunken temple maze centered on an arcane obelisk chokepoint.", bonus: "-18% Hero Skill Cooldown",
+      unlockWave: 6, rewardMult: 1.56, startBattleGold: 240,
+      grid: [
+        "WWWWWWWSWWWWWWWW",
+        "WWGRRRRRRRRRGGWW",
+        "WGGGRTGGGGTGRGGW",
+        "SGRRRGGRRRGGRGGW",
+        "WGGGGGRGGGRRRRGS",
+        "WGGGRRRGGGRGGGGW",
+        "WGGGRTGGGGGRGGGW",
+        "WGGGRRRRRRRRGGGW",
+        "WWGGGGGRGGGGGGWW",
+        "WWWWWWWSWWWWWWWW"
+      ]
+    },
+    {
+      id: "capital", name: "Imperial Capital", biome: "capital", tag: "ENDGAME",
+      desc: "Grand four-gate royal boulevard leading straight to the Titan Throne.", bonus: "+35% All Rewards",
+      unlockWave: 7, rewardMult: 1.75, startBattleGold: 260,
+      grid: [
+        "WWWWWWWSWWWWWWWW",
+        "WWGRRRRGRRRRGGWW",
+        "WGGGRGGGRGGRGGGW",
+        "SGRRRGGGRGGRRRGS",
+        "WGGGGGGGRGGGGGGW",
+        "SGRRRRRRRRRRRRGS",
+        "WGGGRTGGGGTGRGGW",
+        "WGGGRRRRRRRRGGGW",
+        "WWGGGGGRGGGGGGWW",
+        "WWWWWWWSWWWWWWWW"
+      ]
+    }
+  ];
+
+  root.CV_MAPS = { COLS, ROWS, HOME_GRID, BATTLEFIELDS, BUILDINGS, HEROES, UNITS, ENEMIES, QUESTS, PERKS, RAID_BASES, RARITIES, GUARDIANS, WEAPONS, SKINS, TROPHY_ROAD, EVENTS, PEDESTAL_SPOTS, makeWave };
 })(window);

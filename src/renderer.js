@@ -97,11 +97,12 @@
     currentBiome() {
       const s = this.sim;
       if (s.mode === "raid" && s.raidBase) {
-        if (s.raidBase.id === "r4") return "ash";
-        if (s.raidBase.id === "r5") return "storm";
+        if (s.raidBase.id === "r4") return "volcanic";
+        if (s.raidBase.id === "r5") return "capital";
         if (s.raidBase.id === "r3") return "highland";
         if (s.raidBase.id === "r2") return "forest";
       }
+      if (s.battlefield && s.battlefield.biome) return s.battlefield.biome;
       return "meadow";
     }
 
@@ -128,7 +129,8 @@
 
     ensureTerrainCache(biome, keepLv) {
       const ts = 64; // crisp fixed logical unit scaled smoothly at draw time
-      const key = `${this.sim.mode}_${this.sim.raidBase ? this.sim.raidBase.id : "home"}_${biome}_${keepLv >= 3 ? 3 : keepLv}`;
+      const bfId = this.sim.battlefield ? this.sim.battlefield.id : "emerald";
+      const key = `${this.sim.mode}_${this.sim.raidBase ? this.sim.raidBase.id : bfId}_${biome}_${keepLv >= 3 ? 3 : keepLv}`;
       if (this.cacheKey === key) return;
       this.cacheKey = key;
 
@@ -144,9 +146,17 @@
 
       const palettes = {
         meadow:   { reef: "rgba(56,220,232,0.28)", sand: "#e9d49d", base: "#5da642", hi: "#82c952", mid: "#6fb748", deep: "#437d32", cliff1: "#8f7556", cliff2: "#6b543c", cliff3: "#483728", road: "#dcc18b", roadEdge: "#a68552" },
+        emerald:  { reef: "rgba(52,211,153,0.26)", sand: "#dfd0a0", base: "#4d913c", hi: "#74b84f", mid: "#5c9e44", deep: "#34692b", cliff1: "#7d694f", cliff2: "#5c4b37", cliff3: "#3d3123", road: "#d4b883", roadEdge: "#967948" },
         forest:   { reef: "rgba(45,190,195,0.25)", sand: "#d9c796", base: "#46823a", hi: "#6ca64f", mid: "#569343", deep: "#315e2a", cliff1: "#706250", cliff2: "#54483a", cliff3: "#383026", road: "#c7b183", roadEdge: "#8a754b" },
+        frozen:   { reef: "rgba(186,230,253,0.42)", sand: "#cbd5e1", base: "#dbeafe", hi: "#f8fafc", mid: "#e2eef8", deep: "#b9d4ec", cliff1: "#64748b", cliff2: "#475569", cliff3: "#2e3d4f", road: "#93c5fd", roadEdge: "#476a8c" },
+        desert:   { reef: "rgba(56,189,248,0.26)", sand: "#f3d59c", base: "#dfb16b", hi: "#f0cc8b", mid: "#d9a864", deep: "#b58240", cliff1: "#a66d3f", cliff2: "#82512c", cliff3: "#59351a", road: "#f5e6c8", roadEdge: "#b08954" },
         highland: { reef: "rgba(80,175,205,0.24)", sand: "#cbbda3", base: "#5b8550", hi: "#7ba668", mid: "#6b955a", deep: "#3d5e35", cliff1: "#747c87", cliff2: "#565d66", cliff3: "#383d45", road: "#b8b2a6", roadEdge: "#6e6960" },
+        volcanic: { reef: "rgba(249,115,22,0.28)", sand: "#69463b", base: "#4a3630", hi: "#63463d", mid: "#4d3832", deep: "#2e201c", cliff1: "#3d2c27", cliff2: "#291c18", cliff3: "#170f0d", road: "#807067", roadEdge: "#c2410c" },
         ash:      { reef: "rgba(249,115,22,0.16)", sand: "#9e7e5c", base: "#665242", hi: "#856a52", mid: "#735c49", deep: "#47372b", cliff1: "#4d3c34", cliff2: "#362923", cliff3: "#211915", road: "#8a7768", roadEdge: "#4f4137" },
+        haunted:  { reef: "rgba(129,140,248,0.24)", sand: "#5b6472", base: "#32473e", hi: "#476156", mid: "#364c42", deep: "#1e2e28", cliff1: "#38324a", cliff2: "#262133", cliff3: "#161221", road: "#7c748a", roadEdge: "#433d52" },
+        coastal:  { reef: "rgba(103,232,249,0.34)", sand: "#f2dfB3", base: "#61a84a", hi: "#86cc5e", mid: "#6db352", deep: "#437d35", cliff1: "#7f8691", cliff2: "#5e6570", cliff3: "#3d434d", road: "#e3d6bc", roadEdge: "#9c8f76" },
+        ruins:    { reef: "rgba(45,212,191,0.24)", sand: "#bfb8a0", base: "#4f785d", hi: "#6a9677", mid: "#568063", deep: "#34523f", cliff1: "#5d6669", cliff2: "#444c4f", cliff3: "#292f30", road: "#cfc7b4", roadEdge: "#7a7465" },
+        capital:  { reef: "rgba(250,204,21,0.22)", sand: "#d9c394", base: "#4d734b", hi: "#6d9666", mid: "#547d50", deep: "#324f31", cliff1: "#595266", cliff2: "#403b4d", cliff3: "#262230", road: "#e5dcc6", roadEdge: "#a3915d" },
         storm:    { reef: "rgba(139,92,246,0.2)",  sand: "#8d9aa6", base: "#3e5f66", hi: "#558087", mid: "#476e75", deep: "#284045", cliff1: "#465161", cliff2: "#313a47", cliff3: "#1e242e", road: "#7c8894", roadEdge: "#414a54" }
       };
       const pal = palettes[biome] || palettes.meadow;
@@ -1158,15 +1168,15 @@
         ctx.setLineDash([]);
       }
       const hoverY = u.flying ? ts * 0.34 + Math.sin(t * 6 + u.phase) * ts * 0.08 : 0;
-      if (u.type === "hero" && SP && SP.drawHeroArt) {
+      if ((u.type === "hero" || u.type === "titan_boss") && SP && SP.drawHeroArt) {
         ctx.save(); ctx.translate(x, y - bob - hoverY); ctx.scale(u.facing, 1);
-        SP.drawHeroArt(ctx, u.heroId || "commander", 0, 0, r * 0.98, t, {
+        SP.drawHeroArt(ctx, u.type === "titan_boss" ? "titan_boss" : (u.heroId || "commander"), 0, 0, r * 0.98, t, {
           cape: u.capeColor,
           body: this.sim.currentSkin().id !== "royal" ? u.color : null,
           weapon: u.accent,
           weaponTier: u.weaponTier || 0,
           skillId: u.skillId || null,
-          auraColor: u.auraColor || null,
+          auraColor: u.type === "titan_boss" ? "#f43f5e" : (u.auraColor || null),
           flash: u.hitFlash > 0,
           lunge: u.lunge || 0
         });

@@ -22,9 +22,17 @@
 
   const BIOME_PAL = {
     meadow:   { sky: 0x0f5f82, fog: 0x2f8fb2, water: 0x0e7ca8, waterDeep: 0x094b6b, reef: 0x38dce8, sand: 0xe9d49d, grass: 0x62ab43, cliff: 0x765c42, road: 0xdcc18b },
+    emerald:  { sky: 0x154d40, fog: 0x2a7a5c, water: 0x0e6e78, waterDeep: 0x08424a, reef: 0x34d399, sand: 0xd9c796, grass: 0x458f38, cliff: 0x5c4b37, road: 0xc9ae7a },
     forest:   { sky: 0x164a55, fog: 0x2d6e70, water: 0x0d6a7c, waterDeep: 0x083e4d, reef: 0x2dbec3, sand: 0xd9c796, grass: 0x4b853d, cliff: 0x5c5042, road: 0xc7b183 },
+    frozen:   { sky: 0x1e3a5f, fog: 0x6fa8cc, water: 0x1e5c82, waterDeep: 0x123854, reef: 0xbae6fd, sand: 0xdbeafe, grass: 0xe2eef8, cliff: 0x52657a, road: 0x9fb3c8 },
+    desert:   { sky: 0x7a4c28, fog: 0xd4a46a, water: 0x1d7888, waterDeep: 0x0f4d59, reef: 0x38bdf8, sand: 0xe8c488, grass: 0xd9a864, cliff: 0x8f5b34, road: 0xf2e1be },
     highland: { sky: 0x334e6b, fog: 0x5c7c96, water: 0x1c5978, waterDeep: 0x11384f, reef: 0x50afcd, sand: 0xcbbda3, grass: 0x5f8554, cliff: 0x59626e, road: 0xb8b2a6 },
+    volcanic: { sky: 0x3b1512, fog: 0x7c2d12, water: 0xc2410c, waterDeep: 0x7c2d12, reef: 0xfb923c, sand: 0x573b32, grass: 0x47342e, cliff: 0x291c18, road: 0x73635b },
     ash:      { sky: 0x3d2420, fog: 0x6b3e30, water: 0x2e2a30, waterDeep: 0x18151c, reef: 0xf97316, sand: 0x9e7e5c, grass: 0x665040, cliff: 0x382b24, road: 0x8a7768 },
+    haunted:  { sky: 0x1a162b, fog: 0x3b2f59, water: 0x1b263b, waterDeep: 0x0d1321, reef: 0x818cf8, sand: 0x6c757d, grass: 0x34473d, cliff: 0x262133, road: 0x6f687a },
+    coastal:  { sky: 0x0f5f82, fog: 0x3a9ec2, water: 0x0b7fab, waterDeep: 0x064e6b, reef: 0x67e8f9, sand: 0xf0ddb0, grass: 0x65ab4c, cliff: 0x6d747d, road: 0xd9cbb0 },
+    ruins:    { sky: 0x233842, fog: 0x4c6e78, water: 0x145e66, waterDeep: 0x0b3940, reef: 0x2dd4bf, sand: 0xbcb59d, grass: 0x4f785d, cliff: 0x4f5659, road: 0xbfb8a8 },
+    capital:  { sky: 0x2b1d42, fog: 0x583c78, water: 0x1d2b4f, waterDeep: 0x0e172e, reef: 0xfacc15, sand: 0xd4be90, grass: 0x4d734b, cliff: 0x474152, road: 0xdcd2bd },
     storm:    { sky: 0x1d253d, fog: 0x354666, water: 0x14334d, waterDeep: 0x0c1f30, reef: 0x8b5cf6, sand: 0x8d9aa6, grass: 0x42666d, cliff: 0x2e394a, road: 0x7c8894 }
   };
 
@@ -50,6 +58,7 @@
       this.sim = sim;
       this.fallback = null;
       this.ok = false;
+      this.glUnavailable = false;
       this.ready3d = false;
       this.hoverTile = null;
       this.selectedTile = null;
@@ -64,14 +73,17 @@
       this.viewH = canvas.clientHeight || window.innerHeight;
       this.clockT = 0;
       this.lastFrame = performance.now();
+      this.fpsSamples = [];
+      this.curFps = 60;
+      this.renderMode = (sim.save.settings && sim.save.settings.renderMode) || "auto";
 
       // Entity pools & caches
-      this.buildingNodes = new Map();  // id -> { group, key, turret, orb, ring, hp }
-      this.unitNodes = new Map();      // id -> { inst, group, key, lastX, lastY, atkAnim, isDeath }
-      this.villagerNodes = [];         // index -> { inst, group, key, lastX, lastY }
-      this.guardianNodes = new Map();  // slotIdx -> { inst, group, key }
-      this.projNodes = new Map();      // obj -> Mesh
-      this.coinNodes = new Map();      // obj -> Mesh
+      this.buildingNodes = new Map();
+      this.unitNodes = new Map();
+      this.villagerNodes = [];
+      this.guardianNodes = new Map();
+      this.projNodes = new Map();
+      this.coinNodes = new Map();
       this.birdNodes = [];
       this.envGroup = null;
       this.terrainKey = "";
@@ -79,34 +91,62 @@
       this.fishingNode = null;
       this.windmillSails = null;
       this.waterMesh = null;
-      this.foamRing = null;
       this.telegraphMeshes = [];
       this.particlePool = [];
       this.modelVersion = 0;
 
-      // #gameCanvas holds pointer/touch events + crisp 2D overlays (HP bars, floats, placement rings);
-      // #glCanvas sits directly behind it rendering the real-time Three.js 3D WebGL world.
       this.overlay = this.canvas;
       this.octx = this.canvas.getContext("2d");
 
-      // Immediately spin up WebGL OR fall back to 2D Canvas cleanly
-      this.initWhenReady();
+      // Sync fallback immediately so zero blank frame ever flashes!
+      this.fallback = new root.CV_RENDER_2D(this.canvas, this.sim);
+      this.applyRenderMode(this.renderMode, false);
     }
 
-    initWhenReady() {
+    activeMode() {
+      if (this.renderMode === "2.5d" || this.renderMode === "perf") return this.renderMode;
+      if (this.glUnavailable) return "2.5d";
+      return this.ok ? "3d" : "2.5d";
+    }
+
+    setRenderMode(mode) {
+      this.renderMode = mode || "auto";
+      this.applyRenderMode(this.renderMode, true);
+    }
+
+    applyRenderMode(mode, notify = false) {
+      const want2D = (mode === "2.5d" || mode === "perf" || this.glUnavailable);
+      if (want2D) {
+        if (this.glCanvas) this.glCanvas.style.display = "none";
+        if (!this.fallback) this.fallback = new root.CV_RENDER_2D(this.canvas, this.sim);
+        this.fallback.resize(true);
+        if (notify && this.sim.cb && this.sim.cb.onToast) {
+          this.sim.cb.onToast(mode === "perf" ? "Renderer: Performance Mode" : "Renderer: Painted 2.5D Mode");
+        }
+        return;
+      }
+      // Want 3D (auto or 3d)
+      if (this.ok && this.glCanvas) {
+        this.glCanvas.style.display = "block";
+        this.fallback = null;
+        this.resize(true);
+        if (notify && this.sim.cb && this.sim.cb.onToast) this.sim.cb.onToast("Renderer: Real-Time 3D Mode");
+        return;
+      }
       const T = M3 && M3.getT();
       if (T) {
         this.mountSiblingGL(T);
-      } else {
-        this.fallback = new root.CV_RENDER_2D(this.canvas, this.sim);
+      } else if (M3) {
         M3.waitThree().then((T2) => {
           if (!T2) return;
+          if (this.renderMode === "2.5d" || this.renderMode === "perf") return;
           this.mountSiblingGL(T2);
         });
       }
     }
 
     mountSiblingGL(T) {
+      if (this.glUnavailable || this.renderMode === "2.5d" || this.renderMode === "perf") return;
       try {
         let glCv = document.getElementById("glCanvas");
         if (!glCv) {
@@ -115,6 +155,7 @@
           glCv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:0;";
           this.canvas.parentElement.insertBefore(glCv, this.canvas);
         }
+        glCv.style.display = "block";
         this.canvas.style.position = "absolute";
         this.canvas.style.inset = "0";
         this.canvas.style.zIndex = "1";
@@ -122,11 +163,13 @@
         this.glCanvas = glCv;
         this.octx = this.canvas.getContext("2d");
         this.overlay = this.canvas;
-        this.fallback = null;
         this.setupWebGL(T, glCv);
       } catch (err) {
-        console.warn("WebGL init skipped, keeping 2D renderer:", err);
+        console.warn("WebGL init skipped, using Painted 2.5D mode:", err);
+        this.glUnavailable = true;
         this.ok = false;
+        if (this.glCanvas) this.glCanvas.style.display = "none";
+        if (!this.fallback) this.fallback = new root.CV_RENDER_2D(this.canvas, this.sim);
       }
     }
 
@@ -135,32 +178,49 @@
       const cv = targetCanvas || this.canvas;
       try {
         const qual = (this.sim.save.settings && this.sim.save.settings.quality) || "high";
-        this.renderer = new THREE.WebGLRenderer({
-          canvas: cv,
-          antialias: qual !== "balanced",
-          powerPreference: "high-performance",
-          alpha: false
-        });
+        let r = null;
+        const attempts = [
+          { canvas: cv, antialias: qual !== "balanced", powerPreference: "high-performance", alpha: false, failIfMajorPerformanceCaveat: false },
+          { canvas: cv, antialias: false, powerPreference: "default", alpha: false, failIfMajorPerformanceCaveat: false }
+        ];
+        let lastErr = null;
+        for (const cfg of attempts) {
+          try { r = new THREE.WebGLRenderer(cfg); break; } catch (err) { lastErr = err; }
+        }
+        if (!r) throw lastErr || new Error("Error creating WebGL context.");
+        this.renderer = r;
+        this.fallback = null;
+
+        cv.addEventListener("webglcontextlost", (e) => {
+          e.preventDefault();
+          console.warn("WebGL context lost — switching cleanly to Painted 2.5D mode.");
+          this.glUnavailable = true;
+          this.ok = false;
+          if (this.glCanvas) this.glCanvas.style.display = "none";
+          if (!this.fallback) this.fallback = new root.CV_RENDER_2D(this.canvas, this.sim);
+          this.fallback.resize(true);
+          if (this.sim.cb && this.sim.cb.onToast) this.sim.cb.onToast("Switched to 2.5D Mode (WebGL unavailable).");
+        }, false);
+
         this.renderer.setPixelRatio(Math.min(qual === "balanced" ? 1.5 : 2, window.devicePixelRatio || 1));
-        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.enabled = qual !== "balanced";
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1.12;
+        this.renderer.toneMappingExposure = 1.15;
         if (THREE.SRGBColorSpace) this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
         this.scene = new THREE.Scene();
         this.scene.background = new THREE.Color(BIOME_PAL.meadow.sky);
         this.scene.fog = new THREE.FogExp2(BIOME_PAL.meadow.fog, 0.0045);
 
-        this.camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.5, 160);
+        this.camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.5, 160);
         this.raycaster = new THREE.Raycaster();
         this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
-        // Lighting: warm golden sun + soft sky/meadow hemisphere + subtle cool rim
-        this.hemi = new THREE.HemisphereLight(0xd9f2ff, 0x4f6d34, 1.05);
+        this.hemi = new THREE.HemisphereLight(0xd9f2ff, 0x4f6d34, 1.08);
         this.scene.add(this.hemi);
 
-        this.sun = new THREE.DirectionalLight(0xfff1cc, 2.05);
+        this.sun = new THREE.DirectionalLight(0xfff1cc, 2.08);
         this.sun.position.set(14, 22, 16);
         this.sun.castShadow = true;
         this.sun.shadow.mapSize.set(1024, 1024);
@@ -174,11 +234,10 @@
         this.sun.shadow.bias = -0.0005;
         this.scene.add(this.sun);
 
-        this.rim = new THREE.DirectionalLight(0x88ccff, 0.55);
+        this.rim = new THREE.DirectionalLight(0x88ccff, 0.58);
         this.rim.position.set(-14, 8, -12);
         this.scene.add(this.rim);
 
-        // World Groups
         this.worldRoot = new THREE.Group();
         this.scene.add(this.worldRoot);
         this.terrainGroup = new THREE.Group();
@@ -187,7 +246,6 @@
         this.fxGroup = new THREE.Group();
         this.worldRoot.add(this.terrainGroup, this.envGroup, this.dynGroup, this.fxGroup);
 
-        // Reusable particle pool (tiny glowing spheres)
         const pGeo = new THREE.SphereGeometry(0.11, 6, 6);
         for (let i = 0; i < 60; i++) {
           const m = new THREE.Mesh(pGeo, new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true }));
@@ -196,8 +254,7 @@
           this.particlePool.push(m);
         }
 
-        // Reusable ocean plane with organic vertex shimmer
-        const wGeo = new THREE.PlaneGeometry(96, 72, 32, 24);
+        const wGeo = new THREE.PlaneGeometry(96, 72, 28, 22);
         wGeo.rotateX(-Math.PI / 2);
         this.waterMat = new THREE.MeshStandardMaterial({
           color: BIOME_PAL.meadow.water,
@@ -216,25 +273,28 @@
         this.resize(true);
         this.rebuildTerrain(this.currentBiome());
 
-        // Start non-blocking staged GLB loading (core first, then creatures & higher tiers)
         M3.preload(M3.CORE_MODELS, () => { this.modelVersion++; }).then(() => {
           M3.preload(M3.EXTRA_MODELS, () => { this.modelVersion++; });
         });
       } catch (e) {
-        console.warn("Three.js WebGL setup failed, falling back to 2D:", e);
+        console.warn("WebGL unavailable — running Painted 2.5D mode:", e.message || e);
+        this.glUnavailable = true;
         this.ok = false;
+        if (this.glCanvas) this.glCanvas.style.display = "none";
         if (!this.fallback) this.fallback = new root.CV_RENDER_2D(this.canvas, this.sim);
+        this.fallback.resize(true);
       }
     }
 
     currentBiome() {
       const s = this.sim;
       if (s.mode === "raid" && s.raidBase) {
-        if (s.raidBase.id === "r4") return "ash";
-        if (s.raidBase.id === "r5") return "storm";
+        if (s.raidBase.id === "r4") return "volcanic";
+        if (s.raidBase.id === "r5") return "capital";
         if (s.raidBase.id === "r3") return "highland";
         if (s.raidBase.id === "r2") return "forest";
       }
+      if (s.battlefield && s.battlefield.biome) return s.battlefield.biome;
       return "meadow";
     }
 
@@ -285,13 +345,13 @@
       this.camX = Math.max(cx - maxPanX, Math.min(cx + maxPanX, this.camX));
       this.camY = Math.max(cy - maxPanY, Math.min(cy + maxPanY, this.camY));
 
-      // Exact FOV framing so full 16x10 island + East/West piers fit inside BOTH 1280x720 desktop & 390x844 portrait!
+      // Exact FOV framing so battlefield fills the FULL viewport on both desktop & portrait Android!
       const halfTan = Math.tan((this.camera.fov * 0.5 * Math.PI) / 180);
-      const fitW = 9.4 / Math.max(0.18, halfTan * this.camera.aspect);
-      const fitH = 7.4 / halfTan;
-      const baseDist = portrait ? Math.min(62, Math.max(fitW, fitH)) : 16.5;
-      const dist = Math.max(8.5, Math.min(64, baseDist / this.zoom));
-      const pitch = portrait ? 1.05 : 0.90;
+      const fitW = 8.9 / Math.max(0.18, halfTan * this.camera.aspect);
+      const fitH = 6.9 / halfTan;
+      const baseDist = portrait ? Math.min(58, Math.max(fitW, fitH)) : Math.max(12.2, Math.min(15.2, fitH * 0.92));
+      const dist = Math.max(8.0, Math.min(60, baseDist / this.zoom));
+      const pitch = portrait ? 1.05 : 0.88;
       this.camera.position.set(
         this.camX,
         Math.sin(pitch) * dist,
