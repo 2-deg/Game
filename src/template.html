@@ -130,6 +130,7 @@
           <strong id="enemiesLeft">0</strong>
         </div>
         <button id="btnDash" class="btn-skill" type="button"><strong id="dashLabel">SKILL</strong></button>
+        <div id="heroSkillStrip" class="hero-skill-strip"></div>
         <button id="btnMeteor" class="btn-skill meteor-btn" type="button"><strong id="meteorLabel">METEOR</strong></button>
         <button id="btnRage" class="btn-skill rage-btn" type="button"><strong id="rageLabel">RAGE</strong></button>
       </div>
@@ -162,6 +163,13 @@
           <div class="scout-grid">
             <div class="scout-preview-wrap">
               <canvas id="scoutCanvas" width="320" height="200"></canvas>
+              <div class="scout-legend">
+                <span><i style="background:#f43f5e"></i>Keep/Boss</span>
+                <span><i style="background:#1e293b"></i>Cannon</span>
+                <span><i style="background:#facc15"></i>Archer</span>
+                <span><i style="background:#a855f7"></i>Arcane</span>
+                <span><i style="background:#22c55e"></i>Shrine</span>
+              </div>
               <div id="scoutGuardianChip" class="steal-chip"></div>
             </div>
             <div class="scout-intel">

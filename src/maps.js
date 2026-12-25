@@ -107,8 +107,8 @@
       id: "hero_tile", name: "Hero Platform", ico: "⚔", cost: 110, maxLv: 3,
       hp: [9999, 9999, 9999],
       guardRadius: [3.2, 3.8, 4.4],
-      heroHpBonus: [0.0, 0.16, 0.34],
-      heroDmgBonus: [0.0, 0.12, 0.25],
+      heroHpBonus: [0.08, 0.20, 0.36],
+      heroDmgBonus: [0.05, 0.14, 0.26],
       upCost: [0, 140, 320],
       desc: "Stone bastion tile! Assign a Hero to guard this perimeter & return after combat."
     }
@@ -270,15 +270,15 @@
       guards: [{ type: "shield", x: 6, y: 4 }, { type: "brute", x: 7, y: 5 }, { type: "archer", x: 8, y: 3 }, { type: "healer", x: 9, y: 4 }]
     },
     {
-      id: "r3", name: "Iron Bastion", diff: "HARD", rewardGold: 680, rewardGems: 24, rewardTrophies: 54, hpMult: 2.25,
+      id: "r3", name: "Iron Bastion", diff: "HARD", rewardGold: 680, rewardGems: 24, rewardTrophies: 54, hpMult: 2.20,
       grid: [
         "WWWWWWWWWWWWWWWW",
         "WWGGGGGGGGGGGGWW",
         "WGGGGGGGGGGGGGGW",
-        "WGGGGRRRRRRGGGGW",
-        "WGGGGRGGGGRGGGGW",
-        "WGGGGRGGGGRGGGGW",
-        "WGGGGRRRRRRGGGGW",
+        "WGGGGGGGRGGGGGGW",
+        "WGGGRRRRRRRRRGGW",
+        "WGGGGGGGRGGGGGGW",
+        "WGGGGGGGRGGGGGGW",
         "WGGGGGGGGGGGGGGW",
         "WWGGGGGGGGGGGGWW",
         "WWWWWWWWWWWWWWWW"
@@ -286,25 +286,28 @@
       buildings: [
         { type: "keep",   x: 7, y: 4, lv: 3 },
         { type: "cannon", x: 6, y: 4, lv: 2 },
+        { type: "arcane", x: 8, y: 4, lv: 2 },
         { type: "archer", x: 9, y: 3, lv: 2 },
         { type: "archer", x: 9, y: 5, lv: 2 },
+        { type: "trap",   x: 5, y: 4, lv: 2 },
         { type: "mine",   x: 8, y: 3, lv: 2 },
         { type: "mine",   x: 7, y: 5, lv: 2 },
-        { type: "wall",   x: 5, y: 3, lv: 2 }, { type: "wall", x: 5, y: 4, lv: 2 }, { type: "wall", x: 5, y: 5, lv: 2 },
-        { type: "wall",   x: 6, y: 2, lv: 2 }, { type: "wall", x: 7, y: 2, lv: 2 }, { type: "wall", x: 8, y: 2, lv: 2 }
+        { type: "wall",   x: 5, y: 2, lv: 2 }, { type: "wall", x: 5, y: 3, lv: 2 }, { type: "wall", x: 5, y: 5, lv: 2 }, { type: "wall", x: 5, y: 6, lv: 2 },
+        { type: "wall",   x: 6, y: 2, lv: 2 }, { type: "wall", x: 7, y: 2, lv: 2 }, { type: "wall", x: 8, y: 2, lv: 2 },
+        { type: "wall",   x: 6, y: 6, lv: 2 }, { type: "wall", x: 8, y: 6, lv: 2 }
       ],
-      guards: [{ type: "brute", x: 6, y: 5 }, { type: "brute", x: 8, y: 4 }, { type: "archer", x: 9, y: 4 }, { type: "goblin", x: 7, y: 3 }]
+      guards: [{ type: "brute", x: 6, y: 5 }, { type: "shield", x: 6, y: 3 }, { type: "necromancer", x: 7, y: 3 }, { type: "archer", x: 9, y: 4 }]
     },
     {
-      id: "r4", name: "Sunfire Citadel", diff: "EXPERT", rewardGold: 1050, rewardGems: 35, rewardTrophies: 81, hpMult: 2.45,
+      id: "r4", name: "Sunfire Citadel", diff: "EXPERT", rewardGold: 1050, rewardGems: 35, rewardTrophies: 81, hpMult: 2.38,
       grid: [
         "WWWWWWWWWWWWWWWW",
         "WWGGGGGGGGGGGGWW",
-        "WGGGGRRRRRRGGGGW",
-        "WGGGGRGGGGRGGGGW",
-        "WGGGGRGGGGRGGGGW",
-        "WGGGGRGGGGRGGGGW",
-        "WGGGGRRRRRRGGGGW",
+        "WGGGGGGGGGGGGGGW",
+        "WGGGRRRGRRRGGGGW",
+        "WGGGRGGGGGGRGGGW",
+        "WGGGRGGGGGGRGGGW",
+        "WGGGRRRGRRRGGGGW",
         "WGGGGGGGGGGGGGGW",
         "WWGGGGGGGGGGGGWW",
         "WWWWWWWWWWWWWWWW"
@@ -315,12 +318,14 @@
         { type: "cannon", x: 9, y: 5, lv: 2 },
         { type: "archer", x: 9, y: 3, lv: 3 },
         { type: "archer", x: 6, y: 5, lv: 3 },
+        { type: "arcane", x: 8, y: 4, lv: 2 },
+        { type: "shrine", x: 7, y: 4 + 1, lv: 2 },
+        { type: "trap",   x: 4, y: 4, lv: 2 },
         { type: "mine",   x: 7, y: 3, lv: 3 },
-        { type: "mine",   x: 8, y: 5, lv: 3 },
         { type: "wall",   x: 5, y: 2, lv: 2 }, { type: "wall", x: 5, y: 3, lv: 2 }, { type: "wall", x: 5, y: 4, lv: 2 }, { type: "wall", x: 5, y: 5, lv: 2 },
         { type: "wall",   x: 10, y: 2, lv: 2 }, { type: "wall", x: 10, y: 3, lv: 2 }, { type: "wall", x: 10, y: 4, lv: 2 }, { type: "wall", x: 10, y: 5, lv: 2 }
       ],
-      guards: [{ type: "brute", x: 7, y: 5 }, { type: "brute", x: 8, y: 3 }, { type: "archer", x: 8, y: 4 }, { type: "bomber", x: 6, y: 4 }]
+      guards: [{ type: "brute", x: 7, y: 5 }, { type: "brute", x: 8, y: 3 }, { type: "wyrm", x: 6, y: 3 }, { type: "elemental", x: 8, y: 5 }]
     },
     {
       id: "r5", name: "Emperor's Crown", diff: "BOSS", rewardGold: 1850, rewardGems: 60, rewardTrophies: 120, hpMult: 2.05,
@@ -363,20 +368,20 @@
     prismatic: { id: "prismatic", label: "PRISMATIC", color: "#facc15", glow: "rgba(250,204,21,0.95)",  sell: 1800, weight: 1.5 }
   };
 
-  // Collectible Relic Guardians placed on live island pedestals (rebalanced income + unique Sanctuary synergies!)
+  // Collectible Relic Guardians placed on live island habitats (balanced economy + meaningful Sanctuary synergies!)
   const GUARDIANS = [
-    { id: "slime_gold",   name: "Coin Slime",      ico: "🫧", rar: "common",    cps: 2  },
-    { id: "owl_scout",    name: "Scout Owl",       ico: "🦉", rar: "common",    cps: 3  },
-    { id: "fox_spark",    name: "Spark Fox",       ico: "🦊", rar: "rare",      cps: 6  },
-    { id: "turtle_iron",  name: "Shell Titan",     ico: "🐢", rar: "rare",      cps: 8  },
-    { id: "wolf_storm",   name: "Storm Wolf",      ico: "🐺", rar: "epic",      cps: 13 },
-    { id: "golem_amber",  name: "Amber Golem",     ico: "🗿", rar: "epic",      cps: 16 },
-    { id: "stag_frost",   name: "Crystal Stag",    ico: "🦌", rar: "crystal",   cps: 26 },
-    { id: "cobra_jade",   name: "Prism Cobra",     ico: "🐍", rar: "crystal",   cps: 30 },
-    { id: "phoenix_sun",  name: "Sun Phoenix",     ico: "🔥", rar: "mythic",    cps: 46 },
-    { id: "lion_crown",   name: "Crown Lion",      ico: "🦁", rar: "mythic",    cps: 54 },
-    { id: "dragon_prism", name: "Prismatic Drake", ico: "🐉", rar: "prismatic", cps: 78 },
-    { id: "uni_star",     name: "Star Sovereign",  ico: "🦄", rar: "prismatic", cps: 92 }
+    { id: "slime_gold",   name: "Coin Slime",      ico: "🫧", rar: "common",    cps: 1  },
+    { id: "owl_scout",    name: "Scout Owl",       ico: "🦉", rar: "common",    cps: 1.5},
+    { id: "fox_spark",    name: "Spark Fox",       ico: "🦊", rar: "rare",      cps: 2.5},
+    { id: "turtle_iron",  name: "Shell Titan",     ico: "🐢", rar: "rare",      cps: 3  },
+    { id: "wolf_storm",   name: "Storm Wolf",      ico: "🐺", rar: "epic",      cps: 4.5},
+    { id: "golem_amber",  name: "Amber Golem",     ico: "🗿", rar: "epic",      cps: 5.5},
+    { id: "stag_frost",   name: "Crystal Stag",    ico: "🦌", rar: "crystal",   cps: 8  },
+    { id: "cobra_jade",   name: "Prism Cobra",     ico: "🐍", rar: "crystal",   cps: 9.5},
+    { id: "phoenix_sun",  name: "Sun Phoenix",     ico: "🔥", rar: "mythic",    cps: 13 },
+    { id: "lion_crown",   name: "Crown Lion",      ico: "🦁", rar: "mythic",    cps: 15 },
+    { id: "dragon_prism", name: "Prismatic Drake", ico: "🐉", rar: "prismatic", cps: 20 },
+    { id: "uni_star",     name: "Star Sovereign",  ico: "🦄", rar: "prismatic", cps: 24 }
   ];
 
   // Weapon Evolutions (Smithy Forge progression!)
@@ -412,9 +417,9 @@
 
   // Rotating 90-second Live Events
   const EVENTS = [
-    { id: "gold_rush",   ico: "💰", name: "2× GOLD RUSH",     desc: "Double Gold from mines & kills!" },
+    { id: "gold_rush",   ico: "💰", name: "1.5× GOLD RUSH",   desc: "+50% Gold from mines & kills!" },
     { id: "luck_surge",  ico: "✨", name: "CRYSTAL LUCK!",    desc: "Higher Crystal/Mythic drop odds!" },
-    { id: "battle_fury", ico: "⚡", name: "RAPID FIRE!",      desc: "Towers & units attack 35% faster!" }
+    { id: "battle_fury", ico: "⚡", name: "RAPID FIRE!",      desc: "Towers & units attack 28% faster!" }
   ];
 
   // 4 Collector Pedestal coordinates right on open grass flanking the Keep
@@ -422,25 +427,45 @@
     { x: 6, y: 2 }, { x: 8, y: 2 }, { x: 6, y: 6 }, { x: 8, y: 6 }
   ];
 
-  // Escalating wave generator with tactical composition & mode variations!
+  // Escalating wave generator with smooth Wave 1 -> Wave 2 ramp!
   function makeWave(waveNum, gameMode = "campaign") {
     const spawns = [];
     const lanes = [
       { x: 0.4, y: 4.5 }, { x: 15.6, y: 4.5 }, { x: 7.5, y: 0.4 }, { x: 7.5, y: 9.6 }
     ];
 
-    // Handcrafted Wave 1 intro: clear primary West lane + 1 late scouting pair from East (winnable & readable!)
+    // Handcrafted Wave 1 intro: engaging 8-raider West/East test (~12-16s!)
     if (waveNum === 1 && gameMode === "campaign") {
       return {
         theme: "Harbor Raiders",
         activeLanes: [lanes[0], lanes[1]],
         spawns: [
+          { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 0.3 },
+          { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 1.8 },
+          { type: "scout",  elite: false, x: lanes[1].x, y: lanes[1].y, delay: 3.1 },
+          { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 4.5 },
+          { type: "goblin", elite: false, x: lanes[1].x, y: lanes[1].y, delay: 5.8 },
+          { type: "scout",  elite: false, x: lanes[0].x, y: lanes[0].y, delay: 7.0 },
+          { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 8.2 },
+          { type: "archer", elite: false, x: lanes[1].x, y: lanes[1].y, delay: 9.4 }
+        ]
+      };
+    }
+
+    // Handcrafted Wave 2: teaches Shieldbearer counterplay gently (no brutal brick wall!)
+    if (waveNum === 2 && gameMode === "campaign") {
+      return {
+        theme: "Shieldwall March — Magic Counters Shields!",
+        activeLanes: [lanes[0], lanes[1]],
+        spawns: [
           { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 0.4 },
-          { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 2.2 },
-          { type: "scout",  elite: false, x: lanes[1].x, y: lanes[1].y, delay: 4.0 },
-          { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 5.8 },
-          { type: "goblin", elite: false, x: lanes[1].x, y: lanes[1].y, delay: 7.6 },
-          { type: "scout",  elite: false, x: lanes[0].x, y: lanes[0].y, delay: 9.4 }
+          { type: "shield", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 2.0 },
+          { type: "goblin", elite: false, x: lanes[1].x, y: lanes[1].y, delay: 3.4 },
+          { type: "archer", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 5.0 },
+          { type: "scout",  elite: false, x: lanes[1].x, y: lanes[1].y, delay: 6.6 },
+          { type: "goblin", elite: false, x: lanes[1].x, y: lanes[1].y, delay: 8.2 },
+          { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 9.8 },
+          { type: "archer", elite: false, x: lanes[1].x, y: lanes[1].y, delay: 11.4 }
         ]
       };
     }
@@ -462,8 +487,7 @@
 
     const totalCount = (gameMode === "endless" ? 8 : 6) + waveNum * 4;
     let theme = "Skirmishers";
-    if (waveNum === 2) theme = "Shieldwall March";
-    else if (waveNum === 3) theme = "Warlord Vanguard";
+    if (waveNum === 3) theme = "Warlord Vanguard";
     else if (waveNum === 4) theme = "Ember & Sky";
     else if (waveNum % 5 === 0) theme = "Emperor's Siege";
     else if (waveNum % 3 === 0) theme = "Warlord Raid";
@@ -489,8 +513,6 @@
       spawns.push({ type: "titan_boss", elite: waveNum >= 10, x: activeLanes[0].x, y: activeLanes[0].y, delay: 1.8 });
     } else if (waveNum % 3 === 0) {
       spawns.push({ type: "boss", elite: waveNum >= 6, x: activeLanes[0].x, y: activeLanes[0].y, delay: 1.6 });
-    } else if (waveNum === 2) {
-      spawns.push({ type: "shield", elite: true, x: lanes[1].x, y: lanes[1].y, delay: 1.4 });
     }
     return { spawns, activeLanes, theme };
   }

@@ -401,6 +401,20 @@ body.tut-open .toast { top: 170px; }
   display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10.5px; color: #fef3c7;
 }
 .drop-stage-btn { transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.15s ease; }
+.hero-skill-strip { display: flex; align-items: center; gap: 4px; }
+.sec-hero-btn {
+  padding: 5px 8px; border-radius: 10px; border: 2px solid #7dd3fc;
+  background: linear-gradient(180deg, #1e3a8a, #0f172a); color: #f8fafc;
+  font-size: 9px; font-weight: 800; line-height: 1.1; min-width: 58px;
+}
+.sec-hero-btn small { display: block; color: #fde047; font-size: 8px; }
+.sec-hero-hp { height: 3px; border-radius: 99px; background: rgba(255,255,255,0.2); margin-top: 2px; overflow: hidden; }
+.sec-hero-hp i { display: block; height: 100%; background: #4ade80; }
+.scout-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin: 4px 0 6px; font-size: 9px; color: #cbd5e1; }
+.scout-legend span { display: inline-flex; align-items: center; gap: 3px; }
+.scout-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; border: 1px solid rgba(255,255,255,0.45); }
+body.modal-open .toast { top: 14px; }
+body.modal-open.tut-open .toast { top: 14px; }
 
 @media (max-height: 500px) and (orientation: landscape) {
   .hud-top { top: 4px; left: 8px; right: 8px; }

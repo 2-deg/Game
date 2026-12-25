@@ -218,8 +218,8 @@
 
   // Discoverable sea ruins & treasures on the illustrated Archipelago World Map!
   const WORLD_TREASURES = [
-    { id: "tr_buoy",  name: "Sunken Sun Chest", mapX: 28, mapY: 27, gold: 160, gems: 10, lore: "Salvaged beneath a mossy bell buoy north of Sunmeadow Bay." },
-    { id: "tr_atoll", name: "Glassblower Wreck", mapX: 46, mapY: 84, gold: 240, gems: 16, lore: "Prismatic lenses drifted south from Highspire Atoll." }
+    { id: "tr_buoy",  name: "Sunken Sun Chest", mapX: 28, mapY: 25, gold: 160, gems: 10, lore: "Salvaged beneath a mossy bell buoy north of Sunmeadow Bay." },
+    { id: "tr_atoll", name: "Glassblower Wreck", mapX: 34, mapY: 86, gold: 240, gems: 16, lore: "Prismatic lenses drifted south from Highspire Atoll." }
   ];
 
   root.CV_LORE = {

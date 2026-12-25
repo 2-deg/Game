@@ -395,5 +395,75 @@
     else if (kind === "guardian") drawGuardian(ctx, id, w * 0.5, h * 0.54, Math.min(w, h) * 0.58, t, opts.evo || 1);
   }
 
-  root.CV_SPRITES = { drawGuardian, drawHeroArt, paintPortraitCanvas, safeColor, hexAlpha };
+  // Handcrafted illustrated Mystery Relic Chest (cracks & radiates light across taps 0 -> 1 -> 2!)
+  function drawChestArt(ctx, w, h, taps = 0, t = 0) {
+    ctx.clearRect(0, 0, w, h);
+    const cx = w * 0.5, cy = h * 0.58;
+    const glow = taps === 0 ? 0.25 : (taps === 1 ? 0.52 : 0.85);
+    const rg = ctx.createRadialGradient(cx, cy - 8, 6, cx, cy - 6, w * 0.48);
+    rg.addColorStop(0, `rgba(253,224,71,${glow})`);
+    rg.addColorStop(0.55, `rgba(168,85,247,${glow * 0.65})`);
+    rg.addColorStop(1, "rgba(30,11,54,0)");
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Rising crack rays on tap 1 & 2
+    if (taps >= 1) {
+      ctx.save();
+      ctx.translate(cx, cy - 10);
+      ctx.fillStyle = `rgba(254,240,138,${0.25 + taps * 0.2})`;
+      const rays = taps === 1 ? 3 : 6;
+      for (let i = 0; i < rays; i++) {
+        ctx.save();
+        ctx.rotate(-0.9 + (i / Math.max(1, rays - 1)) * 1.8 + Math.sin(t * 4 + i) * 0.05);
+        ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(-10, -48); ctx.lineTo(10, -48); ctx.lineTo(4, 0); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // Shadow
+    ctx.fillStyle = "rgba(0,0,0,0.42)";
+    ctx.beginPath(); ctx.ellipse(cx, cy + 24, 38, 10, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Base oak chest body
+    ctx.fillStyle = "#5b3216";
+    ctx.strokeStyle = "#231208";
+    ctx.lineWidth = 2.6;
+    rr(ctx, cx - 34, cy - 6, 68, 30, 6); ctx.fill(); ctx.stroke();
+
+    // Golden iron reinforcing straps
+    ctx.fillStyle = "#d97706";
+    ctx.fillRect(cx - 24, cy - 6, 8, 30);
+    ctx.fillRect(cx + 16, cy - 6, 8, 30);
+
+    // Arched lid lifting slightly with each tap!
+    ctx.save();
+    ctx.translate(cx, cy - 6 - taps * 4.5);
+    ctx.rotate(taps >= 2 ? -0.14 : (taps === 1 ? -0.05 : 0));
+    ctx.fillStyle = "#7c451f";
+    ctx.beginPath();
+    ctx.moveTo(-36, 0);
+    ctx.quadraticCurveTo(-36, -28, 0, -28);
+    ctx.quadraticCurveTo(36, -28, 36, 0);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(-25, -24, 8, 24);
+    ctx.fillRect(17, -24, 8, 24);
+    ctx.fillStyle = "#facc15";
+    ctx.fillRect(-36, -3, 72, 6);
+    // Glowing rune gem clasp
+    ctx.fillStyle = taps >= 2 ? "#fef08a" : "#c084fc";
+    ctx.beginPath(); ctx.arc(0, -1, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // Seam glow beneath lifted lid
+    if (taps >= 1) {
+      ctx.fillStyle = "#fef08a";
+      ctx.fillRect(cx - 28, cy - 7 - taps * 1.5, 56, 3 + taps * 2);
+    }
+  }
+
+  root.CV_SPRITES = { drawGuardian, drawHeroArt, drawChestArt, paintPortraitCanvas, safeColor, hexAlpha };
 })(window);

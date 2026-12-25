@@ -225,11 +225,19 @@
     }
 
     if (movingBuildingId) {
-      if (sim.moveBuilding(movingBuildingId, hit.gx, hit.gy)) {
+      const movedId = movingBuildingId;
+      if (sim.moveBuilding(movedId, hit.gx, hit.gy)) {
+        const mb = sim.buildings.find((x) => x.id === movedId);
         movingBuildingId = null;
         ren.movingBuilding = null;
-        selectedBuildingId = null;
-        ren.selectedTile = null;
+        if (mb && mb.type === "hero_tile") {
+          selectedBuildingId = mb.id;
+          ren.selectedTile = { gx: mb.gx, gy: mb.gy };
+          showToast("Hero Platform repositioned!");
+        } else {
+          selectedBuildingId = null;
+          ren.selectedTile = null;
+        }
         syncUI();
       } else {
         showToast("Tap an empty green grass tile!");
@@ -238,10 +246,12 @@
     }
 
     if (selectedBuildType) {
-      if (sim.buildOnTile(hit.gx, hit.gy, selectedBuildType)) {
+      const placing = selectedBuildType;
+      if (sim.buildOnTile(hit.gx, hit.gy, placing)) {
         sim.advanceTutorial(1);
-        const def = M.BUILDINGS[selectedBuildType];
-        if (sim.save.gold < def.cost) {
+        const def = M.BUILDINGS[placing];
+        // Auto-exit sticky build mode for non-Wall buildings so players can immediately tap/inspect them!
+        if (placing !== "wall" || sim.save.gold < def.cost) {
           selectedBuildType = null;
           ren.placingType = null;
         }
@@ -297,6 +307,7 @@
   // ====== SYNC HUD ======
   function syncUI() {
     if (!sim || !ren) return;
+    document.body.classList.toggle("modal-open", !!document.querySelector(".modal-bg.open"));
     $("hudGold").textContent = fmt(sim.save.gold);
     $("hudCps").textContent = `+${fmt(sim.totalCps())}/s`;
     $("vaultCps").textContent = `+${fmt(sim.pedestalCps())}/s`;
@@ -389,6 +400,21 @@
       $("enemiesLeft").textContent = String(left);
       $("dashLabel").textContent = sim.dashCd > 0 ? `${sim.dashCd.toFixed(1)}s` : hd.skillName.split(" ")[0];
       $("btnDash").disabled = sim.dashCd > 0;
+      // Individual controls & cooldowns for EVERY additional deployed Hero on Hero Platforms!
+      const strip = $("heroSkillStrip");
+      if (strip) {
+        strip.innerHTML = "";
+        const secHeroes = sim.units.filter((u) => u.team === "player" && u.type === "hero" && u.hp > 0 && !u.isPrimaryHero);
+        secHeroes.forEach((sh) => {
+          const sDef = sim.heroDef(sh.heroId);
+          const cd = sh.skillCd || 0;
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "sec-hero-btn"; b.disabled = cd > 0;
+          b.innerHTML = `${sDef.name.split(" ")[0]}<small>${cd > 0 ? `${cd.toFixed(1)}s` : sDef.skillName.split(" ")[0]}</small><span class="sec-hero-hp"><i style="width:${Math.max(0, Math.round((sh.hp / sh.maxHp) * 100))}%"></i></span>`;
+          b.onclick = () => { sim.triggerHeroDash(sh.id); syncUI(); };
+          strip.appendChild(b);
+        });
+      }
       $("meteorLabel").textContent = sim.meteorCd > 0 ? `${sim.meteorCd.toFixed(1)}s` : (targetingMeteor ? "TAP MAP!" : "METEOR");
       $("btnMeteor").disabled = sim.meteorCd > 0;
       $("btnMeteor").classList.toggle("active", targetingMeteor);
@@ -581,8 +607,8 @@
       tb.className = `treasure-node ${done ? "claimed" : ""}`;
       tb.style.left = `${tr.mapX}%`;
       tb.style.top = `${tr.mapY}%`;
-      tb.title = done ? `${tr.name} (Claimed)` : tr.name;
-      tb.textContent = done ? "✓" : "★";
+      tb.title = done ? `${tr.name} (Claimed)` : `${tr.name} (+${tr.gold}g, +${tr.gems} Gems)`;
+      tb.innerHTML = done ? "✓" : I.icon("chest", 16);
       tb.disabled = done;
       tb.onclick = () => {
         const res = sim.claimWorldTreasure(tr.id);
@@ -621,7 +647,7 @@
     ctx.fillStyle = "#e9d49d"; traceBlob(4); ctx.fill();
     ctx.save();
     traceBlob(-1); ctx.clip();
-    ctx.fillStyle = base.id === "r5" ? "#3e5f66" : (base.id === "r4" ? "#665242" : "#69b747");
+    ctx.fillStyle = base.id === "r5" ? "#3e5f66" : (base.id === "r4" ? "#665242" : (base.id === "r3" ? "#5b6470" : (base.id === "r2" ? "#46823a" : "#69b747")));
     ctx.fillRect(0, 0, w, h);
     for (let gy = 0; gy < M.ROWS; gy++) {
       for (let gx = 0; gx < M.COLS; gx++) {
@@ -648,7 +674,7 @@
     });
     ctx.restore();
     base.buildings.forEach((b) => {
-      ctx.fillStyle = b.type === "keep" ? "#f43f5e" : (b.type === "cannon" ? "#1e293b" : (b.type === "archer" ? "#facc15" : (b.type === "arcane" ? "#a855f7" : (b.type === "shrine" ? "#22c55e" : (b.type === "wall" ? "#94a3b8" : "#d97706")))));
+      ctx.fillStyle = b.type === "keep" ? "#f43f5e" : (b.type === "cannon" ? "#1e293b" : (b.type === "archer" ? "#facc15" : (b.type === "arcane" ? "#a855f7" : (b.type === "shrine" ? "#22c55e" : (b.type === "trap" ? "#38bdf8" : (b.type === "wall" ? "#94a3b8" : "#d97706"))))));
       ctx.fillRect(b.x * tw + 2, b.y * th + 2, tw - 4, th - 4);
     });
     base.guards.forEach((g) => {
@@ -1049,13 +1075,19 @@
       const cv = document.createElement("canvas"); cv.width = 84; cv.height = 76; cv.className = "portrait-cv";
       try { SP.paintPortraitCanvas(cv, "hero", h.id, { bg: "#0f172a", bgHi: "#1e3a8a", weaponTier: owned ? (sim.save.weaponTier || 0) : 0 }); } catch (_) {}
       const info = document.createElement("div"); info.style.width = "100%";
-      info.innerHTML = `<span class="diff-tag">${here ? "STATIONED HERE" : (otherPlat ? "ON OTHER TILE" : (owned ? "READY" : "LOCKED"))}</span><h3>${h.name}</h3><p>${lore.style || h.skillName}</p><button class="${here ? "btn-ghost-sm" : (owned ? "btn-gold" : "btn-ghost-sm")}" style="width:100%;margin-top:5px;" ${!owned || here ? "disabled" : ""}>${here ? "ACTIVE" : (otherPlat ? "SWAP HERE" : (owned ? "STATION" : "UNLOCK IN HALL"))}</button>`;
+      info.innerHTML = `<span class="diff-tag">${here ? "STATIONED HERE" : (otherPlat ? "ON OTHER TILE" : (owned ? "READY" : "LOCKED"))}</span><h3>${h.name}</h3><p>${lore.style || h.skillName}</p><button class="${here ? "btn-ghost-sm" : (owned ? "btn-gold" : "btn-purple-sm")}" style="width:100%;margin-top:5px;" ${here ? "disabled" : ""}>${here ? "ACTIVE" : (otherPlat ? "SWAP HERE" : (owned ? "STATION" : "UNLOCK IN HALL →"))}</button>`;
       if (owned && !here) {
         info.querySelector("button").onclick = () => {
           if (sim.assignHeroToPlatform(pl.id, h.id)) {
             closeModals();
             showToast(`${h.name} stationed on bastion!`);
           }
+        };
+      } else if (!owned) {
+        info.querySelector("button").onclick = () => {
+          closeModals();
+          gearTab = "heroes";
+          openArmyModal();
         };
       }
       el.appendChild(cv); el.appendChild(info); grid.appendChild(el);
@@ -1077,11 +1109,7 @@
     stBtn.style.boxShadow = "0 12px 30px rgba(0,0,0,0.42)";
     stBtn.style.background = "radial-gradient(circle, #581c87, #1e0b36)";
     const cv = $("dropRevealCanvas"), ctx = cv.getContext("2d");
-    if (ctx) {
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      ctx.fillStyle = "#a855f7"; ctx.fillRect(38, 42, 64, 48);
-      ctx.strokeStyle = "#fde047"; ctx.lineWidth = 4; ctx.strokeRect(38, 42, 64, 48);
-    }
+    if (ctx && SP && SP.drawChestArt) SP.drawChestArt(ctx, cv.width, cv.height, 0, 0);
     $("dropOpenModal").classList.add("open");
   }
 
@@ -1092,6 +1120,8 @@
     btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake");
     if (dropSession.taps < 3) {
       A.tap();
+      const cv = $("dropRevealCanvas"), ctx = cv.getContext("2d");
+      if (ctx && SP && SP.drawChestArt) SP.drawChestArt(ctx, cv.width, cv.height, dropSession.taps, performance.now() / 1000);
       $("dropHint").textContent = `TAP ${3 - dropSession.taps}× MORE`;
       return;
     }
@@ -1173,7 +1203,9 @@
   function openRaidResult(res) {
     $("resStars").textContent = "★".repeat(res.stars) + "☆".repeat(3 - res.stars);
     $("resTitle").textContent = res.stars >= 1 ? "VICTORY!" : "DEFEAT";
-    $("resSub").textContent = `${res.base.name} — ${res.pct}% • ${res.duration}s • Lost ${res.troopsLost}/${res.troopsTotal} troops`;
+    const dep = typeof res.troopsDeployed === "number" ? res.troopsDeployed : res.troopsTotal;
+    const unused = res.troopsUndeployed > 0 ? ` • ${res.troopsUndeployed} unused` : "";
+    $("resSub").textContent = `${res.base.name} — ${res.pct}% • ${res.duration}s • Lost ${res.troopsLost}/${dep} deployed${unused}`;
     $("resRewards").innerHTML = `<div class="rew-chip">+${res.gold}g</div><div class="rew-chip">+${res.gems} Gems</div><div class="rew-chip">+${res.trophies} Trophies</div>${res.stolen ? `<div class="rew-chip" style="border-color:#c084fc;">STOLE ${res.stolen.name}!</div>` : ""}`;
     const rep = $("resReport");
     const tips = res.coachTips && res.coachTips.length ? res.coachTips : [];

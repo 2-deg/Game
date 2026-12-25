@@ -172,7 +172,7 @@
       this.rageCd = 0;
       this.rageTimer = 0;
       this.speedMult = 1;
-      this.eventIdx = 0;
+      this.eventIdx = 1; // start on luck_surge instead of instant free Gold Rush on reload!
       this.eventTimer = 90;
 
       // Sync audio settings from save
@@ -265,7 +265,7 @@
       m += this.guardianBonus("goldMult");
       const sk = this.currentSkin();
       if (sk.goldMult) m += sk.goldMult;
-      if (this.currentEvent().id === "gold_rush") m *= 2.0;
+      if (this.currentEvent().id === "gold_rush") m *= 1.5;
       return m;
     }
     dmgMult() {
@@ -279,7 +279,7 @@
     spdMult() {
       let m = this.hasPerk("swift_army") ? 1.25 : 1.0;
       if (this.hasResearch("war_drills")) m *= 1.15;
-      if (this.currentEvent().id === "battle_fury") m *= 1.35;
+      if (this.currentEvent().id === "battle_fury") m *= 1.28;
       if (this.rageTimer > 0) m *= 1.4;
       return m;
     }
@@ -303,18 +303,23 @@
       let p = 0;
       (this.save.pedestals || []).forEach((gid) => {
         const g = gid ? this.guardianDef(gid) : null;
-        if (g) p += g.cps * (1 + (this.guardianEvo(gid) - 1) * 0.45);
+        if (g) p += g.cps * (1 + (this.guardianEvo(gid) - 1) * 0.30);
       });
-      return p;
+      return Math.round(p * 10) / 10;
     }
-    totalCps() {
+    baseCps() {
       let c = this.pedestalCps();
       this.buildings.forEach((b) => {
         if (b.hp <= 0) return;
         const d = M.BUILDINGS[b.type];
         if (d && d.cps) c += d.cps[Math.min(b.lv - 1, d.cps.length - 1)] || 0;
       });
-      return c * this.goldMult();
+      return c;
+    }
+    totalCps() {
+      // Never stack temporary Gold Rush wildly on top of Guardians — cap total passive mult reasonably
+      const mult = Math.min(2.4, this.goldMult());
+      return Math.round(this.baseCps() * mult);
     }
 
     persist() {
@@ -335,10 +340,15 @@
 
     checkOffline() {
       const away = Math.floor((Date.now() - (this.save.lastTs || Date.now())) / 1000);
-      const cps = this.totalCps();
-      if (away >= 30 && cps > 0) {
-        const resBoost = this.hasResearch("eco_tithe") ? 1.25 : 1.0;
-        const gain = Math.floor(Math.min(away, 6 * 3600) * cps * 0.65 * resBoost);
+      const cps = this.baseCps(); // strictly unboosted base income (never multiplied by live events!)
+      if (away >= 60 && cps > 0) {
+        const resBoost = this.hasResearch("eco_tithe") ? 1.2 : 1.0;
+        const keep = this.getKeep("player");
+        const keepLv = keep ? keep.lv : 1;
+        const mines = this.buildings.filter((b) => b.type === "mine").length;
+        const cap = Math.max(220, keepLv * 320 + mines * 120);
+        const raw = Math.floor(Math.min(away, 2 * 3600) * cps * 0.35 * resBoost);
+        const gain = Math.min(cap, raw);
         if (gain >= 15) {
           this.save.gold += gain;
           this.addFloat(7.5, 3.6, `Welcome back! +${gain}g`, "#ffd84d", 1.35);
@@ -1164,8 +1174,9 @@
       for (const p of pool) { roll -= p.w; if (roll <= 0) { pickedRar = p.r; break; } }
       const gPool = M.GUARDIANS.filter((g) => g.rar === pickedRar);
       const guardian = gPool[Math.floor(Math.random() * gPool.length)];
-      const gold = Math.round((45 + order.indexOf(pickedRar) * 140) * this.goldMult());
-      const gems = order.indexOf(pickedRar) >= 3 ? 12 : (Math.random() < 0.45 ? 5 : 0);
+      const goldTable = [45, 85, 150, 240, 380, 600];
+      const gold = goldTable[Math.max(0, order.indexOf(pickedRar))] || 45;
+      const gems = order.indexOf(pickedRar) >= 3 ? 10 : (Math.random() < 0.4 ? 4 : 0);
       return { rar: M.RARITIES[pickedRar] || M.RARITIES.common, rarId: pickedRar, guardian, gold, gems };
     }
 
@@ -1215,13 +1226,19 @@
       return true;
     }
 
-    triggerHeroDash() {
-      const h = this.units.find((u) => u.team === "player" && u.type === "hero" && u.hp > 0 && u.isPrimaryHero) || this.units.find((u) => u.team === "player" && u.type === "hero" && u.hp > 0);
-      if (!h || this.dashCd > 0) return false;
+    triggerHeroDash(heroUnitId = null) {
+      const h = heroUnitId
+        ? this.units.find((u) => u.id === heroUnitId && u.team === "player" && u.type === "hero" && u.hp > 0)
+        : (this.units.find((u) => u.team === "player" && u.type === "hero" && u.hp > 0 && u.isPrimaryHero) || this.units.find((u) => u.team === "player" && u.type === "hero" && u.hp > 0));
+      if (!h) return false;
+      const useGlobal = !heroUnitId || h.isPrimaryHero;
+      if (useGlobal ? this.dashCd > 0 : (h.skillCd || 0) > 0) return false;
       const hd = this.heroDef(h.heroId || this.save.activeHeroId);
       const sk = this.heroSkillDef(hd.id);
       const baseCd = hd.id === "dragonlord" ? 7.0 : (hd.id === "phoenix" ? 6.0 : 4.2);
-      this.dashCd = baseCd * this.spellCdMult() * ((sk && sk.cdMult) || 1);
+      const cdVal = baseCd * this.spellCdMult() * ((sk && sk.cdMult) || 1);
+      if (useGlobal) this.dashCd = cdVal;
+      h.skillCd = cdVal;
       this.shake = Math.max(this.shake, 0.65);
       this.hitstop = 0.045;
       const arcMult = this.hasResearch("arc_prism") ? 1.28 : 1.0;
@@ -1592,6 +1609,9 @@
           this.dropCoin(b.x, b.y, loot);
           this.logBattleEvent(`Destroyed ${M.BUILDINGS[b.type].name}`);
           if (b.type === "keep") this.raidKeepDead = true;
+        }
+        if (this.mode === "home" && b.type === "mine" && b.team === "player") {
+          if (this.cb.onToast) this.cb.onToast("Gold Mine destroyed! Income lowered until wave ends.");
         }
         if (this.mode === "home" && b.type === "keep") {
           this.phase = "gameover";
@@ -1982,6 +2002,7 @@
         u.slowTimer = Math.max(0, (u.slowTimer || 0) - dt);
         u.stunTimer = Math.max(0, (u.stunTimer || 0) - dt);
         u.exposedTimer = Math.max(0, (u.exposedTimer || 0) - dt);
+        u.skillCd = Math.max(0, (u.skillCd || 0) - dt);
         if ((u.burnTimer || 0) > 0) {
           u.burnTimer -= dt;
           if (Math.random() < dt * 2.5) this.damageUnit(u, Math.max(3, Math.round(u.maxHp * 0.03)), false, "fire");
@@ -2183,6 +2204,8 @@
       }
       const prev = this.save.raidStars[this.raidBase.id] || 0;
       if (stars > prev) this.save.raidStars[this.raidBase.id] = stars;
+      const remTroops = Object.values(this.raidTroopBudget).reduce((a, b) => a + b, 0);
+      const troopsDeployed = Math.max(0, this.raidInitialTroops - remTroops);
       const report = {
         stars,
         pct: Math.min(100, Math.round(pct * 100)),
@@ -2195,6 +2218,8 @@
         destroyed: this.raidDestroyed,
         totalBuildings: this.raidTotalBuildings,
         troopsLost: this.raidTroopsLost,
+        troopsDeployed,
+        troopsUndeployed: remTroops,
         troopsTotal: this.raidInitialTroops,
         events: this.battleEvents.slice()
       };

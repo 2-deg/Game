@@ -1,37 +1,37 @@
 # CROWNVALE — The Sunward Isles
 
-A sunlit 2.5D fantasy archipelago strategy game combining base building, branching tower defense, active heroes, fortress scouting & raids, collectible Guardians, and kingdom research.
+An original living 2.5D fantasy kingdom-building, hero-defense, exploration, and raid strategy game built with vanilla HTML5 Canvas, modular JavaScript, and Web Audio — zero external frameworks or backend dependencies required.
 
-**Live site:** https://mindisles.onrender.com (auto-deploys from `main` via `render.yaml`)
+## Highlights
 
-## Design Pillars (Original Implementation)
-Inspired by the design *principles* (not assets or clones) of:
-- **Clash of Clans:** Persistent evolving kingdom, base layout repositioning (`MOVE`), Keep courtyard evolution, Academy research, meaningful upgrade paths.
-- **Boom Beach:** World map territories, pre-battle scouting & fortress previews, troop-capacity loadout customization, tactical Rally Flare.
-- **Kingdom Rush:** Distinct enemy roles, damage categories/resistances, multi-phase bosses with ground telegraph rings, handcrafted hero silhouettes & skills.
-- **Bloons TD 6:** Branching Lv.3 tower specializations (e.g., *Longbow Marksman* vs *Gale Volley*, *Siege Mortar* vs *Sky Shrapnel*, *Glacier Spire* vs *Tempest Coil*), multiple defense modes (*Endless Tide*, *Titan Trials*, *Iron Challenge*).
+- **Living Organic Kingdom (`src/renderer.js`):** Offscreen-cached curved archipelago island with coral reefs, golden sandy beach rim, stratified cliffs, animated southern waterfall, meadow stream with arched timber footbridge, golden wheat farm with spinning windmill, Sunstone Ruin, sailing merchant caravel, moored fishing boat, varied trees, chimney smoke, drifting clouds, butterflies, birds, dynamic day/night & weather cycles.
+- **Hero Deployment Tiles (`src/simulation.js`, `src/main.js`):** Construct and upgrade circular carved stone bastion platforms (`Lv.1 → Lv.3`, `+8% / +20% / +36% HP` and `+5% / +14% / +26% DMG` auras). Drag-and-drop on desktop or tap-to-move on mobile; station any unlocked Hero from your roster; field multiple Heroes simultaneously with independent skill cooldowns and guard-perimeter return AI.
+- **Hero Progression & Skill Trees (`src/lore.js`, `src/sprites.js`):** 6 unique Heroes (`Commander`, `Flame Valkyrie`, `Frost Archmage`, `Storm Titan`, `Phoenix Queen`, `Dragonlord`), each with 2 branching skill specializations, personal quests, weapon-tier visual aura rings, and skins.
+- **Branching Tower Defense & Economy Balance (`src/maps.js`, `src/simulation.js`):** 11 constructible structures (`Keep`, `Hero Platform`, `Archer Tower`, `Cannon`, `Arcane Spire`, `Healing Shrine`, `Barracks`, `Academy`, `Frost Trap`, `Gold Mine`, `Stone Wall`) with Lv.3 specializations, Research Academy tech tree, smoothed Wave 1 → Wave 2 ramp, capped offline earnings (2h max, unboosted base income), and balanced Relic payouts.
+- **Illustrated World Map & Distinct Fortresses (`src/main.js`, `src/maps.js`):** Canvas-rendered Sunward Isles archipelago with compass rose, dashed sea routes, foggy islets, clickable Sea Treasure chests, organic Scout minimaps with red tower coverage rings and legend, and 5 distinct raidable fortresses (`Oakwatch Camp`, `Timber Fort`, basalt `Iron Bastion`, volcanic `Sunfire Citadel`, and the 3-phase `Emperor Titan` boss with `⚠ DODGE!` telegraphs, Frost/Stun interrupts, and `EXPOSED! (+45% DMG)` vulnerability windows).
+- **Guardian Sanctuary & Illustrated Mystery Relics (`src/sprites.js`, `src/main.js`):** 12 procedural Guardians across 6 rarity tiers (`common` → `prismatic`) living in biome habitats where they roam, hop, and rest (`zZ`). Cracking Mystery Relics displays a progressive animated chest opening with exact-once reward persistence and safe dismissal.
+- **Mobile-First Controls & Audio (`src/ui.css`, `src/audio.js`):** Full-island portrait framing (`390×844` shows both East and West piers cleanly), pinch-to-zoom, pan, landscape support, accessibility settings (UI scale, large text, reduced motion, color-independent markers), JSON backup/restore, and synthesized Web Audio with independent SFX, Dorian harp music, and ocean surf ambience sliders.
 
-## Implemented in v4 (Verified)
-- **Living 2.5D Archipelago (`src/renderer.js`, `src/sprites.js`):** Animated ocean, coral shallows, cliffs, evolving Keep courtyard, glowing lanterns at dusk/night, auto-connecting stone walls, walking villagers, soaring seabirds, day/dusk/night cycle, blossom petal/rain weather, placement ghost & range rings.
-- **Procedural Character & Creature Art (`src/sprites.js`):** Handcrafted vector/canvas silhouettes for all 6 Heroes (*Commander, Flame Valkyrie, Frost Archmage, Storm Titan, Phoenix Queen, Dragonlord*), all 12 Guardians (Stages I–III), and specialized enemies/bosses — plus live portrait canvases in UI halls.
-- **10 Buildings & Branching Specializations (`src/maps.js`, `src/simulation.js`):** Keep, Gold Mine, Archer Tower (*Marksman / Volley*), Cannon (*Mortar / Shrapnel*), Arcane Spire (*Glacier / Tempest chain lightning*), Healing Shrine, Barracks, Academy, Frost Trap, Stone Wall.
-- **Combat Depth:** Damage categories (`physical`, `pierce`, `magic`, `siege`, `fire`, `frost`), armor/shield shredding, elemental weaknesses/resistances, stun/slow/burn statuses, enemy Tide Priest healers, Necromancer summoners, flying Sky Wyrms, and multi-phase bosses (*Warlord Ironfang*, *Emperor Titan*) with crimson ground telegraph rings.
-- **World Map, Scout & Raids (`src/lore.js`, `src/main.js`):** Interactive nautical archipelago map of 5 rival kingdoms, miniature fortress layout scout canvas, enemy intel & weaknesses, custom army loadout builder, Rally Flare, Hero active skills during raids, and post-battle timeline report.
-- **Guardian Sanctuary:** Habitats with active battlefield synergies, 12-entry Codex, Stage I→III duplicate Evolution, 3→1 rarity Fusion, and timed Expeditions.
-- **Bespoke Fantasy UI (`src/template.html`, `src/ui.css`, `src/icons.js`):** Distinct themed halls (*Hero Hall*, *Blacksmith Forge*, *Training Ground*, *Academy Research*, *Guardian Sanctuary*, *Mission Board*, *World Map*, *Mystery Relics* with transparent rarity odds table, *Kingdom Journey*, and *Settings*).
-- **Audio & Accessibility (`src/audio.js`):** Procedural Dorian harp music, filtered ocean surf ambience, and SFX with independent volume controls; larger text, reduced motion, color-independent markers, UI scaling, graphics quality toggle, skip-able tutorial, and guarded Reset inside Settings.
-- **Persistence v2:** Automatic integer-grid save sanitization (auto-heals legacy drifted saves without losing progress), v1→v2 save migration, and JSON Export/Import backup.
+## Architecture & Build
 
-## Lightweight / Procedural Elements
-- Artwork and audio are synthesized procedurally via HTML5 Canvas and Web Audio so the entire game bundles cleanly into one fast, offline-friendly `index.html` (~300 KB) with zero external downloads.
-- Enemy fortresses and scouting are deterministic handcrafted AI territories (not live player bases).
-- Battle reports show a compact key-event timeline rather than frame-by-frame video replays.
+All runtime modules live under `src/` and bundle cleanly into the committed static `index.html` deployed by Render (`render.yaml`):
 
-## Future Proposals (Not Yet Implemented)
-- Authoritative online multiplayer backend (e.g., Colyseus/Socket.io server) for live PvP raiding, leaderboards, and alliances.
-- Hand-painted raster sprite sheets and recorded orchestral stems if expanding to native Android APK packaging.
-- Frame-by-frame scrubbable battle replay viewer.
+```bash
+for f in src/*.js; do node --check "$f" || exit 1; done
+python3 build.py
+```
 
-## Local Build & Structure
-- Run `python3 build.py` to bundle `src/` into `index.html` (required before pushing to `main`).
-- Core source modules: `src/icons.js`, `src/lore.js`, `src/pathfinding.js`, `src/fsm.js`, `src/audio.js`, `src/maps.js`, `src/sprites.js`, `src/simulation.js`, `src/renderer.js`, `src/main.js`, `src/template.html`, `src/ui.css`.
+### Key Modules
+
+- `src/maps.js` — Grid layouts, buildings, Heroes, enemies, 5 raid fortresses, Guardians, waves, and Trophy Road.
+- `src/lore.js` — Regions, Hero lore, branching skill trees, personal quests, habitats, tower branches, Research tree, and sea treasures.
+- `src/sprites.js` — Procedural Canvas silhouettes for Heroes, Guardians, Mystery Relic chest animation, and color safety guards.
+- `src/audio.js` — Synthesized Web Audio SFX, Dorian harp loop, and ocean ambience.
+- `src/simulation.js` — Decoupled authoritative-style simulation, `v3` save migration, multi-hero platform AI, economy caps, boss telegraphs, and Defeat Coach.
+- `src/renderer.js` — Offscreen-cached organic 2.5D terrain renderer, windmill, waterfall, boats, habitats, active citizens, and particles.
+- `src/main.js`, `src/template.html`, `src/ui.css` — DOM controller, modals, illustrated World Map, Scout preview, touch/drag handlers, and responsive HUD.
+
+## Current Limitations
+
+- Visuals and audio are procedural Canvas 2D / Web Audio (no external raster sprite sheets or recorded music stems).
+- Local-first persistence via `localStorage` with JSON backup/restore; no online multiplayer backend.

@@ -63,9 +63,7 @@
       const availH = Math.max(200, h - padTop - padBot);
 
       const fitBoth = Math.min(availW / this.sim.cols, availH / this.sim.rows);
-      const divW = this.sim.mode === "raid" ? 15.2 : 14.0;
-      const fitHeightBoost = Math.min(availH / (this.sim.rows * 1.15), availW / divW);
-      this.baseTileSize = portrait ? Math.max(fitBoth, fitHeightBoost) : Math.max(26, Math.min(84, fitBoth));
+      this.baseTileSize = portrait ? Math.max(20, fitBoth * 0.96) : Math.max(26, Math.min(84, fitBoth));
       if (resetCam) {
         this.zoom = 1.0;
         this.camX = this.sim.cols / 2;
@@ -452,8 +450,19 @@
       // 3. Animated Cascading Waterfall along the Southern Cliffside + Rising Foam Mist!
       this.drawWaterfall(4.2, 8.95, t);
 
-      // 4. Bobbing Fishing Boat moored beside the Southern Pier!
+      // 4. Bobbing Fishing Boat moored beside the Southern Pier & Spinning Windmill by Wheat Farm!
       this.drawFishingBoat(8.75, 9.25, t, nightAmt);
+      if (s.mode === "home") this.drawWindmill(12.95, 5.75, t);
+      // Scorched rubble scars under destroyed buildings
+      s.buildings.forEach((b) => {
+        if (b.hp > 0) return;
+        const rx = this.offsetX + b.x * ts, ry = this.offsetY + b.y * ts;
+        ctx.fillStyle = "rgba(30,24,20,0.48)";
+        ctx.beginPath(); ctx.ellipse(rx, ry + ts * 0.08, ts * 0.42, ts * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(120,113,108,0.68)";
+        ctx.fillRect(rx - ts * 0.2, ry - ts * 0.05, ts * 0.16, ts * 0.12);
+        ctx.fillRect(rx + ts * 0.06, ry + ts * 0.02, ts * 0.14, ts * 0.1);
+      });
 
       // 5. Raid Outer Deployment Cyan Rim (ONLY in Raid Mode!)
       if (s.mode === "raid" && (s.phase === "raid_prep" || s.phase === "raid_active")) {
@@ -739,6 +748,41 @@
       ctx.arc(x - w * 0.2, y + h, ts * (0.14 + Math.sin(t * 6) * 0.03), 0, Math.PI * 2);
       ctx.arc(x + w * 0.15, y + h + 2, ts * (0.16 + Math.cos(t * 5) * 0.03), 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    drawWindmill(gx, gy, t) {
+      const ctx = this.ctx, ts = this.tileSize;
+      const x = this.offsetX + gx * ts, y = this.offsetY + gy * ts;
+      ctx.save();
+      ctx.translate(x, y);
+      // Soft directional shadow
+      ctx.fillStyle = "rgba(18,34,14,0.32)";
+      ctx.beginPath(); ctx.ellipse(ts * 0.1, ts * 0.16, ts * 0.34, ts * 0.15, 0, 0, Math.PI * 2); ctx.fill();
+      // Tapered stone-and-timber tower
+      ctx.fillStyle = "#d6cec0"; ctx.strokeStyle = "#44403c"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-ts * 0.16, -ts * 0.56); ctx.lineTo(ts * 0.16, -ts * 0.56); ctx.lineTo(ts * 0.26, ts * 0.14); ctx.lineTo(-ts * 0.26, ts * 0.14); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#b45309";
+      ctx.beginPath(); ctx.arc(0, -ts * 0.56, ts * 0.19, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Door
+      ctx.fillStyle = "#452d19";
+      ctx.fillRect(-ts * 0.08, -ts * 0.06, ts * 0.16, ts * 0.2);
+      // Animated spinning 4-blade canvas sails!
+      ctx.save();
+      ctx.translate(0, -ts * 0.5);
+      ctx.rotate(t * 0.9);
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.strokeStyle = "#5c3a1e"; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -ts * 0.44); ctx.stroke();
+        ctx.fillStyle = "rgba(254,243,199,0.92)";
+        ctx.fillRect(2, -ts * 0.42, ts * 0.11, ts * 0.3);
+        ctx.strokeStyle = "#92400e"; ctx.lineWidth = 0.8;
+        ctx.strokeRect(2, -ts * 0.42, ts * 0.11, ts * 0.3);
+      }
+      ctx.fillStyle = "#78350f";
+      ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.restore();
     }
 
     drawFishingBoat(gx, gy, t, nightAmt) {
