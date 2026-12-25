@@ -63,8 +63,8 @@
       const availH = Math.max(200, h - padTop - padBot);
 
       const fitBoth = Math.min(availW / this.sim.cols, availH / this.sim.rows);
-      const divW = this.sim.mode === "raid" ? 14.6 : 8.2;
-      const fitHeightBoost = Math.min(availH / (this.sim.rows * 1.1), availW / divW);
+      const divW = this.sim.mode === "raid" ? 15.2 : 14.0;
+      const fitHeightBoost = Math.min(availH / (this.sim.rows * 1.15), availW / divW);
       this.baseTileSize = portrait ? Math.max(fitBoth, fitHeightBoost) : Math.max(26, Math.min(84, fitBoth));
       if (resetCam) {
         this.zoom = 1.0;
@@ -280,8 +280,11 @@
         }
       }
 
-      // Ancient Sunstone Ruin landmark in the northwest grove (world-building storytelling!)
+      // Ancient Sunstone Ruin landmark in the northwest grove + Golden Wheat Farm + Stream feeding southern waterfall!
       if (this.sim.mode === "home") {
+        // Soft elevated grassy terrace under NW ruin
+        ctx.fillStyle = "rgba(42,88,36,0.22)";
+        ctx.beginPath(); ctx.ellipse(2.6 * ts, 2.55 * ts, ts * 1.35, ts * 0.78, -0.1, 0, Math.PI * 2); ctx.fill();
         const rx = 2.6 * ts, ry = 2.5 * ts;
         ctx.fillStyle = "rgba(20,38,24,0.28)";
         ctx.beginPath(); ctx.ellipse(rx, ry + ts * 0.18, ts * 0.72, ts * 0.34, 0, 0, Math.PI * 2); ctx.fill();
@@ -290,9 +293,53 @@
         rr(ctx, rx + ts * 0.27, ry - ts * 0.42, ts * 0.18, ts * 0.5, 3); ctx.fill();
         ctx.fillStyle = "#cbd5e1";
         rr(ctx, rx - ts * 0.52, ry - ts * 0.62, ts * 1.04, ts * 0.16, 4); ctx.fill();
-        // Faint cyan sun-rune carved on the arch
         ctx.fillStyle = "rgba(56,189,248,0.65)";
         ctx.beginPath(); ctx.arc(rx, ry - ts * 0.54, 4, 0, Math.PI * 2); ctx.fill();
+
+        // Sparkling meadow stream winding south into the waterfall + arched timber footbridge!
+        ctx.save();
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineCap = "round";
+        ctx.lineWidth = ts * 0.42;
+        ctx.beginPath();
+        ctx.moveTo(3.4 * ts, 5.2 * ts);
+        ctx.quadraticCurveTo(3.8 * ts, 7.1 * ts, 4.2 * ts, 9.1 * ts);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(224,242,254,0.45)";
+        ctx.lineWidth = ts * 0.14;
+        ctx.beginPath();
+        ctx.moveTo(3.4 * ts, 5.2 * ts);
+        ctx.quadraticCurveTo(3.8 * ts, 7.1 * ts, 4.2 * ts, 9.1 * ts);
+        ctx.stroke();
+        // Arched wooden footbridge crossing stream
+        ctx.fillStyle = "#7c4a26";
+        ctx.strokeStyle = "#3b2312";
+        ctx.lineWidth = 2;
+        rr(ctx, 3.4 * ts, 6.72 * ts, ts * 0.85, ts * 0.42, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#a66f3e";
+        for (let i = 0; i < 4; i++) ctx.fillRect(3.48 * ts + i * ts * 0.18, 6.76 * ts, ts * 0.12, ts * 0.34);
+        ctx.restore();
+
+        // Sunlit golden wheat farm patch (tended by the Farmer citizen, clear of tree at 11,6!)
+        const fx = 12.12 * ts, fy = 6.02 * ts, fw = ts * 1.65, fh = ts * 1.12;
+        ctx.fillStyle = "#6e4e2d";
+        ctx.strokeStyle = "#4d351c";
+        ctx.lineWidth = 3;
+        rr(ctx, fx, fy, fw, fh, 10); ctx.fill(); ctx.stroke();
+        for (let row = 0; row < 4; row++) {
+          ctx.fillStyle = row % 2 === 0 ? "#facc15" : "#eab308";
+          for (let col = 0; col < 7; col++) {
+            const wx = fx + 14 + col * (fw - 28) / 6;
+            const wy = fy + 12 + row * (fh - 24) / 3;
+            ctx.beginPath(); ctx.ellipse(wx, wy, 6, 4, 0.25, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        // Wooden fence posts around farm edge
+        ctx.fillStyle = "#5c3a1e";
+        for (let i = 0; i <= 4; i++) {
+          ctx.fillRect(fx + i * (fw / 4) - 3, fy - 5, 6, 10);
+          ctx.fillRect(fx + i * (fw / 4) - 3, fy + fh - 5, 6, 10);
+        }
       }
 
       // Soft cliff-rim hanging emerald vines
@@ -439,17 +486,22 @@
         ctx.restore();
       }
 
-      // 7. Boss Ground Telegraph Warning Rings
+      // 7. Boss Ground Telegraph Warning Rings (clear DODGE / INTERRUPT warning!)
       s.telegraphs.forEach((tg) => {
         const cx = this.offsetX + tg.x * ts, cy = this.offsetY + tg.y * ts;
         const p = Math.min(1, tg.t / tg.dur);
         ctx.save();
-        ctx.fillStyle = `rgba(244,63,94,${0.15 + p * 0.22})`;
+        ctx.fillStyle = `rgba(244,63,94,${0.14 + p * 0.24})`;
         ctx.beginPath(); ctx.arc(cx, cy, tg.r * ts, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = tg.color; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(cx, cy, tg.r * ts * p, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([6, 6]);
         ctx.beginPath(); ctx.arc(cx, cy, tg.r * ts, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = `800 ${Math.max(10, Math.round(ts * 0.22))}px "Space Grotesk", sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = "#fef08a";
+        ctx.fillText(tg.ownerId ? "⚠ DODGE!" : "⚠", cx, cy - tg.r * ts * 0.35);
         ctx.restore();
       });
 
@@ -472,36 +524,69 @@
         ctx.restore();
       }
 
-      // 9. Placement Ghost + Tower Range Ring Preview
+      // 9. Placement Ghost (SQUARE tactical tile for buildings & Hero Platforms!) + Range Preview
       if (this.hoverTile && s.mode === "home" && ghostType) {
         const { gx, gy } = this.hoverTile;
         const ok = s.canBuildAt(gx, gy);
         const x = this.offsetX + gx * ts, y = this.offsetY + gy * ts;
-        ctx.fillStyle = ok ? "rgba(74,222,128,0.34)" : "rgba(248,113,113,0.38)";
-        rr(ctx, x + 2, y + 2, ts - 4, ts - 4, 8); ctx.fill();
-        ctx.strokeStyle = ok ? "#4ade80" : "#ef4444"; ctx.lineWidth = 2.4; ctx.stroke();
-        const def = M.BUILDINGS[ghostType];
-        if (def && def.range) {
-          const rPx = (def.range[0] + s.academyBonusRange()) * ts;
-          ctx.fillStyle = "rgba(255,240,145,0.1)"; ctx.strokeStyle = "rgba(255,240,145,0.7)"; ctx.lineWidth = 1.8;
-          ctx.beginPath(); ctx.arc(x + ts * 0.5, y + ts * 0.5, rPx, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        const isHeroTile = ghostType === "hero_tile";
+        ctx.fillStyle = ok ? (isHeroTile ? "rgba(56,189,248,0.34)" : "rgba(74,222,128,0.34)") : "rgba(248,113,113,0.38)";
+        rr(ctx, x + 2, y + 2, ts - 4, ts - 4, isHeroTile ? 6 : 8); ctx.fill();
+        ctx.strokeStyle = ok ? (isHeroTile ? "#38bdf8" : "#4ade80") : "#ef4444"; ctx.lineWidth = 2.8; ctx.stroke();
+        if (isHeroTile) {
+          // Corner bracket markers emphasizing square placement tile!
+          ctx.strokeStyle = ok ? "#fef08a" : "#fca5a5"; ctx.lineWidth = 2.2;
+          const cl = ts * 0.22;
+          ctx.beginPath();
+          ctx.moveTo(x + 2, y + 2 + cl); ctx.lineTo(x + 2, y + 2); ctx.lineTo(x + 2 + cl, y + 2);
+          ctx.moveTo(x + ts - 2 - cl, y + 2); ctx.lineTo(x + ts - 2, y + 2); ctx.lineTo(x + ts - 2, y + 2 + cl);
+          ctx.moveTo(x + 2, y + ts - 2 - cl); ctx.lineTo(x + 2, y + ts - 2); ctx.lineTo(x + 2 + cl, y + ts - 2);
+          ctx.moveTo(x + ts - 2 - cl, y + ts - 2); ctx.lineTo(x + ts - 2, y + ts - 2); ctx.lineTo(x + ts - 2, y + ts - 2 - cl);
+          ctx.stroke();
+          const lv = this.movingBuilding ? (this.movingBuilding.lv || 1) : 1;
+          const gRad = (M.BUILDINGS.hero_tile.guardRadius[Math.min(lv - 1, 2)] || 3.2) * ts;
+          ctx.fillStyle = "rgba(56,189,248,0.12)"; ctx.strokeStyle = "rgba(125,211,252,0.82)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(x + ts * 0.5, y + ts * 0.5, gRad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else {
+          const def = M.BUILDINGS[ghostType];
+          if (def && def.range) {
+            const rPx = (def.range[0] + s.academyBonusRange()) * ts;
+            ctx.fillStyle = "rgba(255,240,145,0.1)"; ctx.strokeStyle = "rgba(255,240,145,0.7)"; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.arc(x + ts * 0.5, y + ts * 0.5, rPx, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
         }
       }
       if (this.selectedTile) {
         const { gx, gy } = this.selectedTile;
         const x = this.offsetX + gx * ts, y = this.offsetY + gy * ts;
-        ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2.8;
-        rr(ctx, x + 2, y + 2, ts - 4, ts - 4, 9); ctx.stroke();
         const b = s.getBuildingAt(gx, gy);
-        if (b) {
-          const def = M.BUILDINGS[b.type];
-          if (def && def.range) {
-            let rng = def.range[Math.min(b.lv - 1, def.range.length - 1)] + (b.team === "player" ? s.academyBonusRange() : 0);
-            if (b.type === "archer" && b.branch === "sniper") rng *= 1.35;
-            ctx.fillStyle = "rgba(255,240,145,0.12)"; ctx.strokeStyle = "rgba(255,240,145,0.76)"; ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.arc(this.offsetX + b.x * ts, this.offsetY + b.y * ts, rng * ts, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        if (b && b.type === "hero_tile") {
+          const sk = b.heroId ? s.heroSkillDef(b.heroId) : null;
+          const gRad = ((M.BUILDINGS.hero_tile.guardRadius[Math.min(b.lv - 1, 2)] || 3.2) + ((sk && sk.rangeAdd) || 0)) * ts;
+          ctx.fillStyle = "rgba(56,189,248,0.11)"; ctx.strokeStyle = "rgba(250,204,21,0.88)"; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(this.offsetX + b.x * ts, this.offsetY + b.y * ts, gRad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = "#fde047"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(this.offsetX + b.x * ts, this.offsetY + b.y * ts, ts * 0.54, 0, Math.PI * 2); ctx.stroke();
+        } else {
+          ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2.8;
+          rr(ctx, x + 2, y + 2, ts - 4, ts - 4, 9); ctx.stroke();
+          if (b) {
+            const def = M.BUILDINGS[b.type];
+            if (def && def.range) {
+              let rng = def.range[Math.min(b.lv - 1, def.range.length - 1)] + (b.team === "player" ? s.academyBonusRange() : 0);
+              if (b.type === "archer" && b.branch === "sniper") rng *= 1.35;
+              ctx.fillStyle = "rgba(255,240,145,0.12)"; ctx.strokeStyle = "rgba(255,240,145,0.76)"; ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.arc(this.offsetX + b.x * ts, this.offsetY + b.y * ts, rng * ts, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
           }
         }
+      }
+
+      // 9b. Draw Circular Carved Stone Hero Platforms squarely underneath Heroes!
+      if (s.mode === "home") {
+        s.buildings.forEach((b) => {
+          if (b.hp > 0 && b.type === "hero_tile") this.drawHeroPlatform(b, t, nightAmt);
+        });
       }
 
       // Rally Flare flag
@@ -513,7 +598,7 @@
         ctx.beginPath(); ctx.moveTo(rx + 1, ry - ts * 0.55); ctx.lineTo(rx + ts * 0.3, ry - ts * 0.42); ctx.lineTo(rx + 1, ry - ts * 0.28); ctx.closePath(); ctx.fill();
       }
 
-      // 10. Depth-Sorted Drawables (Guardians gently roam around pedestals!)
+      // 10. Depth-Sorted Drawables (Guardians roam inside physical biome habitats!)
       const drawList = [];
       if (s.mode === "home" && M.PEDESTAL_SPOTS) {
         M.PEDESTAL_SPOTS.forEach((sp, i) => {
@@ -539,7 +624,7 @@
           }
         }
       }
-      s.buildings.forEach((b) => { if (b.hp > 0) drawList.push({ y: b.y, fn: () => this.drawBuilding(b, t, nightAmt) }); });
+      s.buildings.forEach((b) => { if (b.hp > 0 && b.type !== "hero_tile") drawList.push({ y: b.y, fn: () => this.drawBuilding(b, t, nightAmt) }); });
       s.units.forEach((u) => { if (u.hp > 0) drawList.push({ y: u.y, fn: () => this.drawUnit(u, t, settings.colorblind) }); });
       s.coins.forEach((c) => drawList.push({ y: c.y + 0.2, fn: () => this.drawCoin(c, t) }));
       drawList.sort((a, b) => a.y - b.y);
@@ -708,6 +793,68 @@
       }
     }
 
+    drawHeroPlatform(b, t, nightAmt) {
+      const ctx = this.ctx, ts = this.tileSize;
+      const x = this.offsetX + b.x * ts, y = this.offsetY + b.y * ts;
+      const heroCols = {
+        commander: "#38bdf8", valkyrie: "#f97316", frostmage: "#22d3ee",
+        titan: "#818cf8", phoenix: "#fb7185", dragonlord: "#facc15"
+      };
+      const accent = b.heroId ? (heroCols[b.heroId] || "#facc15") : "#94a3b8";
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Soft cast shadow
+      ctx.fillStyle = "rgba(12,24,14,0.34)";
+      ctx.beginPath(); ctx.ellipse(0, ts * 0.14, ts * 0.52, ts * 0.26, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Circular Carved Stone Bastion base (beveled 2.5D lip!)
+      ctx.fillStyle = b.lv >= 3 ? "#64748b" : "#57534e";
+      ctx.strokeStyle = "#1f2937"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(0, ts * 0.08, ts * 0.48, ts * 0.24, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = b.lv >= 3 ? "#e2e8f0" : (b.lv === 2 ? "#d6d3d1" : "#b8b2a6");
+      ctx.beginPath(); ctx.ellipse(0, 0, ts * 0.47, ts * 0.22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Glowing Hero-Specific Magic Rune Ring!
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.4;
+      ctx.globalAlpha = 0.65 + Math.sin(t * 3.8) * 0.25;
+      ctx.beginPath(); ctx.ellipse(0, 0, ts * 0.35, ts * 0.16, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Carved stone cardinal notches & rotating rune ticks
+      ctx.fillStyle = b.lv >= 2 ? "#facc15" : "#78716c";
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2 + (b.lv >= 3 ? t * 0.4 : 0);
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * ts * 0.41, Math.sin(a) * ts * 0.19, b.lv >= 2 ? 3.2 : 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Lv.2+ corner braziers / Lv.3 gilded spire crystal glow
+      if (b.lv >= 2) {
+        [-0.38, 0.38].forEach((ox) => {
+          ctx.fillStyle = "#44403c";
+          ctx.fillRect(ox * ts - 3, -ts * 0.18, 6, ts * 0.18);
+          ctx.fillStyle = nightAmt > 0.2 ? "#fef08a" : accent;
+          ctx.beginPath(); ctx.arc(ox * ts, -ts * 0.2, 4 + Math.sin(t * 7 + ox) * 0.8, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+      if (b.lv >= 3) {
+        ctx.strokeStyle = "rgba(250,204,21,0.55)";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.ellipse(0, -ts * 0.04, ts * 0.52, ts * 0.25, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      if (!b.heroId) {
+        ctx.font = `800 ${Math.max(9, Math.round(ts * 0.16))}px "Space Grotesk", sans-serif`;
+        ctx.fillStyle = "#334155"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("HERO", 0, 0);
+      }
+      ctx.restore();
+    }
+
     drawVillager(v, t, nightAmt) {
       const ctx = this.ctx, ts = this.tileSize;
       const x = this.offsetX + v.x * ts;
@@ -722,6 +869,17 @@
       if (v.role === "carrier" || v.role === "miner") {
         ctx.fillStyle = v.role === "miner" ? "#fde047" : "#d97706";
         ctx.fillRect(x + r * 0.3, y - r * 0.4, r * 0.65, r * 0.55);
+      } else if (v.role === "farmer") {
+        ctx.fillStyle = "#eab308"; // straw hat + wheat bundle!
+        ctx.beginPath(); ctx.ellipse(x, y - r * 1.55, r * 0.9, r * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(x + r * 0.35, y - r * 0.2, r * 0.7, r * 0.5);
+      } else if (v.role === "builder") {
+        const sw = Math.sin(t * 14) * 0.45;
+        ctx.save(); ctx.translate(x + r * 0.45, y - r * 0.3); ctx.rotate(sw);
+        ctx.strokeStyle = "#78350f"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r * 1.3); ctx.stroke();
+        ctx.fillStyle = "#94a3b8"; ctx.fillRect(-r * 0.35, -r * 1.5, r * 0.7, r * 0.35);
+        ctx.restore();
       } else if (v.role === "fisher") {
         ctx.strokeStyle = "#5c381c"; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.moveTo(x + r * 0.4, y - r * 0.5); ctx.lineTo(x + ts * 0.45, y + ts * 0.25); ctx.stroke();
@@ -949,10 +1107,25 @@
       if ((u.slowTimer || 0) > 0) { ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.ellipse(x, y + r * 0.42, r * 1.1, r * 0.48, 0, 0, Math.PI * 2); ctx.stroke(); }
       if ((u.stunTimer || 0) > 0) { ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - r * 1.5, r * 0.35, 0, Math.PI * 2); ctx.stroke(); }
 
+      if (u.isBoss && (u.exposedTimer || 0) > 0) {
+        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3.2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.ellipse(x, y + r * 0.42, r * 1.42 + Math.sin(t * 14) * 3, r * 0.65, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
       const hoverY = u.flying ? ts * 0.34 + Math.sin(t * 6 + u.phase) * ts * 0.08 : 0;
       if (u.type === "hero" && SP && SP.drawHeroArt) {
         ctx.save(); ctx.translate(x, y - bob - hoverY); ctx.scale(u.facing, 1);
-        SP.drawHeroArt(ctx, u.heroId || "commander", 0, 0, r * 0.98, t, { cape: u.capeColor, body: this.sim.currentSkin().id !== "royal" ? u.color : null, weapon: u.accent, flash: u.hitFlash > 0, lunge: u.lunge || 0 });
+        SP.drawHeroArt(ctx, u.heroId || "commander", 0, 0, r * 0.98, t, {
+          cape: u.capeColor,
+          body: this.sim.currentSkin().id !== "royal" ? u.color : null,
+          weapon: u.accent,
+          weaponTier: u.weaponTier || 0,
+          skillId: u.skillId || null,
+          auraColor: u.auraColor || null,
+          flash: u.hitFlash > 0,
+          lunge: u.lunge || 0
+        });
         ctx.restore();
       } else {
         ctx.save(); ctx.translate(x, y - bob - hoverY); ctx.scale(u.facing, 1);
@@ -993,23 +1166,61 @@
     drawPedestal(gx, gy, guardian, t, evoStage = 1) {
       const ctx = this.ctx, ts = this.tileSize;
       const x = this.offsetX + gx * ts, y = this.offsetY + gy * ts;
+      const L = root.CV_LORE;
       const rar = guardian ? (M.RARITIES[guardian.rar] || M.RARITIES.common) : null;
+      const meta = guardian && L && L.GUARDIAN_META ? L.GUARDIAN_META[guardian.id] : null;
+      const habId = meta ? meta.habitat : "meadow";
+      const hab = (L && L.HABITATS && L.HABITATS[habId]) || { bg: "#3b6b3a", accent: "#a3e635" };
+
+      ctx.save();
       ctx.fillStyle = "rgba(18,32,14,0.28)";
-      ctx.beginPath(); ctx.ellipse(x, y + ts * 0.18, ts * 0.38, ts * 0.17, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#e6dfd1"; ctx.strokeStyle = rar ? rar.color : "#8c8273"; ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.ellipse(x, y + ts * 0.1, ts * 0.34, ts * 0.15, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(x, y + ts * 0.2, ts * 0.44, ts * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Physical biome habitat patch (meadow moss, reef tidepool, storm slate, crystal shards, ember caldera, prism mosaic!)
+      ctx.fillStyle = guardian ? hab.bg : "#d6d3d1";
+      ctx.strokeStyle = rar ? rar.color : "#8c8273";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.ellipse(x, y + ts * 0.1, ts * 0.42, ts * 0.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      if (guardian) {
+        if (habId === "reef") {
+          ctx.fillStyle = "rgba(56,189,248,0.52)";
+          ctx.beginPath(); ctx.ellipse(x, y + ts * 0.1, ts * 0.3, ts * 0.13, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (habId === "crystal") {
+          ctx.fillStyle = "#67e8f9";
+          ctx.beginPath(); ctx.moveTo(x - ts * 0.28, y + ts * 0.08); ctx.lineTo(x - ts * 0.22, y - ts * 0.14); ctx.lineTo(x - ts * 0.14, y + ts * 0.08); ctx.fill();
+        } else if (habId === "ember") {
+          ctx.strokeStyle = "rgba(251,146,60,0.75)"; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(x - ts * 0.22, y + ts * 0.1); ctx.lineTo(x + ts * 0.12, y + ts * 0.16); ctx.stroke();
+        } else if (habId === "meadow") {
+          ctx.fillStyle = "#ef4444"; // tiny meadow toadstool
+          ctx.beginPath(); ctx.arc(x + ts * 0.28, y + ts * 0.05, 4, Math.PI, 0); ctx.fill();
+        } else if (habId === "prism") {
+          ctx.strokeStyle = "rgba(250,204,21,0.7)"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.ellipse(x, y + ts * 0.1, ts * 0.28, ts * 0.12, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+
       if (guardian && rar && SP && SP.drawGuardian) {
-        // Gentle roaming sway around the habitat stone!
-        const rx = Math.sin(t * 0.85) * ts * 0.12;
-        const ry = Math.cos(t * 0.65) * ts * 0.05;
-        ctx.fillStyle = rar.glow;
-        ctx.beginPath(); ctx.arc(x + rx, y - ts * 0.14 + ry, ts * 0.26 + Math.sin(t * 4) * 2, 0, Math.PI * 2); ctx.fill();
-        SP.drawGuardian(ctx, guardian.id, x + rx, y - ts * 0.14 + ry, ts * 0.64, t, evoStage);
+        // Gentle roam/play cycle with periodic cozy rest nap!
+        const cycle = t % 12;
+        const resting = cycle > 9.4;
+        const rx = resting ? 0 : Math.sin(t * 1.1) * ts * 0.16;
+        const ry = resting ? 0 : -Math.abs(Math.sin(t * 3.0)) * ts * 0.06;
+        ctx.fillStyle = rar.glow || "rgba(250,204,21,0.45)";
+        ctx.beginPath(); ctx.arc(x + rx, y - ts * 0.12 + ry, ts * 0.25 + Math.sin(t * 4) * 2, 0, Math.PI * 2); ctx.fill();
+        SP.drawGuardian(ctx, guardian.id, x + rx, y - ts * 0.12 + ry, ts * (0.62 + (evoStage - 1) * 0.05), resting ? 0 : t, evoStage);
+        if (resting) {
+          ctx.font = `800 ${Math.max(8, Math.round(ts * 0.15))}px "Space Grotesk", sans-serif`;
+          ctx.fillStyle = "#fef08a"; ctx.textAlign = "center";
+          ctx.fillText("zZ", x + ts * 0.22, y - ts * 0.36 - (cycle - 9.4) * 5);
+        }
       } else {
         ctx.font = `800 ${Math.max(11, Math.round(ts * 0.24))}px "Space Grotesk", sans-serif`;
         ctx.fillStyle = "rgba(89,75,58,0.65)"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.fillText("+", x, y + ts * 0.09);
       }
+      ctx.restore();
     }
 
     drawCoin(c, t) {

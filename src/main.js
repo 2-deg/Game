@@ -15,7 +15,7 @@
   const $ = (id) => document.getElementById(id);
 
   const BUILD_CATS = {
-    def: ["archer", "cannon", "barracks", "wall"],
+    def: ["hero_tile", "archer", "cannon", "barracks", "wall"],
     eco: ["mine", "academy"],
     magic: ["arcane", "shrine", "trap"]
   };
@@ -25,6 +25,7 @@
   let selectedBuildType = null;
   let selectedBuildingId = null;
   let movingBuildingId = null;
+  let dragHeroPlat = null;
   let targetingMeteor = false;
   let targetingRally = false;
   let gearTab = "heroes";
@@ -92,13 +93,13 @@
     onWaveClear: (waveNum, bonus) => openPerkDraft(waveNum, bonus),
     onRaidEnd: (res) => openRaidResult(res),
     onGameOver: () => openGameOver(),
-    onHome: () => { selectedBuildType = null; selectedBuildingId = null; movingBuildingId = null; targetingMeteor = false; targetingRally = false; if (ren) { ren.placingType = null; ren.movingBuilding = null; ren.selectedTile = null; } }
+    onHome: () => { selectedBuildType = null; selectedBuildingId = null; movingBuildingId = null; dragHeroPlat = null; targetingMeteor = false; targetingRally = false; if (ren) { ren.placingType = null; ren.movingBuilding = null; ren.selectedTile = null; } }
   });
   ren = new window.CV_RENDER(canvas, sim);
   injectIcons();
   applyDOMAccessibility();
 
-  // ====== MULTI-TOUCH PINCH ZOOM, DRAG PAN & TAP HANDLER ======
+  // ====== MULTI-TOUCH PINCH ZOOM, DRAG PAN, HERO PLATFORM DRAG & TAP HANDLER ======
   const activePtrs = new Map();
   let dragStart = null;
   let dragged = false;
@@ -117,11 +118,21 @@
     if (activePtrs.size === 1) {
       dragStart = { x: p.x, y: p.y, lx: p.x, ly: p.y };
       dragged = false;
+      dragHeroPlat = null;
       downAt = performance.now();
+      // Enable direct drag-and-drop repositioning on Hero Platforms in build mode!
+      if (sim.mode === "home" && sim.phase === "build" && !selectedBuildType && !movingBuildingId && !targetingMeteor) {
+        const hit = ren.screenToGrid(p.x, p.y);
+        const b = sim.getBuildingAt(hit.gx, hit.gy);
+        if (b && b.type === "hero_tile") {
+          dragHeroPlat = { b, active: false };
+        }
+      }
     } else if (activePtrs.size === 2) {
       const pts = [...activePtrs.values()];
       lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       dragged = true;
+      dragHeroPlat = null;
     }
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   });
@@ -142,6 +153,12 @@
     }
     if (activePtrs.size === 1 && dragStart) {
       const moved = Math.hypot(p.x - dragStart.x, p.y - dragStart.y);
+      if (dragHeroPlat && moved > 14) {
+        dragHeroPlat.active = true;
+        dragged = true;
+        ren.movingBuilding = dragHeroPlat.b;
+        return;
+      }
       if (moved > 9) {
         dragged = true;
         ren.panBy(p.x - dragStart.lx, p.y - dragStart.ly);
@@ -152,11 +169,30 @@
   });
 
   function endPtr(e) {
+    const p = canvasPos(e);
+    if (dragHeroPlat && dragHeroPlat.active) {
+      const hit = ren.screenToGrid(p.x, p.y);
+      const ok = sim.moveBuilding(dragHeroPlat.b.id, hit.gx, hit.gy);
+      ren.movingBuilding = null;
+      if (ok) {
+        selectedBuildingId = dragHeroPlat.b.id;
+        ren.selectedTile = { gx: dragHeroPlat.b.gx, gy: dragHeroPlat.b.gy };
+        showToast("Hero Platform repositioned!");
+      } else {
+        showToast("Drop onto an empty green grass tile!");
+      }
+      dragHeroPlat = null;
+      activePtrs.delete(e.pointerId);
+      if (activePtrs.size === 0) dragStart = null;
+      syncUI();
+      return;
+    }
+    dragHeroPlat = null;
     const wasTap = activePtrs.size === 1 && !dragged && (performance.now() - downAt) < 420;
     activePtrs.delete(e.pointerId);
     if (activePtrs.size < 2) lastPinchDist = null;
     if (activePtrs.size === 0) dragStart = null;
-    if (wasTap) handleWorldTap(canvasPos(e));
+    if (wasTap) handleWorldTap(p);
   }
   canvas.addEventListener("pointerup", endPtr);
   canvas.addEventListener("pointercancel", endPtr);
@@ -386,15 +422,25 @@
       $("raidRagLbl").textContent = sim.rageCd > 0 ? `${sim.rageCd.toFixed(0)}s` : "RDY";
     }
 
-    // Selected Building Bar (Upgrade + Branch Specialize + Move + Sell)
+    // Selected Building Bar (Upgrade + Hero Assign + Branch Specialize + Move + Sell)
     const selB = selectedBuildingId && !isRaid ? sim.buildings.find((b) => b.id === selectedBuildingId && b.hp > 0) : null;
     if (selB) {
       const def = M.BUILDINGS[selB.type];
+      const isHeroTile = selB.type === "hero_tile";
       $("selBar").classList.remove("hidden");
-      $("selName").textContent = `${def.name} Lv.${selB.lv}${selB.branch ? ` • ${selB.branch.toUpperCase()}` : ""}`;
-      const statExtra = selB.type === "mine" ? ` • +${def.cps[selB.lv - 1]}/s` : (def.dmg ? ` • ${def.dmg[selB.lv - 1]} ${def.dmgType || ""}` : "");
-      $("selStats").textContent = `HP ${Math.ceil(selB.hp)}/${selB.maxHp}${statExtra}`;
+      if (isHeroTile) {
+        const hd = selB.heroId ? sim.heroDef(selB.heroId) : null;
+        const gRad = (def.guardRadius[Math.min(selB.lv - 1, 2)] || 3.2).toFixed(1);
+        const hpb = Math.round((def.heroHpBonus[Math.min(selB.lv - 1, 2)] || 0) * 100);
+        $("selName").textContent = `Hero Platform Lv.${selB.lv}${hd ? ` • ${hd.name.split(" ")[0]}` : " • EMPTY"}`;
+        $("selStats").textContent = `Guard ${gRad} tiles • +${hpb}% HP Aura • Drag or tap MOVE`;
+      } else {
+        $("selName").textContent = `${def.name} Lv.${selB.lv}${selB.branch ? ` • ${selB.branch.toUpperCase()}` : ""}`;
+        const statExtra = selB.type === "mine" ? ` • +${def.cps[selB.lv - 1]}/s` : (def.dmg ? ` • ${def.dmg[selB.lv - 1]} ${def.dmgType || ""}` : "");
+        $("selStats").textContent = `HP ${Math.ceil(selB.hp)}/${selB.maxHp}${statExtra}`;
+      }
       const canUp = selB.lv < def.maxLv;
+      $("btnSelAssign").classList.toggle("hidden", !isHeroTile);
       $("btnSelUp").textContent = canUp ? `UP ${def.upCost[selB.lv]}g` : "MAX";
       $("btnSelUp").disabled = !canUp || sim.save.gold < def.upCost[selB.lv];
       const hasBranchOpts = !!(L.TOWER_BRANCHES[selB.type] && selB.lv >= 3 && !selB.branch);
@@ -406,11 +452,115 @@
     }
   }
 
-  // ====== 1. ARCHIPELAGO WORLD MAP + PRE-BATTLE SCOUT + CUSTOM LOADOUT ======
+  // ====== 1. ILLUSTRATED FANTASY ARCHIPELAGO WORLD MAP + PRE-BATTLE SCOUT ======
+  function paintWorldMap() {
+    const cv = $("worldMapCanvas");
+    if (!cv) return;
+    const ctx = cv.getContext("2d");
+    const w = cv.width, h = cv.height;
+    // Deep sunlit ocean bathymetry
+    const og = ctx.createRadialGradient(w * 0.28, h * 0.35, 30, w * 0.5, h * 0.5, w * 0.65);
+    og.addColorStop(0, "#1ea3c4");
+    og.addColorStop(0.55, "#115c78");
+    og.addColorStop(1, "#092b3d");
+    ctx.fillStyle = og;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle nautical lat/long grid & wave ripples
+    ctx.strokeStyle = "rgba(255,255,255,0.08)";
+    ctx.lineWidth = 1;
+    for (let x = 80; x < w; x += 110) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 60; y < h; y += 80) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    ctx.strokeStyle = "rgba(224,242,254,0.16)";
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < 20; i++) {
+      const wx = ((i * 137) % (w - 40)) + 20;
+      const wy = ((i * 73) % (h - 24)) + 12;
+      ctx.beginPath(); ctx.moveTo(wx, wy); ctx.quadraticCurveTo(wx + 12, wy - 4, wx + 24, wy); ctx.stroke();
+    }
+
+    // Ornate compass rose bottom-left
+    ctx.save();
+    ctx.translate(64, h - 56);
+    ctx.strokeStyle = "rgba(253,224,71,0.52)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "rgba(253,224,71,0.68)";
+    for (let i = 0; i < 4; i++) {
+      ctx.save(); ctx.rotate((i * Math.PI) / 2);
+      ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(5, 0); ctx.lineTo(0, -4); ctx.lineTo(-5, 0); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    ctx.font = "800 9px 'Cinzel', serif"; ctx.textAlign = "center"; ctx.fillText("N", 0, -30);
+    ctx.restore();
+
+    // Unexplored foggy silhouette islets in the distant corners
+    [[11, 22, 34], [52, 16, 26], [92, 26, 30]].forEach(([px, py, rx]) => {
+      const ix = (px / 100) * w, iy = (py / 100) * h;
+      ctx.fillStyle = "rgba(15,44,58,0.58)";
+      ctx.beginPath(); ctx.ellipse(ix, iy, rx, rx * 0.56, 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(203,213,225,0.22)";
+      ctx.beginPath(); ctx.ellipse(ix - 8, iy - 6, rx * 0.85, rx * 0.42, -0.1, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Dashed curved nautical sea routes linking regions
+    ctx.save();
+    ctx.strokeStyle = "rgba(253,224,71,0.72)";
+    ctx.lineWidth = 2.6;
+    ctx.setLineDash([7, 7]);
+    ctx.beginPath();
+    L.REGIONS.forEach((reg, idx) => {
+      const rx = (reg.mapX / 100) * w, ry = (reg.mapY / 100) * h;
+      if (idx === 0) ctx.moveTo(rx, ry);
+      else ctx.lineTo(rx, ry);
+    });
+    ctx.stroke();
+    ctx.restore();
+
+    // Paint 5 distinct illustrated biome islands!
+    L.REGIONS.forEach((reg) => {
+      const cx = (reg.mapX / 100) * w, cy = (reg.mapY / 100) * h;
+      const rw = reg.biome === "storm" ? 64 : 56;
+      const rh = reg.biome === "storm" ? 39 : 34;
+      // Coral shallows halo
+      ctx.fillStyle = reg.biome === "ash" ? "rgba(249,115,22,0.25)" : (reg.biome === "storm" ? "rgba(167,139,250,0.26)" : "rgba(56,220,232,0.26)");
+      ctx.beginPath(); ctx.ellipse(cx, cy + 4, rw + 14, rh + 10, 0, 0, Math.PI * 2); ctx.fill();
+      // Cliff lip
+      ctx.fillStyle = reg.biome === "ash" ? "#3b231c" : (reg.biome === "storm" ? "#1e1b4b" : "#6b543c");
+      ctx.beginPath(); ctx.ellipse(cx, cy + 9, rw, rh, 0, 0, Math.PI * 2); ctx.fill();
+      // Sandy beach rim
+      ctx.fillStyle = reg.biome === "ash" ? "#9e7e5c" : (reg.biome === "storm" ? "#94a3b8" : "#ebd59d");
+      ctx.beginPath(); ctx.ellipse(cx, cy, rw, rh, 0, 0, Math.PI * 2); ctx.fill();
+      // Island land biome
+      ctx.fillStyle = reg.color;
+      ctx.beginPath(); ctx.ellipse(cx, cy - 2, rw - 7, rh - 6, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Landmark silhouettes per biome!
+      if (reg.biome === "meadow") {
+        ctx.fillStyle = "#2f8545"; ctx.beginPath(); ctx.arc(cx - 22, cy - 8, 9, 0, Math.PI * 2); ctx.arc(cx + 20, cy - 5, 8, 0, Math.PI * 2); ctx.fill();
+      } else if (reg.biome === "forest") {
+        [-22, -10, 12, 24].forEach((ox) => {
+          ctx.fillStyle = "#166534";
+          ctx.beginPath(); ctx.moveTo(cx + ox, cy - 22); ctx.lineTo(cx + ox + 8, cy - 6); ctx.lineTo(cx + ox - 8, cy - 6); ctx.closePath(); ctx.fill();
+        });
+      } else if (reg.biome === "highland") {
+        ctx.fillStyle = "#475569"; ctx.beginPath(); ctx.moveTo(cx - 24, cy - 4); ctx.lineTo(cx - 8, cy - 28); ctx.lineTo(cx + 8, cy - 4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.moveTo(cx - 12, cy - 22); ctx.lineTo(cx - 8, cy - 28); ctx.lineTo(cx - 4, cy - 22); ctx.closePath(); ctx.fill();
+      } else if (reg.biome === "ash") {
+        ctx.fillStyle = "#3f2e28"; ctx.beginPath(); ctx.moveTo(cx - 22, cy - 2); ctx.lineTo(cx, cy - 30); ctx.lineTo(cx + 22, cy - 2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#fb923c"; ctx.beginPath(); ctx.ellipse(cx, cy - 29, 7, 3, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (reg.biome === "storm") {
+        ctx.fillStyle = "#1e1b4b"; ctx.fillRect(cx - 7, cy - 34, 14, 28);
+        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx - 18, cy - 28); ctx.lineTo(cx - 10, cy - 18); ctx.lineTo(cx - 15, cy - 14); ctx.lineTo(cx - 8, cy - 4); ctx.stroke();
+      }
+    });
+  }
+
   function openWorldMap() {
     A.tap();
     $("mapView").classList.remove("hidden");
     $("scoutView").classList.add("hidden");
+    paintWorldMap();
     const nodes = $("mapNodes"); nodes.innerHTML = "";
     L.REGIONS.forEach((reg) => {
       const st = sim.save.raidStars[reg.raidId] || 0;
@@ -418,10 +568,27 @@
       btn.type = "button";
       btn.className = `map-node ${st >= 1 ? "cleared" : ""}`;
       btn.style.left = `${reg.mapX}%`;
-      btn.style.top = `${reg.mapY}%`;
+      btn.style.top = `${Math.min(82, reg.mapY + 13)}%`;
       btn.innerHTML = `<small>${reg.badge}</small><strong>${reg.name}</strong><div class="stars-badge" style="font-size:11px;">${"★".repeat(st)}${"☆".repeat(3 - st)}</div>`;
       btn.onclick = () => openScoutScreen(reg);
       nodes.appendChild(btn);
+    });
+    // Discoverable Treasure Ruins!
+    (L.WORLD_TREASURES || []).forEach((tr) => {
+      const done = !!(sim.save.worldTreasures && sim.save.worldTreasures[tr.id]);
+      const tb = document.createElement("button");
+      tb.type = "button";
+      tb.className = `treasure-node ${done ? "claimed" : ""}`;
+      tb.style.left = `${tr.mapX}%`;
+      tb.style.top = `${tr.mapY}%`;
+      tb.title = done ? `${tr.name} (Claimed)` : tr.name;
+      tb.textContent = done ? "✓" : "★";
+      tb.disabled = done;
+      tb.onclick = () => {
+        const res = sim.claimWorldTreasure(tr.id);
+        if (res) { showToast(`Found ${res.name}: +${res.gold}g & +${res.gems} Gems!`); openWorldMap(); }
+      };
+      nodes.appendChild(tb);
     });
     $("raidModal").classList.add("open");
   }
@@ -430,39 +597,63 @@
     const cv = $("scoutCanvas");
     const ctx = cv.getContext("2d");
     const w = cv.width, h = cv.height;
-    ctx.fillStyle = "#10506e";
-    ctx.fillRect(0, 0, w, h);
+    const og = ctx.createLinearGradient(0, 0, 0, h);
+    og.addColorStop(0, "#198bb0"); og.addColorStop(1, "#0b4663");
+    ctx.fillStyle = og; ctx.fillRect(0, 0, w, h);
     const tw = w / M.COLS, th = h / M.ROWS;
+
+    // Draw organic curved island silhouette matching the real battlefield!
+    const traceBlob = (pad) => {
+      const cx = w / 2, cy = h / 2;
+      const rx = (M.COLS - 1.9) * tw * 0.5 + pad;
+      const ry = (M.ROWS - 1.65) * th * 0.5 + pad;
+      ctx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const a = (i / 40) * Math.PI * 2;
+        const wob = 1 + Math.sin(a * 4 + 1.2) * 0.026;
+        const px = cx + Math.sign(Math.cos(a)) * Math.pow(Math.abs(Math.cos(a)), 0.72) * rx * wob;
+        const py = cy + Math.sign(Math.sin(a)) * Math.pow(Math.abs(Math.sin(a)), 0.76) * ry * wob;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    };
+    ctx.fillStyle = "rgba(56,220,232,0.28)"; traceBlob(11); ctx.fill();
+    ctx.fillStyle = "#e9d49d"; traceBlob(4); ctx.fill();
+    ctx.save();
+    traceBlob(-1); ctx.clip();
+    ctx.fillStyle = base.id === "r5" ? "#3e5f66" : (base.id === "r4" ? "#665242" : "#69b747");
+    ctx.fillRect(0, 0, w, h);
     for (let gy = 0; gy < M.ROWS; gy++) {
       for (let gx = 0; gx < M.COLS; gx++) {
         const ch = base.grid[gy][gx];
-        if (ch === "W") continue;
-        ctx.fillStyle = ch === "R" ? "#d9bc82" : "#69b747";
-        ctx.fillRect(gx * tw, gy * th, tw + 0.5, th + 0.5);
-        // Cyan valid entry deployment rim
-        if (ch === "G" && (gx <= 3 || gx >= 12 || gy <= 1 || gy >= 8)) {
-          ctx.fillStyle = "rgba(56,189,248,0.28)";
+        if (ch === "R") { ctx.fillStyle = "#d9bc82"; ctx.fillRect(gx * tw, gy * th, tw + 0.5, th + 0.5); }
+        else if (ch === "G" && sim.isInsideOrganicIsland(gx, gy) && (gx <= 3 || gx >= 12 || gy <= 1 || gy >= 8)) {
+          ctx.fillStyle = "rgba(56,189,248,0.38)";
           ctx.fillRect(gx * tw + 1, gy * th + 1, tw - 2, th - 2);
         }
       }
     }
-    // Red translucent enemy defensive coverage rings!
+    ctx.restore();
+    // Red translucent enemy defensive coverage rings clipped cleanly within ocean frame!
+    ctx.save();
+    traceBlob(8); ctx.clip();
     base.buildings.forEach((b) => {
       const def = M.BUILDINGS[b.type];
       if (!def || !def.range) return;
       const r = def.range[Math.min((b.lv || 1) - 1, def.range.length - 1)] * tw;
-      ctx.fillStyle = "rgba(244,63,94,0.14)";
-      ctx.strokeStyle = "rgba(244,63,94,0.58)";
-      ctx.lineWidth = 1.2;
+      ctx.fillStyle = "rgba(244,63,94,0.16)";
+      ctx.strokeStyle = "rgba(244,63,94,0.68)";
+      ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.arc((b.x + 0.5) * tw, (b.y + 0.5) * th, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     });
+    ctx.restore();
     base.buildings.forEach((b) => {
-      ctx.fillStyle = b.type === "keep" ? "#f43f5e" : (b.type === "cannon" ? "#1e293b" : (b.type === "archer" ? "#facc15" : (b.type === "wall" ? "#94a3b8" : "#d97706")));
+      ctx.fillStyle = b.type === "keep" ? "#f43f5e" : (b.type === "cannon" ? "#1e293b" : (b.type === "archer" ? "#facc15" : (b.type === "arcane" ? "#a855f7" : (b.type === "shrine" ? "#22c55e" : (b.type === "wall" ? "#94a3b8" : "#d97706")))));
       ctx.fillRect(b.x * tw + 2, b.y * th + 2, tw - 4, th - 4);
     });
     base.guards.forEach((g) => {
-      ctx.fillStyle = g.type === "titan_boss" || g.type === "boss" ? "#f43f5e" : (g.type === "shield" ? "#cbd5e1" : "#9333ea");
-      ctx.beginPath(); ctx.arc((g.x + 0.5) * tw, (g.y + 0.5) * th, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = g.type === "titan_boss" || g.type === "boss" ? "#f43f5e" : (g.type === "shield" ? "#cbd5e1" : (g.type === "healer" ? "#4ade80" : "#9333ea"));
+      ctx.beginPath(); ctx.arc((g.x + 0.5) * tw, (g.y + 0.5) * th, g.type === "titan_boss" ? 6 : 4.2, 0, Math.PI * 2); ctx.fill();
     });
   }
 
@@ -554,9 +745,48 @@
     if (gearTab === "heroes") {
       const hd = sim.currentHeroDef();
       const lore = L.HERO_LORE[hd.id] || {};
+      const skList = (L.HERO_SKILLS && L.HERO_SKILLS[hd.id]) || [];
+      const curSkill = sim.save.heroSkills && sim.save.heroSkills[hd.id];
+      const hq = L.HERO_QUESTS && L.HERO_QUESTS[hd.id];
+      const hst = (sim.save.heroStats && sim.save.heroStats[hd.id]) || {};
+      const hqProg = hq ? (hd.id === "commander" || hd.id === "phoenix" ? (hst.waves || 0) : (hd.id === "titan" ? (hst.raids || 0) : (hd.id === "dragonlord" ? (hst.bosses || 0) : (hst.kills || 0)))) : 0;
+      const hqDone = hq && !!sim.save.heroQuestsClaimed[hq.id];
+      const hqReady = hq && !hqDone && hqProg >= hq.target;
+
       sc.classList.remove("hidden");
-      sc.innerHTML = `<canvas id="activeHeroCv" width="120" height="120" class="portrait-cv"></canvas><div style="flex:1;text-align:left;"><div class="diff-tag">${hd.tag} • LV.${sim.heroLevel(hd.id)}</div><h3 style="font-family:var(--font-display);font-size:19px;margin:2px 0;color:#fef3c7;">${hd.name}</h3><div style="font-size:11px;color:#7dd3fc;margin-bottom:4px;">${lore.title || ""} — ${lore.style || ""}</div><p class="muted-lore">${lore.story || ""}</p><p style="font-size:11px;color:#fde047;margin-top:4px;"><strong>Passive:</strong> ${lore.passive || ""}</p><p style="font-size:11px;color:#6ee7b7;"><strong>Skill:</strong> ${hd.skillName} — ${hd.skillDesc}</p></div>`;
-      SP.paintPortraitCanvas($("activeHeroCv"), "hero", hd.id, { bg: "#0c192c", bgHi: "#1d4ed8", cape: sim.currentSkin().cape, weapon: sim.currentWeapon().color });
+      sc.innerHTML = `<canvas id="activeHeroCv" width="120" height="120" class="portrait-cv"></canvas>
+        <div style="flex:1;text-align:left;">
+          <div class="diff-tag">${hd.tag} • LV.${sim.heroLevel(hd.id)} • Platforms: ${sim.buildings.filter((b) => b.type === "hero_tile").length}/${sim.maxHeroPlatforms()}</div>
+          <h3 style="font-family:var(--font-display);font-size:19px;margin:2px 0;color:#fef3c7;">${hd.name}</h3>
+          <div style="font-size:11px;color:#7dd3fc;margin-bottom:4px;">${lore.title || ""} — ${lore.style || ""}</div>
+          <p class="muted-lore">${lore.story || ""}</p>
+          <p style="font-size:10.5px;color:#fde047;margin-top:4px;"><strong>Passive:</strong> ${lore.passive || ""}</p>
+          <p style="font-size:10.5px;color:#6ee7b7;"><strong>Skill:</strong> ${hd.skillName} — ${hd.skillDesc}</p>
+          <div class="hero-skill-row" id="heroSkillRow"></div>
+          ${hq ? `<div class="hero-quest-bar"><span><strong>${hq.title}:</strong> ${hq.desc} (${Math.min(hq.target, hqProg)}/${hq.target})</span><button id="btnClaimHeroQ" class="${hqDone ? "btn-ghost-sm" : (hqReady ? "btn-green" : "btn-ghost-sm")}" type="button" ${!hqReady ? "disabled" : ""} style="padding:4px 8px;font-size:10px;white-space:nowrap;">${hqDone ? "CLAIMED" : (hqReady ? `CLAIM ${hq.gold}g` : `${hq.gold}g • ${hq.gems}💎`)}</button></div>` : ""}
+        </div>`;
+      SP.paintPortraitCanvas($("activeHeroCv"), "hero", hd.id, {
+        bg: "#0c192c", bgHi: "#1d4ed8",
+        cape: sim.currentSkin().cape,
+        weapon: sim.currentWeapon().color,
+        weaponTier: sim.save.weaponTier || 0,
+        skillId: curSkill || null
+      });
+      const skRow = $("heroSkillRow");
+      if (skRow) {
+        skList.forEach((sk) => {
+          const picked = curSkill === sk.id;
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = `skill-chip ${picked ? "active" : ""}`;
+          b.innerHTML = `<strong>${sk.name} <span style="color:${sk.color};">[${sk.tag}]</span></strong>${sk.desc}<div style="margin-top:3px;color:${picked ? "#86efac" : "#fde047"};font-weight:800;">${picked ? "ACTIVE SPEC" : `${sk.cost}g`}</div>`;
+          b.disabled = picked || sim.save.gold < sk.cost;
+          b.onclick = () => { if (sim.buyHeroSkill(hd.id, sk.id)) { showToast(`${hd.name} mastered ${sk.name}!`); openArmyModal(); } };
+          skRow.appendChild(b);
+        });
+      }
+      const cqBtn = $("btnClaimHeroQ");
+      if (cqBtn && hqReady) cqBtn.onclick = () => { if (sim.claimHeroQuest(hd.id)) { showToast(`Hero Quest Complete: ${hq.title}!`); openArmyModal(); } };
 
       M.HEROES.forEach((h) => {
         const owned = sim.save.unlockedHeroes.includes(h.id);
@@ -805,19 +1035,53 @@
     $("dropModal").classList.add("open");
   }
 
+  function openHeroAssignModal() {
+    const pl = sim.buildings.find((b) => b.id === selectedBuildingId && b.type === "hero_tile" && b.hp > 0);
+    if (!pl) return;
+    const grid = $("heroAssignGrid"); grid.innerHTML = "";
+    M.HEROES.forEach((h) => {
+      const owned = sim.save.unlockedHeroes.includes(h.id);
+      const here = pl.heroId === h.id;
+      const otherPlat = sim.buildings.find((b) => b.type === "hero_tile" && b.id !== pl.id && b.heroId === h.id);
+      const lore = L.HERO_LORE[h.id] || {};
+      const el = document.createElement("div"); el.className = "item-card";
+      if (here) el.style.borderColor = "#facc15";
+      const cv = document.createElement("canvas"); cv.width = 84; cv.height = 76; cv.className = "portrait-cv";
+      try { SP.paintPortraitCanvas(cv, "hero", h.id, { bg: "#0f172a", bgHi: "#1e3a8a", weaponTier: owned ? (sim.save.weaponTier || 0) : 0 }); } catch (_) {}
+      const info = document.createElement("div"); info.style.width = "100%";
+      info.innerHTML = `<span class="diff-tag">${here ? "STATIONED HERE" : (otherPlat ? "ON OTHER TILE" : (owned ? "READY" : "LOCKED"))}</span><h3>${h.name}</h3><p>${lore.style || h.skillName}</p><button class="${here ? "btn-ghost-sm" : (owned ? "btn-gold" : "btn-ghost-sm")}" style="width:100%;margin-top:5px;" ${!owned || here ? "disabled" : ""}>${here ? "ACTIVE" : (otherPlat ? "SWAP HERE" : (owned ? "STATION" : "UNLOCK IN HALL"))}</button>`;
+      if (owned && !here) {
+        info.querySelector("button").onclick = () => {
+          if (sim.assignHeroToPlatform(pl.id, h.id)) {
+            closeModals();
+            showToast(`${h.name} stationed on bastion!`);
+          }
+        };
+      }
+      el.appendChild(cv); el.appendChild(info); grid.appendChild(el);
+    });
+    $("heroAssignModal").classList.add("open");
+  }
+
   function launchDrop(minRar) {
     closeModals();
     const reward = sim.rollDrop(minRar);
-    dropSession = { reward, taps: 0 };
+    dropSession = { reward, taps: 0, claimed: false };
     $("dropRarTag").textContent = "MYSTERY RELIC";
     $("dropRarTag").style.background = "#64748b";
     $("dropHint").textContent = "TAP 3× TO AWAKEN";
     $("dropLoot").classList.add("hidden");
     $("btnClaimDrop").classList.add("hidden");
+    const stBtn = $("dropStageBtn");
+    stBtn.style.borderColor = "#e9d5ff";
+    stBtn.style.boxShadow = "0 12px 30px rgba(0,0,0,0.42)";
+    stBtn.style.background = "radial-gradient(circle, #581c87, #1e0b36)";
     const cv = $("dropRevealCanvas"), ctx = cv.getContext("2d");
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    ctx.fillStyle = "#a855f7"; ctx.fillRect(38, 42, 64, 48);
-    ctx.strokeStyle = "#fde047"; ctx.lineWidth = 4; ctx.strokeRect(38, 42, 64, 48);
+    if (ctx) {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = "#a855f7"; ctx.fillRect(38, 42, 64, 48);
+      ctx.strokeStyle = "#fde047"; ctx.lineWidth = 4; ctx.strokeRect(38, 42, 64, 48);
+    }
     $("dropOpenModal").classList.add("open");
   }
 
@@ -831,18 +1095,44 @@
       $("dropHint").textContent = `TAP ${3 - dropSession.taps}× MORE`;
       return;
     }
-    const { guardian, rar, gold, gems } = dropSession.reward;
-    const tierIdx = ["common", "rare", "epic", "crystal", "mythic", "prismatic"].indexOf(rar.id);
+
+    const { guardian, rar, gold, gems } = dropSession.reward || {};
+    const gObj = guardian || M.GUARDIANS[0];
+    // Defensively resolve rarity whether object OR string id so undefined66 can NEVER happen!
+    const rarObj = (rar && typeof rar === "object" && rar.color)
+      ? rar
+      : (M.RARITIES[typeof rar === "string" ? rar : gObj.rar] || M.RARITIES.common);
+    const rarColor = (SP && SP.safeColor) ? SP.safeColor(rarObj.color, "#a855f7") : (rarObj.color || "#a855f7");
+    const rarHi = (SP && SP.hexAlpha) ? SP.hexAlpha(rarColor, "66", "#a855f7") : "#a855f766";
+    const tierIdx = Math.max(0, ["common", "rare", "epic", "crystal", "mythic", "prismatic"].indexOf(rarObj.id));
+
+    // Grant rewards EXACTLY ONCE and persist immediately before any animation rendering
+    if (!dropSession.claimed) {
+      dropSession.claimed = true;
+      sim.addGuardian(gObj.id);
+      sim.save.gold += (gold || 0);
+      sim.save.gems += (gems || 0);
+      sim.save.stats.dropsOpened = (sim.save.stats.dropsOpened || 0) + 1;
+      sim.advanceTutorial(3);
+      sim.persist();
+      syncUI();
+    }
+
     A.reveal(tierIdx);
-    sim.addGuardian(guardian.id);
-    sim.save.gold += gold; sim.save.gems += gems;
-    sim.advanceTutorial(3);
-    sim.persist(); syncUI();
-    $("dropRarTag").textContent = rar.label;
-    $("dropRarTag").style.background = rar.color;
-    SP.paintPortraitCanvas($("dropRevealCanvas"), "guardian", guardian.id, { bg: "#1e0b36", bgHi: rar.color + "66" });
-    $("dropHint").textContent = guardian.name;
-    $("dropLoot").innerHTML = `<div class="rew-chip">+${gold}g</div><div class="rew-chip">+${gems} Gems</div><div class="rew-chip" style="border-color:${rar.color};">+${guardian.cps}/s</div>`;
+    $("dropRarTag").textContent = rarObj.label || "COMMON";
+    $("dropRarTag").style.background = rarColor;
+    btn.style.borderColor = rarColor;
+    btn.style.boxShadow = `0 0 ${18 + tierIdx * 9}px ${rarHi}, 0 12px 30px rgba(0,0,0,0.48)`;
+    btn.style.background = `radial-gradient(circle, ${rarHi}, #160a28)`;
+    try {
+      SP.paintPortraitCanvas($("dropRevealCanvas"), "guardian", gObj.id, { bg: "#1e0b36", bgHi: rarHi, evo: sim.guardianEvo(gObj.id) });
+    } catch (_) {
+      const cv = $("dropRevealCanvas"), ctx = cv && cv.getContext("2d");
+      if (ctx) { ctx.fillStyle = rarColor; ctx.beginPath(); ctx.arc(cv.width / 2, cv.height / 2, 30, 0, Math.PI * 2); ctx.fill(); }
+    }
+    const meta = (L.GUARDIAN_META && L.GUARDIAN_META[gObj.id]) || {};
+    $("dropHint").textContent = gObj.name;
+    $("dropLoot").innerHTML = `<div class="rew-chip">+${gold || 0}g</div><div class="rew-chip">+${gems || 0} Gems</div><div class="rew-chip" style="border-color:${rarColor};">+${gObj.cps}/s</div>${meta.synergyText ? `<div class="rew-chip" style="border-color:#34d399;font-size:10px;">${meta.synergyText}</div>` : ""}`;
     $("dropLoot").classList.remove("hidden");
     $("btnClaimDrop").classList.remove("hidden");
   }
@@ -1009,15 +1299,22 @@
   $("btnOpenVault").onclick = openVaultModal; $("btnCloseVault").onclick = closeModals;
   $("btnFuse").onclick = () => {
     const r = sim.fuseGuardians();
-    if (r) { showToast(`FUSED → ${r.name}!`); openVaultModal(); }
+    if (r) { A.evolve(); showToast(`FUSED → ${r.name}!`); openVaultModal(); }
     else showToast("Need 3 reserve Guardians of same rarity!");
   };
   $("btnOpenDrop").onclick = openDropShop; $("btnCloseDrop").onclick = closeModals;
   $("dropStageBtn").onclick = tapDropStage; $("btnClaimDrop").onclick = () => { closeModals(); syncUI(); };
+  $("btnCloseDropOpen").onclick = () => {
+    // Safety net: if player closes mid-animation before claim, never lose a rolled reward!
+    if (dropSession && !dropSession.claimed && dropSession.taps >= 3) tapDropStage();
+    closeModals(); syncUI();
+  };
+  $("btnCloseHeroAssign").onclick = closeModals;
   $("btnTrophy").onclick = openTrophyModal; $("btnCloseTrophy").onclick = closeModals;
   $("btnCloseBranch").onclick = closeModals;
   $("btnSettings").onclick = openSettingsModal; $("btnCloseSettings").onclick = closeModals;
   $("btnExitRaid").onclick = () => { sim.returnHome(); ren.resize(true); };
+  $("btnSelAssign").onclick = openHeroAssignModal;
   $("btnSelUp").onclick = () => { if (selectedBuildingId) sim.upgradeBuilding(selectedBuildingId); };
   $("btnSelBranch").onclick = openBranchModal;
   $("btnSelMove").onclick = () => {

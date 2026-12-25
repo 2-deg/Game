@@ -145,6 +145,29 @@
     lose: () => {
       tone(260, 0.24, "sawtooth", 0.07, 175);
       tone(175, 0.38, "sawtooth", 0.07, 92, 0.22);
+    },
+    platformPlace: () => {
+      tone(180, 0.14, "triangle", 0.12, 95);
+      tone(392, 0.16, "sine", 0.06, 523, 0.04);
+      tone(587, 0.22, "triangle", 0.05, 784, 0.09);
+    },
+    heroAssign: () => {
+      tone(440, 0.1, "triangle", 0.07, 587);
+      tone(587, 0.18, "sine", 0.08, 880, 0.06);
+    },
+    bossWarn: () => {
+      tone(146, 0.28, "sawtooth", 0.08, 110);
+      tone(185, 0.28, "sawtooth", 0.06, 130, 0.18);
+    },
+    exposed: () => {
+      tone(660, 0.12, "triangle", 0.08, 990);
+      tone(990, 0.18, "sine", 0.07, 1320, 0.06);
+    },
+    treasure: () => {
+      [587, 740, 880, 1175].forEach((f, i) => tone(f, 0.18, "sine", 0.07, f * 1.03, i * 0.06));
+    },
+    evolve: () => {
+      [392, 494, 587, 784, 1175].forEach((f, i) => tone(f, 0.22, "triangle", 0.08, f * 1.02, i * 0.07));
     }
   };
 

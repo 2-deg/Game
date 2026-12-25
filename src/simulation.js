@@ -31,7 +31,7 @@
 
   function defaultSave() {
     return {
-      saveVersion: 2,
+      saveVersion: 3,
       gold: 180,
       gems: 35,
       trophies: 0,
@@ -43,6 +43,10 @@
       activeHeroId: "commander",
       unlockedHeroes: ["commander"],
       heroLvs: { commander: 1 },
+      heroSkills: {},
+      heroStats: {},
+      heroQuestsClaimed: {},
+      worldTreasures: {},
       weaponTier: 0,
       skinId: "royal",
       ownedSkins: ["royal"],
@@ -62,10 +66,11 @@
       lastBattleReport: null,
       settings: defaultSettings(),
       buildings: [
-        { id: "keep_0", type: "keep",   x: 7, y: 4, lv: 1, branch: null },
-        { id: "mine_1", type: "mine",   x: 5, y: 3, lv: 1, branch: null },
-        { id: "arch_1", type: "archer", x: 9, y: 3, lv: 1, branch: null },
-        { id: "wall_1", type: "wall",   x: 6, y: 5, lv: 1, branch: null }
+        { id: "keep_0", type: "keep",      x: 7, y: 4, lv: 1, branch: null },
+        { id: "hero_tile_0", type: "hero_tile", x: 6, y: 3, lv: 1, branch: null, heroId: "commander" },
+        { id: "mine_1", type: "mine",      x: 5, y: 3, lv: 1, branch: null },
+        { id: "arch_1", type: "archer",    x: 9, y: 3, lv: 1, branch: null },
+        { id: "wall_1", type: "wall",      x: 6, y: 5, lv: 1, branch: null }
       ],
       lastTs: Date.now()
     };
@@ -79,9 +84,13 @@
       const b = defaultSave();
       const merged = {
         ...b, ...s,
-        saveVersion: 2,
+        saveVersion: 3,
         unitLvs: { ...b.unitLvs, ...(s.unitLvs || {}) },
         heroLvs: { ...b.heroLvs, ...(s.heroLvs || {}), commander: (s.heroLvs && s.heroLvs.commander) || s.heroLv || 1 },
+        heroSkills: s.heroSkills || {},
+        heroStats: s.heroStats || {},
+        heroQuestsClaimed: s.heroQuestsClaimed || {},
+        worldTreasures: s.worldTreasures || {},
         unlockedHeroes: Array.isArray(s.unlockedHeroes) && s.unlockedHeroes.length ? s.unlockedHeroes : ["commander"],
         stats: { ...b.stats, ...(s.stats || {}) },
         claimedQuests: s.claimedQuests || {},
@@ -97,7 +106,10 @@
         settings: { ...defaultSettings(), ...(s.settings || {}) },
         buildings: Array.isArray(s.buildings) && s.buildings.length ? s.buildings : b.buildings
       };
-      // Returning v1 players skip the beginner tutorial automatically!
+      // Returning v1/v2 players automatically get 1 free Hero Platform if none exists yet!
+      if (!merged.buildings.some((x) => x && x.type === "hero_tile")) {
+        merged.buildings.push({ id: "hero_tile_0", type: "hero_tile", x: 6, y: 3, lv: 1, branch: null, heroId: merged.activeHeroId || "commander" });
+      }
       if (!s.saveVersion && (merged.wave > 1 || Object.keys(merged.raidStars).length > 0)) {
         merged.tutorialStep = 4;
       }
@@ -173,7 +185,7 @@
     }
 
     initLivingWorld() {
-      this.battleStats = { shieldsBlocked: 0, fireResisted: 0, armorResisted: 0, keepDir: { West: 0, East: 0, North: 0, South: 0 } };
+      this.battleStats = { shieldsBlocked: 0, fireResisted: 0, armorResisted: 0, bossSlams: 0, bossExposedHits: 0, keepDir: { West: 0, East: 0, North: 0, South: 0 } };
       this.villagers = [
         { x: 5.5, y: 3.6, tx: 7.4, ty: 4.5, role: "miner",    color: "#b45309", phase: 0.4, wait: 0.2 },
         { x: 6.4, y: 4.4, tx: 8.6, ty: 4.5, role: "carrier",  color: "#d97706", phase: 1.2, wait: 0.6 },
@@ -181,7 +193,8 @@
         { x: 7.5, y: 5.6, tx: 7.5, ty: 3.2, role: "guard",    color: "#1d4ed8", phase: 2.9, wait: 0.4 },
         { x: 6.8, y: 6.2, tx: 9.2, ty: 5.8, role: "merchant", color: "#9333ea", phase: 3.7, wait: 1.1 },
         { x: 7.4, y: 8.9, tx: 7.4, ty: 8.9, role: "fisher",   color: "#0f766e", phase: 4.4, wait: 99 },
-        { x: 9.6, y: 4.8, tx: 7.8, ty: 4.8, role: "lantern",  color: "#be123c", phase: 5.1, wait: 0.7 }
+        { x: 9.6, y: 4.8, tx: 7.8, ty: 4.8, role: "lantern",  color: "#be123c", phase: 5.1, wait: 0.7 },
+        { x: 11.2, y: 6.6, tx: 10.6, ty: 6.2, role: "farmer", color: "#65a30d", phase: 1.8, wait: 0.5 }
       ];
       this.birds = [];
       for (let b = 0; b < 5; b++) {
@@ -209,7 +222,24 @@
     currentWeapon() { return M.WEAPONS[Math.min(this.save.weaponTier || 0, M.WEAPONS.length - 1)]; }
     currentSkin() { return M.SKINS.find((s) => s.id === this.save.skinId) || M.SKINS[0]; }
     currentHeroDef() { return M.HEROES.find((h) => h.id === this.save.activeHeroId) || M.HEROES[0]; }
+    heroDef(id) { return M.HEROES.find((h) => h.id === id) || M.HEROES[0]; }
     heroLevel(id = this.save.activeHeroId) { return (this.save.heroLvs && this.save.heroLvs[id]) || 1; }
+    heroSkillDef(heroId) {
+      const skId = this.save.heroSkills && this.save.heroSkills[heroId];
+      const list = L && L.HERO_SKILLS && L.HERO_SKILLS[heroId];
+      return (skId && list && list.find((s) => s.id === skId)) || null;
+    }
+    maxHeroPlatforms() {
+      const k = this.getKeep("player");
+      const lv = k ? k.lv : 1;
+      return lv <= 1 ? 2 : (lv === 2 ? 3 : 4);
+    }
+    recordHeroStat(heroId, key, delta = 1) {
+      if (!heroId) return;
+      if (!this.save.heroStats) this.save.heroStats = {};
+      if (!this.save.heroStats[heroId]) this.save.heroStats[heroId] = { kills: 0, waves: 0, raids: 0, bosses: 0 };
+      this.save.heroStats[heroId][key] = (this.save.heroStats[heroId][key] || 0) + delta;
+    }
     guardianDef(id) { return M.GUARDIANS.find((g) => g.id === id) || null; }
     guardianEvo(id) { return Math.max(1, Math.min(3, (this.save.guardianEvos && this.save.guardianEvos[id]) || 1)); }
     hasResearch(id) { return !!(this.save.research && this.save.research[id]); }
@@ -295,7 +325,8 @@
           x: Math.floor(b.gx),
           y: Math.floor(b.gy),
           lv: b.lv,
-          branch: b.branch || null
+          branch: b.branch || null,
+          heroId: b.type === "hero_tile" ? (b.heroId || null) : undefined
         }));
       }
       this.save.lastTs = Date.now();
@@ -335,9 +366,10 @@
         gy,
         lv: spec.lv || 1,
         branch: spec.branch || null,
+        heroId: spec.type === "hero_tile" ? (spec.heroId || null) : null,
         hp: maxHp,
         maxHp,
-        radius: spec.type === "keep" ? 0.58 : (spec.type === "wall" ? 0.48 : 0.46),
+        radius: spec.type === "keep" ? 0.58 : (spec.type === "wall" ? 0.48 : (spec.type === "hero_tile" ? 0.01 : 0.46)),
         cd: 0.4 + Math.random() * 0.4,
         mineCd: 3.2 + Math.random() * 1.4,
         spawnCd: 2.5,
@@ -350,18 +382,26 @@
 
     makeUnit(type, team, x, y, extra = {}) {
       const isHero = type === "hero" && team === "player";
-      const hDef = isHero ? this.currentHeroDef() : null;
+      const hDef = isHero ? this.heroDef(extra.heroId || this.save.activeHeroId) : null;
+      const hSkill = isHero ? this.heroSkillDef(hDef.id) : null;
       const isEnemyDef = !!M.ENEMIES[type];
       const def = isHero ? hDef : (isEnemyDef && team === "enemy" ? M.ENEMIES[type] : (M.UNITS[type] || M.ENEMIES[type]));
-      const lv = isHero ? this.heroLevel() : (team === "player" ? (this.save.unitLvs[type] || 1) : 1);
+      const lv = isHero ? this.heroLevel(hDef.id) : (team === "player" ? (this.save.unitLvs[type] || 1) : 1);
       const lvScale = 1 + (lv - 1) * 0.24;
       const chalHp = (team === "enemy" && this.mode === "home" && this.save.gameMode === "challenge") ? 1.35 : 1;
       const waveScale = team === "enemy" && this.mode === "home" ? (1 + (this.save.wave - 1) * 0.16) * chalHp : 1;
       const isElite = !!extra.elite && team === "enemy";
       const wp = isHero ? this.currentWeapon() : null;
       const sk = isHero ? this.currentSkin() : null;
-      const maxHp = Math.round(def.hp * lvScale * waveScale * (isElite ? 1.9 : 1));
-      const heroBonus = isHero ? (1 + this.guardianBonus("heroDmg")) : 1;
+      const platLv = extra.platformLv || 1;
+      const platDef = M.BUILDINGS.hero_tile;
+      const platHpBonus = isHero && extra.platformId ? (platDef.heroHpBonus[Math.min(platLv - 1, 2)] || 0) : 0;
+      const platDmgBonus = isHero && extra.platformId ? (platDef.heroDmgBonus[Math.min(platLv - 1, 2)] || 0) : 0;
+      const skHp = (hSkill && hSkill.hpMult) || 1;
+      const skDmg = (hSkill && hSkill.dmgMult) || 1;
+      const skRange = (hSkill && hSkill.rangeAdd) || 0;
+      const maxHp = Math.round(def.hp * lvScale * waveScale * (isElite ? 1.9 : 1) * (1 + platHpBonus) * skHp);
+      const heroBonus = isHero ? (1 + this.guardianBonus("heroDmg") + platDmgBonus) * skDmg : 1;
       const dmg = Math.round((def.dmg * lvScale + (wp ? wp.dmg : 0)) * waveScale * (isElite ? 1.42 : 1) * (team === "player" ? this.dmgMult() * heroBonus : 1));
       const rate = (def.rate || 0.9) / (team === "player" ? this.spdMult() : 1);
       const spdBonus = team === "player" ? (1 + this.guardianBonus("unitSpeed")) : 1;
@@ -369,6 +409,9 @@
         id: uid(type),
         type,
         heroId: isHero ? hDef.id : null,
+        skillId: hSkill ? hSkill.id : null,
+        auraColor: hSkill ? hSkill.color : null,
+        weaponTier: isHero ? (this.save.weaponTier || 0) : 0,
         attackKind: isHero ? hDef.attackKind : null,
         team,
         x, y,
@@ -376,7 +419,7 @@
         hp: maxHp,
         maxHp,
         dmg,
-        range: def.range + (wp ? wp.range : 0) + (team === "player" && type === "archer" ? this.guardianBonus("archerRange") : 0),
+        range: def.range + (wp ? wp.range : 0) + skRange + (team === "player" && type === "archer" ? this.guardianBonus("archerRange") : 0),
         rate,
         atkRate: rate,
         atkCd: 0.2,
@@ -386,7 +429,7 @@
         accent: wp ? wp.color : def.accent,
         capeColor: sk ? sk.cape : "#e63946",
         radius: (def.radius || 0.3) * (isElite ? 1.15 : 1),
-        siege: def.siege || 1,
+        siege: (def.siege || 1) + ((hSkill && hSkill.siegeAdd) || 0),
         splash: def.splash || 0,
         flying: !!def.flying,
         summoner: !!def.summoner,
@@ -396,6 +439,8 @@
         resist: def.resist || null,
         summonCd: 4.5,
         healCd: 2.2,
+        bossSlamCd: 5.5,
+        exposedTimer: 0,
         isBoss: !!def.isBoss,
         bossKind: def.bossKind || null,
         bossPhase: 1,
@@ -412,6 +457,12 @@
         pathCd: 0,
         patrolX: extra.patrolX,
         patrolY: extra.patrolY,
+        homeX: extra.homeX,
+        homeY: extra.homeY,
+        guardRadius: extra.guardRadius || 0,
+        platformId: extra.platformId || null,
+        isPrimaryHero: !!extra.isPrimaryHero,
+        skillCd: 0,
         sourceId: extra.sourceId || null,
         phase: Math.random() * Math.PI * 2
       };
@@ -435,7 +486,6 @@
             const ch = this.getTile(x, y);
             const okTile = allowRoad ? (ch === "G" || ch === "R") : (ch === "G");
             if (!okTile || isPedestal(x, y) || occupied.has(`${x},${y}`)) continue;
-            // Slightly prefer inner island tiles on distance ties
             const d = (x - fx) * (x - fx) + (y - fy) * (y - fy) + (Math.abs(x - 7) + Math.abs(y - 4)) * 0.001;
             if (d < bestD) { bestD = d; best = { x, y }; }
           }
@@ -459,6 +509,7 @@
       occupied.add("7,4");
 
       // 2. Restore every other building (highest level first gets priority near its spot)
+      const usedHeroes = new Set();
       const others = list
         .filter((s) => s && s.type !== "keep" && M.BUILDINGS[s.type])
         .slice()
@@ -478,13 +529,19 @@
           repaired = true;
         }
         occupied.add(`${gx},${gy}`);
+        let heroId = null;
+        if (s.type === "hero_tile" && s.heroId && this.save.unlockedHeroes.includes(s.heroId) && !usedHeroes.has(s.heroId)) {
+          heroId = s.heroId;
+          usedHeroes.add(heroId);
+        }
         result.push({
           id: s.id || uid(s.type),
           type: s.type,
           x: gx,
           y: gy,
           lv: Math.max(1, Math.min(M.BUILDINGS[s.type].maxLv, Math.floor(s.lv || 1))),
-          branch: s.branch || null
+          branch: s.branch || null,
+          heroId
         });
       }
 
@@ -516,13 +573,36 @@
 
     spawnHeroAndGuards() {
       this.units = this.units.filter((u) => u.team === "enemy");
-      const keep = this.getKeep("player");
-      const hx = keep ? keep.x : 7.5;
-      const hy = keep ? keep.y + 1.0 : 5.5;
-      this.units.push(this.makeUnit("hero", "player", hx, hy));
+      const plats = this.buildings.filter((b) => b.type === "hero_tile" && b.hp > 0);
+      let spawnedPrimary = false;
+      const platDef = M.BUILDINGS.hero_tile;
+      // Spawn every stationed Hero directly on their circular stone platform!
+      plats.forEach((pl) => {
+        if (!pl.heroId || !this.save.unlockedHeroes.includes(pl.heroId)) return;
+        const hSkill = this.heroSkillDef(pl.heroId);
+        const gr = (platDef.guardRadius[Math.min(pl.lv - 1, 2)] || 3.2) + ((hSkill && hSkill.rangeAdd) || 0);
+        const isPrimary = !spawnedPrimary && (pl.heroId === this.save.activeHeroId || plats.length === 1);
+        if (isPrimary) spawnedPrimary = true;
+        this.units.push(this.makeUnit("hero", "player", pl.x, pl.y, {
+          heroId: pl.heroId,
+          homeX: pl.x,
+          homeY: pl.y,
+          guardRadius: gr,
+          platformId: pl.id,
+          platformLv: pl.lv,
+          isPrimaryHero: isPrimary
+        }));
+      });
+      // If active hero wasn't stationed on a platform yet, spawn at Keep gate as fallback so player is never hero-less
+      if (!spawnedPrimary) {
+        const keep = this.getKeep("player");
+        const hx = keep ? keep.x : 7.5;
+        const hy = keep ? keep.y + 1.0 : 5.5;
+        this.units.push(this.makeUnit("hero", "player", hx, hy, { heroId: this.save.activeHeroId, homeX: hx, homeY: hy, guardRadius: 3.8, isPrimaryHero: true }));
+      }
       this.buildings.filter((b) => b.type === "barracks" && b.hp > 0).forEach((b) => {
         const def = M.BUILDINGS.barracks;
-        const n = def.squadSize[Math.min(b.lv - 1, def.squadSize.length - 1)];
+        const n = def.squadSize[Math.min(b.lv - 1, dLenSafe(def.squadSize) - 1)];
         for (let i = 0; i < n; i++) {
           const ang = (i / Math.max(1, n)) * Math.PI * 2;
           const px = b.x + Math.cos(ang) * 0.72;
@@ -530,6 +610,7 @@
           this.units.push(this.makeUnit("knight", "player", px, py, { patrolX: px, patrolY: py, sourceId: b.id }));
         }
       });
+      function dLenSafe(arr) { return arr.length; }
     }
 
     getKeep(team) {
@@ -545,6 +626,12 @@
       return this.buildings.find((b) => b.hp > 0 && b.gx === gx && b.gy === gy) || null;
     }
 
+    isInsideOrganicIsland(gx, gy) {
+      const nx = ((gx + 0.5) - this.cols / 2) / ((this.cols - 1.9) * 0.5);
+      const ny = ((gy + 0.5) - this.rows / 2) / ((this.rows - 1.65) * 0.5);
+      return Math.pow(Math.abs(nx), 2.5) + Math.pow(Math.abs(ny), 2.4) <= 1.03;
+    }
+
     canBuildAt(gx, gy) {
       const ch = this.getTile(gx, gy);
       if (ch !== "G") return false;
@@ -557,7 +644,7 @@
         const ch = this.getTile(x, y);
         if (ch === "W" || ch === "T") return Infinity;
         const b = this.getBuildingAt(x, y);
-        if (b && b.team !== team) {
+        if (b && b.team !== team && b.type !== "hero_tile") {
           if (b.type === "wall") return 9.5; // enemies prefer routing around walls!
           return 2.6;
         }
@@ -583,16 +670,35 @@
       if (this.mode !== "home" || !this.canBuildAt(gx, gy)) return false;
       const def = M.BUILDINGS[type];
       if (!def || this.save.gold < def.cost) return false;
+      if (type === "hero_tile") {
+        const curPlats = this.buildings.filter((b) => b.type === "hero_tile").length;
+        if (curPlats >= this.maxHeroPlatforms()) {
+          if (this.cb.onToast) this.cb.onToast(`Upgrade Keep to unlock more Hero Platforms (${curPlats}/${this.maxHeroPlatforms()})!`);
+          return false;
+        }
+      }
       this.save.gold -= def.cost;
-      const b = this.makeBuildingEntity({ type, x: gx, y: gy, lv: 1 }, "player");
+      const b = this.makeBuildingEntity({ type, x: gx, y: gy, lv: 1, heroId: null }, "player");
+      if (type === "hero_tile") {
+        // Auto-assign an unlocked unassigned hero if one is free
+        const assigned = new Set(this.buildings.filter((x) => x.type === "hero_tile" && x.heroId).map((x) => x.heroId));
+        const freeHero = this.save.unlockedHeroes.find((hid) => !assigned.has(hid));
+        if (freeHero) b.heroId = freeHero;
+      }
       this.buildings.push(b);
       if (type === "barracks") {
         const px = b.x, py = Math.min(8.5, b.y + 0.85);
         this.units.push(this.makeUnit("knight", "player", px, py, { patrolX: px, patrolY: py, sourceId: b.id }));
       }
-      this.spawnDust(b.x, b.y, 12, "#f2e2b6");
-      this.addFloat(b.x, b.y - 0.5, `${def.ico} Built!`, "#ffffff", 1.0);
-      A.build();
+      if (type === "hero_tile") {
+        this.spawnHeroAndGuards();
+        A.platformPlace();
+        this.addFloat(b.x, b.y - 0.55, b.heroId ? `${this.heroDef(b.heroId).name.split(" ")[0]} Ready!` : "Platform Built!", "#7ef2ff", 1.05);
+      } else {
+        A.build();
+        this.addFloat(b.x, b.y - 0.5, `${def.ico} Built!`, "#ffffff", 1.0);
+      }
+      this.spawnDust(b.x, b.y, 14, type === "hero_tile" ? "#7dd3fc" : "#f2e2b6");
       this.shake = Math.max(this.shake, 0.25);
       this.recomputePreviewPaths();
       this.persist();
@@ -613,6 +719,7 @@
       const idx = Math.min(b.lv - 1, def.hp.length - 1);
       b.maxHp = def.hp[idx] + (b.type === "keep" ? this.keepBonusHp() : 0);
       b.hp = b.maxHp;
+      if (b.type === "hero_tile") this.spawnHeroAndGuards();
       this.spawnDust(b.x, b.y, 18, "#ffd84d");
       this.addFloat(b.x, b.y - 0.65, `LV.${b.lv}!`, "#ffe678", 1.25);
       A.upgrade();
@@ -630,7 +737,8 @@
       const refund = Math.round(M.BUILDINGS[b.type].cost * 0.6 * b.lv);
       this.save.gold += refund;
       this.buildings.splice(idx, 1);
-      this.units = this.units.filter((u) => u.sourceId !== b.id);
+      if (b.type === "hero_tile") this.spawnHeroAndGuards();
+      else this.units = this.units.filter((u) => u.sourceId !== b.id);
       this.spawnDust(b.x, b.y, 12, "#ffe08a");
       this.addFloat(b.x, b.y - 0.4, `+${refund}g`, "#ffd84d", 1.1);
       A.sell();
@@ -648,13 +756,80 @@
       b.gy = Math.floor(gy);
       b.x = b.gx + 0.5;
       b.y = b.gy + 0.5;
-      this.spawnDust(b.x, b.y, 12, "#fff1c2");
-      this.addFloat(b.x, b.y - 0.5, "Moved!", "#ffffff", 0.95);
-      A.build();
+      if (b.type === "hero_tile") {
+        this.spawnHeroAndGuards();
+        A.platformPlace();
+        this.addFloat(b.x, b.y - 0.55, "Repositioned!", "#7ef2ff", 1.0);
+      } else {
+        A.build();
+        this.addFloat(b.x, b.y - 0.5, "Moved!", "#ffffff", 0.95);
+      }
+      this.spawnDust(b.x, b.y, 12, b.type === "hero_tile" ? "#7dd3fc" : "#fff1c2");
       this.recomputePreviewPaths();
       this.persist();
       this.notifyUI();
       return true;
+    }
+
+    assignHeroToPlatform(platId, heroId) {
+      if (this.mode !== "home") return false;
+      const pl = this.buildings.find((b) => b.id === platId && b.type === "hero_tile" && b.hp > 0);
+      if (!pl || (heroId && !this.save.unlockedHeroes.includes(heroId))) return false;
+      // If hero was stationed on another platform, cleanly swap them!
+      if (heroId) {
+        const other = this.buildings.find((b) => b.type === "hero_tile" && b.id !== platId && b.heroId === heroId);
+        if (other) other.heroId = pl.heroId || null;
+      }
+      pl.heroId = heroId || null;
+      this.spawnHeroAndGuards();
+      this.spawnDust(pl.x, pl.y, 16, "#fde047");
+      this.addFloat(pl.x, pl.y - 0.6, heroId ? `${this.heroDef(heroId).name.split(" ")[0]}!` : "Cleared", "#fef08a", 1.05);
+      A.heroAssign();
+      this.persist();
+      this.notifyUI();
+      return true;
+    }
+
+    buyHeroSkill(heroId, skillId) {
+      const list = L && L.HERO_SKILLS && L.HERO_SKILLS[heroId];
+      const sk = list && list.find((s) => s.id === skillId);
+      if (!sk || !this.save.unlockedHeroes.includes(heroId)) return false;
+      if (this.save.heroSkills[heroId] === skillId || this.save.gold < sk.cost) return false;
+      this.save.gold -= sk.cost;
+      this.save.heroSkills[heroId] = skillId;
+      if (this.mode === "home") this.spawnHeroAndGuards();
+      A.evolve();
+      this.persist();
+      this.notifyUI();
+      return sk;
+    }
+
+    claimHeroQuest(heroId) {
+      const q = L && L.HERO_QUESTS && L.HERO_QUESTS[heroId];
+      if (!q || this.save.heroQuestsClaimed[q.id]) return false;
+      const st = (this.save.heroStats && this.save.heroStats[heroId]) || {};
+      const prog = heroId === "commander" || heroId === "phoenix" ? (st.waves || 0) : (heroId === "titan" ? (st.raids || 0) : (heroId === "dragonlord" ? (st.bosses || 0) : (st.kills || 0)));
+      if (prog < q.target) return false;
+      this.save.heroQuestsClaimed[q.id] = true;
+      this.save.gold += q.gold;
+      this.save.gems += q.gems;
+      A.win();
+      this.persist();
+      this.notifyUI();
+      return q;
+    }
+
+    claimWorldTreasure(trId) {
+      const tr = L && L.WORLD_TREASURES && L.WORLD_TREASURES.find((t) => t.id === trId);
+      if (!tr || (this.save.worldTreasures && this.save.worldTreasures[trId])) return null;
+      if (!this.save.worldTreasures) this.save.worldTreasures = {};
+      this.save.worldTreasures[trId] = true;
+      this.save.gold += tr.gold;
+      this.save.gems += tr.gems;
+      A.treasure();
+      this.persist();
+      this.notifyUI();
+      return tr;
     }
 
     chooseBranch(id, branchId) {
@@ -991,7 +1166,7 @@
       const guardian = gPool[Math.floor(Math.random() * gPool.length)];
       const gold = Math.round((45 + order.indexOf(pickedRar) * 140) * this.goldMult());
       const gems = order.indexOf(pickedRar) >= 3 ? 12 : (Math.random() < 0.45 ? 5 : 0);
-      return { rar: pickedRar, guardian, gold, gems };
+      return { rar: M.RARITIES[pickedRar] || M.RARITIES.common, rarId: pickedRar, guardian, gold, gems };
     }
 
     claimTrophy(trId) {
@@ -1041,14 +1216,31 @@
     }
 
     triggerHeroDash() {
-      const h = this.units.find((u) => u.team === "player" && u.type === "hero" && u.hp > 0);
+      const h = this.units.find((u) => u.team === "player" && u.type === "hero" && u.hp > 0 && u.isPrimaryHero) || this.units.find((u) => u.team === "player" && u.type === "hero" && u.hp > 0);
       if (!h || this.dashCd > 0) return false;
-      const hd = this.currentHeroDef();
+      const hd = this.heroDef(h.heroId || this.save.activeHeroId);
+      const sk = this.heroSkillDef(hd.id);
       const baseCd = hd.id === "dragonlord" ? 7.0 : (hd.id === "phoenix" ? 6.0 : 4.2);
-      this.dashCd = baseCd * this.spellCdMult();
+      this.dashCd = baseCd * this.spellCdMult() * ((sk && sk.cdMult) || 1);
       this.shake = Math.max(this.shake, 0.65);
       this.hitstop = 0.045;
       const arcMult = this.hasResearch("arc_prism") ? 1.28 : 1.0;
+
+      // Interrupt any boss currently charging a telegraph within range!
+      const tryInterrupt = (rng) => {
+        for (let i = this.telegraphs.length - 1; i >= 0; i--) {
+          const tg = this.telegraphs[i];
+          if (tg.ownerId && Math.hypot(tg.x - h.x, tg.y - h.y) <= rng + 1.0) {
+            const owner = this.units.find((u) => u.id === tg.ownerId && u.hp > 0);
+            if (owner && owner.isBoss) {
+              owner.exposedTimer = 3.2;
+              this.addFloat(owner.x, owner.y - 1.2, "INTERRUPTED! EXPOSED!", "#facc15", 1.35);
+              A.exposed();
+            }
+            this.telegraphs.splice(i, 1);
+          }
+        }
+      };
 
       if (hd.id === "frostmage") {
         A.frost();
@@ -1056,10 +1248,12 @@
         this.fxArcs.push({ kind: "ring", x: h.x, y: h.y, r: 4.8, color: "#38bdf8", life: 0.65, maxLife: 0.65 });
         this.addFloat(h.x, h.y - 0.75, "BLIZZARD!", "#7ef2ff", 1.4);
         this.logBattleEvent("Blizzard cast");
+        tryInterrupt(4.8);
+        const slowDur = sk && sk.slowBonus ? 7.0 : 4.5;
         this.units.forEach((u) => {
           if (u.team !== "enemy" || u.hp <= 0) return;
           if (Math.hypot(u.x - h.x, u.y - h.y) <= 4.8) {
-            u.slowTimer = 4.5;
+            u.slowTimer = slowDur;
             this.damageUnit(u, Math.round(h.dmg * 1.9 * arcMult), true, "frost");
           }
         });
@@ -1069,19 +1263,22 @@
         this.fxArcs.push({ kind: "ring", x: h.x, y: h.y, r: 3.9, color: "#facc15", life: 0.55, maxLife: 0.55 });
         this.addFloat(h.x, h.y - 0.8, "QUAKE SLAM!", "#93c5fd", 1.45);
         this.logBattleEvent("Quake Slam stunned foes");
+        tryInterrupt(4.2);
+        const stDur = 1.4 + ((sk && sk.stunAdd) || 0);
         this.units.forEach((u) => {
           if (u.team !== "enemy" || u.hp <= 0) return;
           if (Math.hypot(u.x - h.x, u.y - h.y) <= 3.9) {
-            u.stunTimer = 1.4;
+            u.stunTimer = stDur;
             u.slowTimer = 2.6;
             this.damageUnit(u, Math.round(h.dmg * 2.9 * arcMult), true, "siege");
           }
         });
       } else if (hd.id === "phoenix") {
         A.heal();
+        const healMult = (sk && sk.healMult) || 1;
         const keep = this.getKeep("player");
-        if (keep) keep.hp = Math.min(keep.maxHp, keep.hp + 95);
-        this.units.forEach((u) => { if (u.team === "player" && u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.28)); });
+        if (keep) keep.hp = Math.min(keep.maxHp, keep.hp + Math.round(95 * healMult));
+        this.units.forEach((u) => { if (u.team === "player" && u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.28 * healMult)); });
         this.spawnDust(h.x, h.y, 34, "#fde047");
         this.fxArcs.push({ kind: "ring", x: h.x, y: h.y, r: 5.5, color: "#fde047", life: 0.65, maxLife: 0.65 });
         this.addFloat(h.x, h.y - 0.8, "SOLAR NOVA!", "#fde047", 1.4);
@@ -1097,7 +1294,8 @@
         this.logBattleEvent("Dragon Rain bombardment");
         const foes = this.units.filter((u) => u.team === "enemy" && u.hp > 0);
         const fMult = 1 + this.guardianBonus("fireDmg");
-        for (let i = 0; i < 5; i++) {
+        const count = 5 + ((sk && sk.extraMeteors) || 0);
+        for (let i = 0; i < count; i++) {
           const tgt = foes[i % Math.max(1, foes.length)];
           const tx = tgt ? tgt.x : (4 + Math.random() * 8);
           const ty = tgt ? tgt.y : (2.5 + Math.random() * 5);
@@ -1106,6 +1304,7 @@
       } else {
         A.dash();
         const isFire = hd.id === "valkyrie";
+        if (sk && sk.selfHeal) h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * sk.selfHeal));
         this.spawnDust(h.x, h.y, 28, isFire ? "#fb923c" : "#5be8ff");
         this.fxArcs.push({ kind: "ring", x: h.x, y: h.y, r: isFire ? 3.2 : 2.7, color: isFire ? "#f97316" : "#38bdf8", life: 0.45, maxLife: 0.45 });
         this.addFloat(h.x, h.y - 0.7, hd.skillName + "!", isFire ? "#fde047" : "#7cf2ff", 1.35);
@@ -1113,7 +1312,7 @@
         this.units.forEach((u) => {
           if (u.team !== "enemy" || u.hp <= 0) return;
           if (Math.hypot(u.x - h.x, u.y - h.y) <= r) {
-            if (isFire) u.burnTimer = 3.0;
+            if (isFire) u.burnTimer = sk && sk.burnBonus ? 5.0 : 3.0;
             this.damageUnit(u, Math.round(h.dmg * (isFire ? 3.1 : 2.6)), true, isFire ? "fire" : "physical");
           }
         });
@@ -1213,6 +1412,7 @@
       if (this.mode !== "raid") return false;
       const ch = this.getTile(gx, gy);
       if (ch !== "G") return false;
+      if (!this.isInsideOrganicIsland(gx, gy)) return false;
       return gx <= 3 || gx >= 12 || gy <= 1 || gy >= 8;
     }
 
@@ -1312,35 +1512,44 @@
       }
       if (dmgType === "magic" && u.shield) { dmg = Math.round(dmg * 1.35); tag = "SHRED!"; }
       if (dmgType === "pierce" && u.flying) { dmg = Math.round(dmg * 1.25); }
+      if (u.isBoss && (u.exposedTimer || 0) > 0) {
+        dmg = Math.round(dmg * 1.45);
+        tag = "EXPOSED!";
+        if (this.battleStats) this.battleStats.bossExposedHits = (this.battleStats.bossExposedHits || 0) + 1;
+      }
       dmg = Math.max(1, dmg);
 
       u.hp -= dmg;
       u.hitFlash = 0.12;
-      const lbl = isCrit ? `${dmg}!` : (tag === "WEAK!" || tag === "SHRED!" ? `${dmg} ${tag}` : (tag === "RES" ? `-${dmg}▪` : `-${dmg}`));
-      const col = tag === "WEAK!" || tag === "SHRED!" ? "#7ef2ff" : (isCrit ? "#ffe64d" : (tag === "RES" ? "#94a3b8" : "#ffffff"));
-      this.addFloat(u.x, u.y - 0.45, lbl, col, isCrit || tag === "WEAK!" ? 1.2 : 0.9);
+      const lbl = isCrit ? `${dmg}!` : (tag === "WEAK!" || tag === "SHRED!" || tag === "EXPOSED!" ? `${dmg} ${tag}` : (tag === "RES" ? `-${dmg}▪` : `-${dmg}`));
+      const col = tag === "EXPOSED!" ? "#facc15" : (tag === "WEAK!" || tag === "SHRED!" ? "#7ef2ff" : (isCrit ? "#ffe64d" : (tag === "RES" ? "#94a3b8" : "#ffffff")));
+      this.addFloat(u.x, u.y - 0.45, lbl, col, isCrit || tag === "WEAK!" || tag === "EXPOSED!" ? 1.2 : 0.9);
       this.spawnDust(u.x, u.y, isCrit ? 8 : 4, u.team === "enemy" ? "#ff8a8a" : "#8ad4ff");
 
-      // Multi-phase Boss Telegraph triggers!
+      // Multi-phase Boss Telegraph triggers (readable warnings + interruptible!)
       if (u.isBoss && u.hp > 0) {
         const hpPct = u.hp / u.maxHp;
         if (u.bossKind === "warlord" && u.bossPhase === 1 && hpPct <= 0.58) {
           u.bossPhase = 2;
-          u.stunTimer = 1.1;
-          this.telegraphs.push({ x: u.x, y: u.y, r: 2.8, team: "enemy", dmg: Math.round(u.dmg * 2.2), t: 0, dur: 1.4, kind: "slam", color: "#f43f5e" });
+          u.stunTimer = 1.2;
+          this.telegraphs.push({ x: u.x, y: u.y, r: 2.6, team: "enemy", dmg: Math.round(u.dmg * 1.45), t: 0, dur: 1.75, kind: "slam", color: "#f43f5e", ownerId: u.id });
           this.addFloat(u.x, u.y - 1.1, "PHASE 2: IRON SLAM!", "#ff6b76", 1.35);
-          A.horn();
+          A.bossWarn();
         } else if (u.bossKind === "titan") {
-          if (u.bossPhase === 1 && hpPct <= 0.70) {
+          if (u.bossPhase === 1 && hpPct <= 0.68) {
             u.bossPhase = 2;
-            this.telegraphs.push({ x: u.x, y: u.y, r: 3.4, team: "enemy", dmg: Math.round(u.dmg * 2.0), t: 0, dur: 1.6, kind: "shock", color: "#f97316" });
-            this.addFloat(u.x, u.y - 1.2, "PHASE 2: QUAKE!", "#fb923c", 1.4);
-            A.horn();
-          } else if (u.bossPhase === 2 && hpPct <= 0.35) {
+            u.stunTimer = 1.0;
+            this.telegraphs.push({ x: u.x, y: u.y, r: 3.1, team: "enemy", dmg: Math.round(u.dmg * 1.35), t: 0, dur: 1.85, kind: "shock", color: "#f97316", ownerId: u.id });
+            this.addFloat(u.x, u.y - 1.2, "P2: QUAKE! (STUN/FROST)", "#fb923c", 1.35);
+            if (this.battleStats) this.battleStats.bossSlams = (this.battleStats.bossSlams || 0) + 1;
+            A.bossWarn();
+          } else if (u.bossPhase === 2 && hpPct <= 0.34) {
             u.bossPhase = 3;
-            this.telegraphs.push({ x: u.x, y: u.y, r: 4.0, team: "enemy", dmg: Math.round(u.dmg * 2.5), t: 0, dur: 1.7, kind: "storm", color: "#c084fc" });
-            this.addFloat(u.x, u.y - 1.2, "PHASE 3: TEMPEST!", "#d8b4fe", 1.45);
-            A.storm();
+            u.stunTimer = 1.0;
+            this.telegraphs.push({ x: u.x, y: u.y, r: 3.5, team: "enemy", dmg: Math.round(u.dmg * 1.55), t: 0, dur: 1.95, kind: "storm", color: "#c084fc", ownerId: u.id });
+            this.addFloat(u.x, u.y - 1.2, "P3: TEMPEST!", "#d8b4fe", 1.4);
+            if (this.battleStats) this.battleStats.bossSlams = (this.battleStats.bossSlams || 0) + 1;
+            A.bossWarn();
           }
         }
       }
@@ -1353,8 +1562,10 @@
         }
         if (u.team === "enemy") {
           this.save.stats.kills = (this.save.stats.kills || 0) + 1;
+          this.recordHeroStat(this.save.activeHeroId, "kills", 1);
           if (u.isBoss) {
             this.save.stats.bossKills = (this.save.stats.bossKills || 0) + 1;
+            this.recordHeroStat(this.save.activeHeroId, "bosses", 1);
             this.logBattleEvent(`Defeated ${u.type === "titan_boss" ? "Emperor Titan" : "Warlord Ironfang"}!`);
           }
           const drops = u.isBoss ? 8 : (u.type === "juggernaut" || u.type === "brute" ? 2 : 1);
@@ -1457,26 +1668,46 @@
         });
       }
 
-      // Role-specific citizens performing daily kingdom work!
+      // Role-specific citizens performing real daily kingdom work reflecting kingdom state!
       if (this.mode === "home") {
+        const mines = this.buildings.filter((b) => b.hp > 0 && b.type === "mine");
+        const damaged = this.buildings.filter((b) => b.hp > 0 && b.hp < b.maxHp * 0.96);
+        const heroPlats = this.buildings.filter((b) => b.hp > 0 && b.type === "hero_tile");
+        const keep = this.getKeep("player");
         this.villagers.forEach((v) => {
           v.phase += dt * 7;
           if (v.role === "fisher") return; // sits calmly casting at the southern pier!
-          if (v.wait > 0) { v.wait -= dt; return; }
+          if (v.wait > 0) {
+            v.wait -= dt;
+            // Builders visibly repair damaged structures while standing beside them!
+            if (v.role === "builder" && this.phase === "build" && damaged.length) {
+              const target = damaged[0];
+              if (Math.hypot(v.x - target.x, v.y - target.y) < 1.1) {
+                target.hp = Math.min(target.maxHp, target.hp + Math.max(4, target.maxHp * 0.08 * dt));
+              }
+            }
+            return;
+          }
           const dx = v.tx - v.x, dy = v.ty - v.y;
           const d = Math.hypot(dx, dy);
           if (d < 0.18) {
-            v.wait = v.role === "miner" ? 2.2 : (1.1 + Math.random() * 1.8);
-            const mines = this.buildings.filter((b) => b.hp > 0 && b.type === "mine");
-            const keep = this.getKeep("player");
-            if (v.role === "miner" && mines.length && keep) {
-              const m = mines[0];
-              const toMine = Math.hypot(v.x - keep.x, v.y - keep.y) < 1.2;
+            v.wait = v.role === "miner" ? 2.0 : (v.role === "farmer" ? 2.6 : (1.1 + Math.random() * 1.6));
+            if (v.role === "builder" && damaged.length) {
+              const dm = damaged[0];
+              v.tx = dm.x; v.ty = Math.min(8.4, dm.y + 0.55);
+            } else if (v.role === "miner" && mines.length && keep) {
+              const m = mines[Math.floor(Math.random() * mines.length)];
+              const toMine = Math.hypot(v.x - keep.x, v.y - keep.y) < 1.25;
               v.tx = toMine ? m.x : keep.x;
               v.ty = (toMine ? m.y : keep.y) + 0.5;
-            } else if (v.role === "guard" && keep) {
-              v.tx = keep.x + (Math.random() < 0.5 ? -1.4 : 1.4);
-              v.ty = keep.y + (Math.random() < 0.5 ? -0.9 : 0.9);
+            } else if (v.role === "farmer" && keep) {
+              const atFarm = v.x > 11.4;
+              v.tx = atFarm ? keep.x + 0.4 : (12.25 + Math.random() * 1.15);
+              v.ty = atFarm ? keep.y + 0.6 : (6.15 + Math.random() * 0.75);
+            } else if (v.role === "guard" && (heroPlats.length || keep)) {
+              const p = heroPlats.length ? heroPlats[Math.floor(Math.random() * heroPlats.length)] : keep;
+              v.tx = p.x + (Math.random() < 0.5 ? -0.9 : 0.9);
+              v.ty = p.y + (Math.random() < 0.5 ? -0.6 : 0.6);
             } else {
               const targets = this.buildings.filter((b) => b.hp > 0 && b.type !== "wall" && b.type !== "trap");
               if (targets.length) {
@@ -1486,7 +1717,7 @@
               }
             }
           } else {
-            const spd = v.role === "guard" ? 1.25 : 1.0;
+            const spd = v.role === "guard" ? 1.25 : (v.role === "builder" && damaged.length ? 1.45 : 1.0);
             v.x += (dx / d) * dt * spd;
             v.y += (dy / d) * dt * spd;
           }
@@ -1534,7 +1765,7 @@
         if (this.fxArcs[i].life <= 0) this.fxArcs.splice(i, 1);
       }
 
-      // Resolve Boss Ground Telegraphs when timer finishes!
+      // Resolve Boss Ground Telegraphs when timer finishes -> Boss enters EXPOSED vulnerability window!
       for (let i = this.telegraphs.length - 1; i >= 0; i--) {
         const tg = this.telegraphs[i];
         tg.t += dt;
@@ -1547,6 +1778,14 @@
             if (u.team === tg.team || u.hp <= 0) return;
             if (Math.hypot(u.x - tg.x, u.y - tg.y) <= tg.r) this.damageUnit(u, tg.dmg, true, "siege");
           });
+          if (tg.ownerId) {
+            const owner = this.units.find((u) => u.id === tg.ownerId && u.hp > 0);
+            if (owner && owner.isBoss) {
+              owner.exposedTimer = 2.8;
+              this.addFloat(owner.x, owner.y - 1.15, "EXPOSED! +45% DMG", "#facc15", 1.25);
+              A.exposed();
+            }
+          }
           this.telegraphs.splice(i, 1);
         }
       }
@@ -1742,6 +1981,7 @@
         u.lunge = Math.max(0, (u.lunge || 0) - dt * 4.5);
         u.slowTimer = Math.max(0, (u.slowTimer || 0) - dt);
         u.stunTimer = Math.max(0, (u.stunTimer || 0) - dt);
+        u.exposedTimer = Math.max(0, (u.exposedTimer || 0) - dt);
         if ((u.burnTimer || 0) > 0) {
           u.burnTimer -= dt;
           if (Math.random() < dt * 2.5) this.damageUnit(u, Math.max(3, Math.round(u.maxHp * 0.03)), false, "fire");
@@ -1781,7 +2021,8 @@
           }
         }
         if (u.type === "hero" && u.team === "player" && this.mode === "home") {
-          this.updateHero(u, dt);
+          if (u.isPrimaryHero) this.updateHero(u, dt);
+          else this.updateStationedHero(u, dt);
         } else {
           F.stepUnitState(u, dt, unitCtx);
         }
@@ -1882,6 +2123,7 @@
           this.save.trophies = (this.save.trophies || 0) + Math.round((15 + this.save.wave * 2) * modeMult);
           this.save.dropStock = (this.save.dropStock || 0) + (this.save.gameMode === "challenge" ? 2 : 1);
           this.save.stats.wavesCleared = (this.save.stats.wavesCleared || 0) + 1;
+          this.units.filter((u) => u.type === "hero" && u.team === "player").forEach((h) => this.recordHeroStat(h.heroId, "waves", 1));
           this.save.wave += 1;
           this.save.bestWave = Math.max(this.save.bestWave, this.save.wave);
           const keep = this.getKeep("player");
@@ -1929,7 +2171,10 @@
       this.save.gold += bonusG;
       this.save.gems += bonusGem;
       this.save.trophies = (this.save.trophies || 0) + trophyGain;
-      if (stars >= 1) this.save.stats.raidsWon = (this.save.stats.raidsWon || 0) + 1;
+      if (stars >= 1) {
+        this.save.stats.raidsWon = (this.save.stats.raidsWon || 0) + 1;
+        this.recordHeroStat(this.save.activeHeroId, "raids", 1);
+      }
       let stolen = null;
       if (stars >= 2 || this.raidKeepDead) {
         const sg = this.raidBase.stealGuardian;
@@ -1999,6 +2244,47 @@
         h.lunge = 1;
         h.facing = tgt.x >= h.x ? 1 : -1;
         F.setState(h, F.STATES.ATTACK);
+      } else if (this.phase === "build" && !this.heroInput.moveTo && typeof h.homeX === "number" && Math.hypot(h.x - h.homeX, h.y - h.homeY) > 0.28) {
+        // Calmly return to Hero Platform between waves
+        this.moveDirect(h, h.homeX, h.homeY, dt * 0.85);
+        F.setState(h, F.STATES.MOVE);
+      }
+    }
+
+    // Secondary stationed heroes leave their platform to defend their assigned zone, then return!
+    updateStationedHero(h, dt) {
+      h.atkCd = Math.max(0, (h.atkCd || 0) - dt);
+      h.hitFlash = Math.max(0, (h.hitFlash || 0) - dt);
+      const hx = typeof h.homeX === "number" ? h.homeX : h.x;
+      const hy = typeof h.homeY === "number" ? h.homeY : h.y;
+      const gr = h.guardRadius || 3.4;
+
+      let best = null, bd = gr;
+      this.units.forEach((u) => {
+        if (u.team !== "enemy" || u.hp <= 0) return;
+        const dHome = Math.hypot(u.x - hx, u.y - hy);
+        if (dHome <= gr && dHome < bd) { bd = dHome; best = u; }
+      });
+
+      if (best) {
+        const d = Math.hypot(best.x - h.x, best.y - h.y);
+        if (d <= h.range + (best.radius || 0.3)) {
+          h.facing = best.x >= h.x ? 1 : -1;
+          if (h.atkCd <= 0) {
+            this.performUnitAttack(h, best);
+            h.atkCd = h.atkRate;
+            h.lunge = 1;
+            F.setState(h, F.STATES.ATTACK);
+          }
+        } else {
+          this.moveDirect(h, best.x, best.y, dt);
+          F.setState(h, F.STATES.CHASE);
+        }
+      } else if (Math.hypot(h.x - hx, h.y - hy) > 0.2) {
+        this.moveDirect(h, hx, hy, dt * 0.9);
+        F.setState(h, F.STATES.MOVE);
+      } else {
+        F.setState(h, F.STATES.IDLE);
       }
     }
 
@@ -2006,17 +2292,21 @@
       const tips = [];
       const bs = this.battleStats || {};
       if (isRaid) {
-        if ((bs.shieldsBlocked || 0) >= 2) tips.push("Enemy shields absorbed heavy hits — bring Pyromages or target flanking towers first.");
+        if ((bs.bossSlams || 0) > 0) tips.push("Boss telegraphed slams hurt stacked units — split flanks & strike during EXPOSED (+45% DMG)!");
+        if ((bs.shieldsBlocked || 0) >= 2) tips.push("Enemy shields absorbed heavy hits — bring Pyromages or Frost Archmage to shred armor.");
         if ((bs.fireResisted || 0) >= 2) tips.push("Ember foes resisted fire damage — rely on Archers, Golems, or Frost Archmage.");
-        if (!this.raidRally) tips.push("Try tapping the Rally Flare to focus your whole squad on the Cannon or Keep.");
+        if (this.raidBase && this.raidBase.id === "r5") tips.push("Emperor Titan is weak to Frost & Arcane — kill the Tide Priest healer early!");
+        if (!this.raidRally) tips.push("Try tapping the Rally Flare to focus your whole squad on the Cannon, Healer or Keep.");
         tips.push("Drop Golems on one side to soak Cannon fire, then flank Archers from the opposite rim.");
       } else {
         const archerCount = this.buildings.filter((b) => b.type === "archer" || b.type === "cannon" || b.type === "arcane").length;
+        const platCount = this.buildings.filter((b) => b.type === "hero_tile").length;
         if (archerCount < 2) tips.push("Build a second tower on the opposite flank so raiders can't overwhelm an open road.");
+        if (platCount < 2 && this.save.unlockedHeroes.length >= 2) tips.push("Build a 2nd Hero Platform to station multiple Heroes defending different lanes!");
         if ((bs.shieldsBlocked || 0) >= 2) tips.push("Shieldbearers blocked physical hits — add an Arcane Spire to shred their shields.");
-        tips.push("Move your Hero with WASD or tap-to-walk, and use your Hero skill when raiders cluster.");
+        tips.push("Reposition your Hero Platform closer to the active road, and use your Hero skill on clusters.");
       }
-      return tips.slice(0, 2);
+      return tips.slice(0, 3);
     }
 
     findBestTarget(u, maxRange = Infinity) {

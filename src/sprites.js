@@ -10,6 +10,22 @@
     ctx.roundRect(x, y, w, h, r);
   }
 
+  function safeColor(c, fallback = "#a855f7") {
+    if (typeof c !== "string") return fallback;
+    const s = c.trim();
+    if (!s || s.includes("undefined") || s.includes("null") || s.includes("NaN")) return fallback;
+    return s;
+  }
+
+  function hexAlpha(color, alphaHex = "66", fallback = "#a855f7") {
+    const c = safeColor(color, fallback);
+    if (/^#[0-9a-fA-F]{6}$/.test(c)) return c + alphaHex;
+    if (/^#[0-9a-fA-F]{3}$/.test(c)) {
+      return "#" + c[1] + c[1] + c[2] + c[2] + c[3] + c[3] + alphaHex;
+    }
+    return c;
+  }
+
   // ====== ILLUSTRATED GUARDIAN CREATURES (12 unique silhouettes + Stage I/II/III evolutions!) ======
   function drawGuardian(ctx, id, x, y, sz, t = 0, evoStage = 1) {
     const hover = Math.sin(t * 3.1) * sz * 0.08;
@@ -202,7 +218,7 @@
     ctx.arc(sz * 0.11, ey, Math.max(1.2, sz * 0.055), 0, Math.PI * 2);
     ctx.fill();
 
-    // Evolution stars under sprite
+    // Evolution stars & Stage III floating crown crest
     if (evoStage > 1) {
       ctx.fillStyle = "#fde047";
       for (let i = 0; i < evoStage; i++) {
@@ -210,21 +226,40 @@
         ctx.arc((i - (evoStage - 1) / 2) * sz * 0.22, sz * 0.44, sz * 0.075, 0, Math.PI * 2);
         ctx.fill(); ctx.stroke();
       }
+      if (evoStage >= 3) {
+        ctx.fillStyle = "#fef08a";
+        ctx.beginPath();
+        ctx.moveTo(-sz * 0.16, -sz * 0.56); ctx.lineTo(-sz * 0.08, -sz * 0.72); ctx.lineTo(0, -sz * 0.6);
+        ctx.lineTo(sz * 0.08, -sz * 0.72); ctx.lineTo(sz * 0.16, -sz * 0.56); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
     }
     ctx.restore();
   }
 
-  // ====== ILLUSTRATED HERO PORTRAITS (Distinct armor, silhouette & weapon per Hero!) ======
+  // ====== ILLUSTRATED HERO PORTRAITS (Distinct armor, silhouette, skill aura & weapon tier!) ======
   function drawHeroArt(ctx, heroId, x, y, r, t, opts = {}) {
-    const capeCol = opts.cape || "#dc2626";
-    const bodyCol = opts.body || null;
-    const weaponCol = opts.weapon || null;
+    const capeCol = safeColor(opts.cape, "#dc2626");
+    const bodyCol = opts.body ? safeColor(opts.body, "#2563eb") : null;
+    const weaponCol = opts.weapon ? safeColor(opts.weapon, "#fde047") : null;
+    const weaponTier = opts.weaponTier || 0;
     const flash = !!opts.flash;
     const lunge = opts.lunge || 0;
     const wf = Math.sin(t * 10) * r * 0.32;
 
     ctx.save();
     ctx.translate(x, y);
+
+    // Subtle heroic aura ring for upgraded weapons / skill specialization
+    if (weaponTier >= 2 || opts.skillId) {
+      const auraCol = opts.auraColor || (weaponTier >= 5 ? "#facc15" : (weaponTier >= 4 ? "#fb7185" : (weaponTier >= 3 ? "#22d3ee" : "#fde047")));
+      ctx.save();
+      ctx.strokeStyle = hexAlpha(auraCol, "66", "#facc15");
+      ctx.lineWidth = Math.max(1.5, r * 0.11);
+      ctx.beginPath(); ctx.arc(0, -r * 0.25, r * (1.28 + Math.sin(t * 4) * 0.07), 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.strokeStyle = "#17202b";
     ctx.lineWidth = Math.max(1.5, r * 0.1);
     ctx.lineJoin = "round";
@@ -343,12 +378,15 @@
   function paintPortraitCanvas(canvas, kind, id, opts = {}) {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
+    if (!ctx) return;
     const w = canvas.width, h = canvas.height;
     ctx.clearRect(0, 0, w, h);
     if (opts.bg) {
+      const bg = safeColor(opts.bg, "#1e0b36");
+      const bgHi = safeColor(opts.bgHi, bg);
       const g = ctx.createRadialGradient(w * 0.5, h * 0.4, 4, w * 0.5, h * 0.5, w * 0.65);
-      g.addColorStop(0, opts.bgHi || opts.bg);
-      g.addColorStop(1, opts.bg);
+      try { g.addColorStop(0, bgHi); } catch (_) { g.addColorStop(0, "#7c3aed"); }
+      try { g.addColorStop(1, bg); } catch (_) { g.addColorStop(1, "#1e0b36"); }
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
     }
@@ -357,5 +395,5 @@
     else if (kind === "guardian") drawGuardian(ctx, id, w * 0.5, h * 0.54, Math.min(w, h) * 0.58, t, opts.evo || 1);
   }
 
-  root.CV_SPRITES = { drawGuardian, drawHeroArt, paintPortraitCanvas };
+  root.CV_SPRITES = { drawGuardian, drawHeroArt, paintPortraitCanvas, safeColor, hexAlpha };
 })(window);

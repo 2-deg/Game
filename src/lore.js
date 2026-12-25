@@ -171,15 +171,59 @@
   const DROP_ODDS_NOTE = "Duplicate Guardians grant bonus Gold & Evolution progress. Higher events boost Crystal/Mythic/Prismatic odds.";
 
   const TUTORIAL_STEPS = [
-    { id: "build",  title: "Fortify the Shore",   text: "Select Archer Tower or Cannon below and place it on any green grass tile beside the road." },
-    { id: "wave",   title: "Hold the Line",       text: "Tap DEFEND to face your first raiding party. Tap the map to move your Hero!" },
-    { id: "drop",   title: "Claim Your Relic",    text: "Open RELICS to crack your free Mystery Chest and awaken a Guardian on your island." },
-    { id: "scout",  title: "Scout the Isles",     text: "Open the WORLD MAP, inspect a rival fortress, customize your squad & launch a raid." },
-    { id: "done",   title: "The Realm Is Yours",  text: "Research tech, specialize towers at Lv.3, move buildings anytime, and evolve Guardians!" }
+    { id: "build",  title: "Fortify the Shore",   text: "Select Archer Tower or Hero Platform below and place it on any green grass tile." },
+    { id: "wave",   title: "Hold the Line",       text: "Tap DEFEND to face your first raiding party. Stationed Heroes guard their zones!" },
+    { id: "drop",   title: "Claim Your Relic",    text: "Open RELICS to crack your free Mystery Chest and awaken a Guardian habitat." },
+    { id: "scout",  title: "Explore the Isles",   text: "Open the WORLD MAP, uncover ruins, scout a rival fortress & launch a raid." },
+    { id: "done",   title: "The Realm Is Yours",  text: "Unlock a 2nd Hero Platform, specialize hero skills, and evolve your Guardians!" }
+  ];
+
+  // Branching Hero Skill Trees (tied directly to Hero Platform & battlefield roles!)
+  const HERO_SKILLS = {
+    commander: [
+      { id: "bulwark", name: "Bulwark Captain", tag: "GUARD",   color: "#38bdf8", cost: 180, desc: "+28% HP & wider guard radius on Hero Platform.", hpMult: 1.28, rangeAdd: 0.7 },
+      { id: "vanguard", name: "Vanguard Blade", tag: "STRIKE",  color: "#facc15", cost: 180, desc: "+26% DMG & shorter Whirlwind cooldown.",          dmgMult: 1.26, cdMult: 0.82 }
+    ],
+    valkyrie: [
+      { id: "reaver",  name: "Pyre Reaver",     tag: "AOE",     color: "#f97316", cost: 240, desc: "+30% cleave DMG & stronger burn embers.",        dmgMult: 1.30, burnBonus: 1 },
+      { id: "bastion", name: "Ash Bastion",     tag: "TANK",    color: "#fb7185", cost: 240, desc: "+35% HP & heals self on Inferno Spin.",          hpMult: 1.35, selfHeal: 0.25 }
+    ],
+    frostmage: [
+      { id: "warden",  name: "Glacier Warden",  tag: "CONTROL", color: "#38bdf8", cost: 280, desc: "+1.1 range & Blizzard slows foes 60% longer.",   rangeAdd: 1.1, slowBonus: 1 },
+      { id: "tempest", name: "Shard Tempest",   tag: "BURST",   color: "#818cf8", cost: 280, desc: "+32% frost DMG vs bosses & Ember foes.",         dmgMult: 1.32 }
+    ],
+    titan: [
+      { id: "breaker", name: "Bastion Breaker", tag: "SIEGE",   color: "#f59e0b", cost: 340, desc: "+40% DMG vs walls, shields & heavy armor.",      dmgMult: 1.35, siegeAdd: 0.5 },
+      { id: "conduit", name: "Storm Conduit",   tag: "STUN",    color: "#22d3ee", cost: 340, desc: "Quake Slam stuns longer & +25% HP.",             hpMult: 1.25, stunAdd: 0.8 }
+    ],
+    phoenix: [
+      { id: "sovereign", name: "Solar Healer",  tag: "SUPPORT", color: "#4ade80", cost: 400, desc: "Solar Nova heals Keep & allies +45% more.",      healMult: 1.45, rangeAdd: 0.6 },
+      { id: "scorcher",  name: "Dawn Scorcher", tag: "FIRE",    color: "#fb7185", cost: 400, desc: "+34% solar fire burst & faster cast.",           dmgMult: 1.34, cdMult: 0.84 }
+    ],
+    dragonlord: [
+      { id: "skyking",   name: "Sky Sovereign", tag: "RANGE",   color: "#facc15", cost: 480, desc: "+1.0 range & +25% HP on aerial platform.",       hpMult: 1.25, rangeAdd: 1.0 },
+      { id: "cataclysm", name: "Prism Cataclysm", tag: "MYTHIC", color: "#c084fc", cost: 480, desc: "Dragon Rain drops +2 extra celestial meteors!", dmgMult: 1.25, extraMeteors: 2 }
+    ]
+  };
+
+  // Hero-specific personal quests to deepen attachment
+  const HERO_QUESTS = {
+    commander:  { id: "hq_commander",  title: "Rally the Gate",   desc: "Win 2 defense waves with Commander.",  target: 2, gold: 180, gems: 12 },
+    valkyrie:   { id: "hq_valkyrie",   title: "Ember Oath",       desc: "Defeat 12 enemies with Flame Valkyrie.", target: 12, gold: 240, gems: 15 },
+    frostmage:  { id: "hq_frostmage",  title: "Tide Archive",     desc: "Defeat 12 enemies with Frost Archmage.", target: 12, gold: 280, gems: 18 },
+    titan:      { id: "hq_titan",      title: "Stonebreaker",     desc: "Win 1 raid with Storm Titan.",          target: 1, gold: 340, gems: 22 },
+    phoenix:    { id: "hq_phoenix",    title: "Lighthouse Flame", desc: "Win 2 waves with Phoenix Queen.",       target: 2, gold: 400, gems: 26 },
+    dragonlord: { id: "hq_dragonlord", title: "Crown Reclaimed",  desc: "Slay a Boss with Dragonlord.",          target: 1, gold: 650, gems: 40 }
+  };
+
+  // Discoverable sea ruins & treasures on the illustrated Archipelago World Map!
+  const WORLD_TREASURES = [
+    { id: "tr_buoy",  name: "Sunken Sun Chest", mapX: 28, mapY: 27, gold: 160, gems: 10, lore: "Salvaged beneath a mossy bell buoy north of Sunmeadow Bay." },
+    { id: "tr_atoll", name: "Glassblower Wreck", mapX: 46, mapY: 84, gold: 240, gems: 16, lore: "Prismatic lenses drifted south from Highspire Atoll." }
   ];
 
   root.CV_LORE = {
-    REGIONS, HERO_LORE, HABITATS, GUARDIAN_META,
+    REGIONS, HERO_LORE, HERO_SKILLS, HERO_QUESTS, WORLD_TREASURES, HABITATS, GUARDIAN_META,
     TOWER_BRANCHES, RESEARCH, DAMAGE_TYPES, GAME_MODES,
     DROP_ODDS_NOTE, TUTORIAL_STEPS
   };

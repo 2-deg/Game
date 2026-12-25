@@ -102,6 +102,15 @@
       hp: [170, 280, 430, 650, 960],
       upCost: [0, 45, 95, 190, 380],
       desc: "Auto-connects to neighbors & reroutes enemy A* paths into kill zones."
+    },
+    hero_tile: {
+      id: "hero_tile", name: "Hero Platform", ico: "⚔", cost: 110, maxLv: 3,
+      hp: [9999, 9999, 9999],
+      guardRadius: [3.2, 3.8, 4.4],
+      heroHpBonus: [0.0, 0.16, 0.34],
+      heroDmgBonus: [0.0, 0.12, 0.25],
+      upCost: [0, 140, 320],
+      desc: "Stone bastion tile! Assign a Hero to guard this perimeter & return after combat."
     }
   };
 
@@ -173,8 +182,8 @@
     necromancer: { id: "necromancer", name: "Necromancer",   hp: 215,  dmg: 26, range: 3.15, rate: 1.35, speed: 1.5,  gold: 54,  color: "#3b175c", accent: "#c084fc", radius: 0.34, summoner: true },
     juggernaut:  { id: "juggernaut",  name: "Juggernaut",    hp: 490,  dmg: 44, range: 0.98, rate: 1.25, speed: 1.22, gold: 82,  color: "#27272a", accent: "#f43f5e", radius: 0.45, siege: 1.9, splash: 1.0, armor: 0.35, resist: { pierce: 0.3, magic: -0.25 } },
     wyrm:        { id: "wyrm",        name: "Sky Wyrm",      hp: 225,  dmg: 32, range: 2.75, rate: 1.05, speed: 2.15, gold: 66,  color: "#0f766e", accent: "#fb923c", radius: 0.36, flying: true },
-    boss:        { id: "boss",        name: "Warlord Ironfang", hp: 920,  dmg: 48, range: 1.10, rate: 1.05, speed: 1.30, gold: 240, color: "#4d1422", accent: "#ffca3a", radius: 0.54, siege: 1.8, armor: 0.2, isBoss: true, bossKind: "warlord" },
-    titan_boss:  { id: "titan_boss",  name: "Emperor Titan",    hp: 2250, dmg: 70, range: 1.28, rate: 1.12, speed: 1.12, gold: 560, color: "#1e0b2e", accent: "#f43f5e", radius: 0.64, siege: 2.1, summoner: true, splash: 1.45, armor: 0.25, isBoss: true, bossKind: "titan" }
+    boss:        { id: "boss",        name: "Warlord Ironfang", hp: 920,  dmg: 44, range: 1.10, rate: 1.12, speed: 1.30, gold: 240, color: "#4d1422", accent: "#ffca3a", radius: 0.54, siege: 1.8, armor: 0.18, isBoss: true, bossKind: "warlord" },
+    titan_boss:  { id: "titan_boss",  name: "Emperor Titan",    hp: 3600, dmg: 40, range: 1.32, rate: 1.44, speed: 1.05, gold: 560, color: "#1e0b2e", accent: "#f43f5e", radius: 0.64, siege: 1.6, summoner: true, splash: 1.18, armor: 0.16, resist: { frost: -0.35, magic: -0.22 }, isBoss: true, bossKind: "titan" }
   };
 
   const QUESTS = [
@@ -231,7 +240,7 @@
       guards: [{ type: "shield", x: 6, y: 4 }, { type: "archer", x: 8, y: 4 }, { type: "goblin", x: 7, y: 5 }]
     },
     {
-      id: "r2", name: "Timber Fort", diff: "MEDIUM", rewardGold: 420, rewardGems: 16, rewardTrophies: 36, hpMult: 1.95,
+      id: "r2", name: "Timber Fort", diff: "MEDIUM", rewardGold: 420, rewardGems: 16, rewardTrophies: 36, hpMult: 2.05,
       grid: [
         "WWWWWWWWWWWWWWWW",
         "WWGGGGGGGGGGGGWW",
@@ -249,14 +258,16 @@
         { type: "cannon", x: 8, y: 4, lv: 2 },
         { type: "archer", x: 6, y: 3, lv: 2 },
         { type: "archer", x: 9, y: 5, lv: 2 },
+        { type: "arcane", x: 7, y: 3, lv: 1 },
+        { type: "shrine", x: 8, y: 5, lv: 1 },
         { type: "mine",   x: 9, y: 3, lv: 2 },
         { type: "mine",   x: 6, y: 5, lv: 2 },
         { type: "wall",   x: 5, y: 3, lv: 2 }, { type: "wall", x: 5, y: 4, lv: 2 }, { type: "wall", x: 5, y: 5, lv: 2 },
         { type: "wall",   x: 10, y: 3, lv: 2 }, { type: "wall", x: 10, y: 4, lv: 2 }, { type: "wall", x: 10, y: 5, lv: 2 },
-        { type: "wall",   x: 6, y: 2, lv: 1 }, { type: "wall", x: 7, y: 2, lv: 1 },
-        { type: "wall",   x: 8, y: 6, lv: 1 }, { type: "wall", x: 9, y: 6, lv: 1 }
+        { type: "wall",   x: 6, y: 2, lv: 2 }, { type: "wall", x: 7, y: 2, lv: 2 },
+        { type: "wall",   x: 8, y: 6, lv: 2 }, { type: "wall", x: 9, y: 6, lv: 2 }
       ],
-      guards: [{ type: "brute", x: 7, y: 3 }, { type: "archer", x: 8, y: 5 }, { type: "brute", x: 8, y: 3 }]
+      guards: [{ type: "shield", x: 6, y: 4 }, { type: "brute", x: 7, y: 5 }, { type: "archer", x: 8, y: 3 }, { type: "healer", x: 9, y: 4 }]
     },
     {
       id: "r3", name: "Iron Bastion", diff: "HARD", rewardGold: 680, rewardGems: 24, rewardTrophies: 54, hpMult: 2.25,
@@ -285,7 +296,7 @@
       guards: [{ type: "brute", x: 6, y: 5 }, { type: "brute", x: 8, y: 4 }, { type: "archer", x: 9, y: 4 }, { type: "goblin", x: 7, y: 3 }]
     },
     {
-      id: "r4", name: "Sunfire Citadel", diff: "EXPERT", rewardGold: 1050, rewardGems: 35, rewardTrophies: 81, hpMult: 2.55,
+      id: "r4", name: "Sunfire Citadel", diff: "EXPERT", rewardGold: 1050, rewardGems: 35, rewardTrophies: 81, hpMult: 2.45,
       grid: [
         "WWWWWWWWWWWWWWWW",
         "WWGGGGGGGGGGGGWW",
@@ -312,7 +323,7 @@
       guards: [{ type: "brute", x: 7, y: 5 }, { type: "brute", x: 8, y: 3 }, { type: "archer", x: 8, y: 4 }, { type: "bomber", x: 6, y: 4 }]
     },
     {
-      id: "r5", name: "Emperor's Crown", diff: "BOSS", rewardGold: 1850, rewardGems: 60, rewardTrophies: 120, hpMult: 2.85,
+      id: "r5", name: "Emperor's Crown", diff: "BOSS", rewardGold: 1850, rewardGems: 60, rewardTrophies: 120, hpMult: 2.05,
       grid: [
         "WWWWWWWWWWWWWWWW",
         "WWGGGGGGGGGGGGWW",
@@ -326,18 +337,19 @@
         "WWWWWWWWWWWWWWWW"
       ],
       buildings: [
-        { type: "keep",   x: 7, y: 4, lv: 5 },
-        { type: "cannon", x: 6, y: 3, lv: 3 },
-        { type: "cannon", x: 9, y: 3, lv: 3 },
-        { type: "cannon", x: 6, y: 5, lv: 3 },
-        { type: "archer", x: 9, y: 5, lv: 4 },
-        { type: "archer", x: 8, y: 2, lv: 3 },
-        { type: "mine",   x: 7, y: 3, lv: 4 },
-        { type: "mine",   x: 7, y: 5, lv: 4 },
-        { type: "wall",   x: 5, y: 3, lv: 3 }, { type: "wall", x: 5, y: 4, lv: 3 }, { type: "wall", x: 5, y: 5, lv: 3 },
-        { type: "wall",   x: 10, y: 3, lv: 3 }, { type: "wall", x: 10, y: 4, lv: 3 }, { type: "wall", x: 10, y: 5, lv: 3 }
+        { type: "keep",   x: 7, y: 4, lv: 4 },
+        { type: "cannon", x: 9, y: 3, lv: 2 },
+        { type: "cannon", x: 6, y: 5, lv: 2 },
+        { type: "arcane", x: 6, y: 3, lv: 2 },
+        { type: "archer", x: 9, y: 5, lv: 3 },
+        { type: "archer", x: 8, y: 2, lv: 2 },
+        { type: "shrine", x: 8, y: 5, lv: 1 },
+        { type: "mine",   x: 7, y: 3, lv: 3 },
+        { type: "mine",   x: 7, y: 5, lv: 3 },
+        { type: "wall",   x: 5, y: 3, lv: 2 }, { type: "wall", x: 5, y: 4, lv: 2 }, { type: "wall", x: 5, y: 5, lv: 2 },
+        { type: "wall",   x: 10, y: 3, lv: 2 }, { type: "wall", x: 10, y: 4, lv: 2 }, { type: "wall", x: 10, y: 5, lv: 2 }
       ],
-      guards: [{ type: "boss", x: 8, y: 4 }, { type: "brute", x: 6, y: 4 }, { type: "archer", x: 9, y: 4 }, { type: "archer", x: 7, y: 2 }]
+      guards: [{ type: "titan_boss", x: 8, y: 4 }, { type: "healer", x: 7, y: 5 }, { type: "shield", x: 7, y: 2 }]
     }
   ];
 
@@ -489,7 +501,7 @@
   const r4 = RAID_BASES.find((b) => b.id === "r4");
   if (r4) r4.guards.push({ type: "wyrm", x: 6, y: 3 }, { type: "elemental", x: 7, y: 5 }, { type: "juggernaut", x: 8, y: 5 });
   const r5 = RAID_BASES.find((b) => b.id === "r5");
-  if (r5) r5.guards = [{ type: "titan_boss", x: 8, y: 4 }, { type: "healer", x: 7, y: 5 }, { type: "necromancer", x: 6, y: 4 }, { type: "wyrm", x: 9, y: 3 }, { type: "shield", x: 7, y: 2 }];
+  if (r5) r5.guards = [{ type: "titan_boss", x: 8, y: 4 }, { type: "healer", x: 7, y: 5 }, { type: "shield", x: 7, y: 2 }];
 
   // Assign a stealable Guardian relic to each Raid Fortress!
   const RAID_LOOT_GUARDIANS = { r1: "fox_spark", r2: "wolf_storm", r3: "stag_frost", r4: "phoenix_sun", r5: "dragon_prism" };

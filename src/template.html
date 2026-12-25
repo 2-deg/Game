@@ -95,6 +95,7 @@
         <small id="selStats">LV.1 • HP 280/280</small>
       </div>
       <div class="sel-btns">
+        <button id="btnSelAssign" class="btn-gold hidden" type="button" style="padding:6px 10px;font-size:11px;">HERO</button>
         <button id="btnSelUp" class="btn-green" type="button">UP</button>
         <button id="btnSelBranch" class="btn-arcane hidden" type="button">EVOLVE</button>
         <button id="btnSelMove" class="btn-ghost-sm" type="button" title="Reposition">MOVE</button>
@@ -142,7 +143,7 @@
       </div>
     </footer>
 
-    <!-- Modal 1: Archipelago World Map & Pre-Battle Scout (Nautical Sepia & Teal!) -->
+    <!-- Modal 1: Illustrated Archipelago World Map & Pre-Battle Scout -->
     <div id="raidModal" class="modal-bg">
       <div class="modal-box theme-map">
         <div class="modal-head">
@@ -151,12 +152,10 @@
         </div>
         <div id="mapView">
           <div class="world-chart" id="worldChart">
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="sea-routes">
-              <path d="M20,66 Q29,50 38,42 T57,60 T74,36 T84,72" fill="none" stroke="rgba(253,224,71,0.58)" stroke-width="0.9" stroke-dasharray="2.4,2" />
-            </svg>
+            <canvas id="worldMapCanvas" width="780" height="320" class="world-map-cv"></canvas>
             <div id="mapNodes"></div>
           </div>
-          <p class="map-tip">Select any territory banner to scout its defenses, weaknesses &amp; customize your invasion army.</p>
+          <p class="map-tip">Tap any illustrated island banner to scout defenses &amp; weaknesses, or tap glowing sea chests to claim hidden treasure!</p>
         </div>
         <div id="scoutView" class="hidden">
           <button id="btnBackToMap" class="btn-ghost-sm" type="button" style="margin-bottom:10px;">← World Map</button>
@@ -281,7 +280,8 @@
     </div>
 
     <div id="dropOpenModal" class="modal-bg">
-      <div class="modal-box theme-relic result-box" style="text-align:center;">
+      <div class="modal-box theme-relic result-box" style="text-align:center;position:relative;">
+        <button id="btnCloseDropOpen" class="btn-ghost-sm" type="button" style="position:absolute;top:12px;right:12px;">✕</button>
         <div id="dropRarTag" class="rar-pill">COMMON</div>
         <button id="dropStageBtn" class="drop-stage-btn" type="button">
           <canvas id="dropRevealCanvas" width="140" height="120"></canvas>
@@ -289,6 +289,18 @@
         </button>
         <div id="dropLoot" class="res-rewards hidden"></div>
         <button id="btnClaimDrop" class="btn-gold hidden" type="button" style="width:100%;">CLAIM GUARDIAN</button>
+      </div>
+    </div>
+
+    <!-- Modal: Assign Hero to Deployment Platform -->
+    <div id="heroAssignModal" class="modal-bg">
+      <div class="modal-box theme-royal" style="max-width:560px;">
+        <div class="modal-head">
+          <h2>STATION HERO ON PLATFORM</h2>
+          <button id="btnCloseHeroAssign" class="btn-ghost-sm" type="button">✕</button>
+        </div>
+        <p class="muted-lore" style="margin-bottom:10px;">Choose a Hero to guard this carved stone bastion. They will engage raiders inside its range ring and return afterwards.</p>
+        <div id="heroAssignGrid" class="card-grid"></div>
       </div>
     </div>
 
