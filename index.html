@@ -376,9 +376,12 @@ body.tut-open .toast { top: 170px; }
   .tut-banner { top: 94px; left: 8px; right: 8px; max-width: none; }
   .boss-bar { top: 92px; }
   .toast { top: 96px; font-size: 11px; }
-  .cam-controls { top: auto; bottom: 96px; right: 8px; transform: none; flex-direction: row; gap: 4px; }
+  .cam-controls { top: auto; bottom: 136px; right: 8px; transform: none; flex-direction: row; gap: 4px; }
   .cam-btn { width: 28px; height: 28px; font-size: 14px; background: rgba(15,23,42,0.82); }
   .hud-bottom { bottom: max(8px, env(safe-area-inset-bottom)); width: calc(100vw - 10px); max-width: calc(100vw - 10px); }
+  .wave-preview { justify-content: flex-start; max-width: calc(100vw - 12px); padding: 2px 7px; font-size: 8.5px; gap: 3px; }
+  .wave-preview .wp-theme { font-size: 8.5px; }
+  .wave-preview .wp-chip { font-size: 8px; padding: 1px 4px; }
   .dock { padding: 5px 5px; gap: 4px; border-radius: 14px; width: 100%; max-width: 100%; }
   .cat-tab { padding: 2px 6px; font-size: 8px; }
   .b-card { min-width: 42px; padding: 4px 3px; border-radius: 9px; }
@@ -453,6 +456,31 @@ body.modal-open.tut-open .toast { top: 14px; }
   .modal-box { max-height: 92dvh; padding: 12px; }
   .world-chart { height: 220px; }
 }
+
+/* Pre-Wave Enemy Preview Strip & Honest Active Renderer Status Badge */
+.wave-preview {
+  display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 5px;
+  margin: 0 auto 5px; padding: 3px 9px; border-radius: 999px; width: fit-content; max-width: 94vw;
+  overflow-x: auto; scrollbar-width: none;
+  background: rgba(15,23,42,0.88); border: 1.5px solid rgba(250,204,21,0.45);
+  font-size: 10px; color: #f1f5f9; white-space: nowrap;
+}
+.wave-preview::-webkit-scrollbar { display: none; }
+.wave-preview .wp-theme { color: #fde047; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; font-size: 9.5px; }
+.wave-preview .wp-chip {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 6px; border-radius: 999px; background: rgba(30,41,59,0.95);
+  border: 1px solid rgba(148,163,184,0.42); font-size: 9.5px; font-weight: 700;
+}
+.wave-preview .wp-chip.boss { border-color: #fb7185; color: #fecdd3; background: rgba(136,19,55,0.65); }
+.wave-preview .wp-chip.fly { border-color: #38bdf8; color: #bae6fd; }
+.wave-preview .wp-chip.heal { border-color: #4ade80; color: #bbf7d0; }
+.wave-preview .wp-chip.shield { border-color: #cbd5e1; color: #f8fafc; }
+.render-status-row { background: rgba(15,23,42,0.55); border-radius: 10px; padding: 6px 10px; }
+.render-status-badge { font-size: 11px; color: #7dd3fc; font-weight: 800; }
+.render-status-badge.fallback { color: #fbbf24; }
+.render-status-badge.perf { color: #4ade80; }
+
 </style>
   <script type="module" src="./vendor/three-bridge.js"></script>
 </head>
@@ -554,6 +582,7 @@ body.modal-open.tut-open .toast { top: 14px; }
 
     <!-- Bottom Contextual Dock -->
     <footer id="hudBottom" class="hud-bottom hidden">
+      <div id="wavePreview" class="wave-preview hidden"></div>
       <div id="buildDock" class="dock dock-build">
         <div class="build-col">
           <div id="buildCatTabs" class="cat-tabs">
@@ -826,6 +855,7 @@ body.modal-open.tut-open .toast { top: 14px; }
               <option value="perf">Performance (Low-End Battery)</option>
             </select>
           </label>
+          <div class="set-row render-status-row"><span>Active Renderer</span><strong id="renderStatusBadge" class="render-status-badge">Detecting…</strong></div>
           <label class="set-row"><span>Graphics Quality</span>
             <select id="setQual">
               <option value="high">High (Clouds &amp; Weather)</option>
@@ -2950,6 +2980,10 @@ body.modal-open.tut-open .toast { top: 14px; }
       const sk = this.currentSkin();
       if (sk.goldMult) m += sk.goldMult;
       if (this.currentEvent().id === "gold_rush") m *= 1.5;
+      if (this.mode === "home" && this.battlefield) {
+        if (this.battlefield.id === "desert") m *= 1.2;
+        else if (this.battlefield.id === "capital") m *= 1.35;
+      }
       return m;
     }
     dmgMult() {
@@ -2958,6 +2992,7 @@ body.modal-open.tut-open .toast { top: 14px; }
       const sk = this.currentSkin();
       if (sk.dmgMult) m += sk.dmgMult;
       if (this.rageTimer > 0) m *= 1.5;
+      if (this.mode === "home" && this.battlefield && this.battlefield.id === "capital") m *= 1.15;
       return m;
     }
     spdMult() {
@@ -2969,6 +3004,7 @@ body.modal-open.tut-open .toast { top: 14px; }
     }
     spellCdMult() {
       let m = this.hasResearch("arc_focus") ? 0.82 : 1.0;
+      if (this.mode === "home" && this.battlefield && this.battlefield.id === "ruins") m *= 0.82;
       m = Math.max(0.55, m - this.guardianBonus("spellCd"));
       return m;
     }
@@ -2978,7 +3014,8 @@ body.modal-open.tut-open .toast { top: 14px; }
     academyBonusRange() {
       let r = 0;
       this.buildings.forEach((b) => { if (b.type === "academy" && b.hp > 0) r += 0.25 + b.lv * 0.1; });
-      return Math.min(1.0, r);
+      if (this.mode === "home" && this.battlefield && this.battlefield.id === "coastal") r += 0.75;
+      return Math.min(1.6, r);
     }
     armyCapacity() {
       return 14 + Math.floor(this.heroLevel() / 2) + (this.hasResearch("war_cap") ? 4 : 0);
@@ -3155,6 +3192,7 @@ body.modal-open.tut-open .toast { top: 14px; }
       const dmg = Math.round((def.dmg * lvScale + (wp ? wp.dmg : 0)) * waveScale * (isElite ? 1.42 : 1) * (team === "player" ? this.dmgMult() * heroBonus : 1));
       const rate = (def.rate || 0.9) / (team === "player" ? this.spdMult() : 1);
       const spdBonus = team === "player" ? (1 + this.guardianBonus("unitSpeed")) : 1;
+      const bfSlow = (team === "enemy" && this.mode === "home" && this.battlefield && this.battlefield.id === "frozen") ? 0.85 : 1.0;
       return {
         id: uid(type),
         type,
@@ -3173,7 +3211,7 @@ body.modal-open.tut-open .toast { top: 14px; }
         rate,
         atkRate: rate,
         atkCd: 0.2,
-        speed: def.speed * spdBonus,
+        speed: def.speed * spdBonus * bfSlow,
         gold: Math.round((def.gold || 0) * (isElite ? 2.2 : 1)),
         color: isHero && sk && sk.id !== "royal" ? sk.body : def.color,
         accent: wp ? wp.color : def.accent,
@@ -3937,13 +3975,26 @@ body.modal-open.tut-open .toast { top: 14px; }
       return tr;
     }
 
+    peekNextWave() {
+      const mode = this.save.gameMode || "campaign";
+      const key = `${this.save.wave}_${mode}_${this.battlefield ? this.battlefield.id : "emerald"}`;
+      if (!this._nextWavePlan || this._nextWaveKey !== key) {
+        this._nextWavePlan = M.makeWave(this.save.wave, mode);
+        this._nextWaveKey = key;
+      }
+      return this._nextWavePlan;
+    }
+
     startWave() {
       if (this.mode !== "home" || this.phase === "wave") return;
+      this.paused = false;
       this.phase = "wave";
       this.waveTimer = 0;
-      const w = M.makeWave(this.save.wave, this.save.gameMode || "campaign");
+      const w = this.peekNextWave();
+      this._nextWavePlan = null;
+      this._nextWaveKey = "";
       this.waveTheme = w.theme || "Skirmishers";
-      this.spawnQueue = w.spawns;
+      this.spawnQueue = w.spawns.map((s) => ({ ...s }));
       this.telegraphs = [];
       this.fxArcs = [];
       A.horn();
@@ -4501,6 +4552,7 @@ body.modal-open.tut-open .toast { top: 14px; }
 
     // ====== MAIN FIXED-STEP UPDATE LOOP ======
     tick(rawDt) {
+      if (this.paused) return;
       const dtBase = Math.min(0.05, Math.max(0, rawDt));
       this.updateAmbience(dtBase);
       // Live rotating event timer (always ticks in real time!)
@@ -4646,18 +4698,40 @@ body.modal-open.tut-open .toast { top: 14px; }
           const rngBonus = (b.team === "player" ? acadRange + (b.type === "archer" ? this.guardianBonus("archerRange") : 0) : 0);
           let rng = def.range[idx] + rngBonus;
           if (b.type === "archer" && b.branch === "sniper") rng *= 1.35;
-          let target = null, bestD = rng;
+          const keepObj = this.getKeep(b.team);
+          const tMode = b.targetMode || "first";
+          const inRange = [];
           this.units.forEach((u) => {
             if (u.team === b.team || u.hp <= 0) return;
             // Cannons only hit flyers if branched into Sky Shrapnel!
             if (b.type === "cannon" && u.flying && b.branch !== "shrapnel") return;
             const d = Math.hypot(u.x - b.x, u.y - b.y);
-            if (d <= bestD) { bestD = d; target = u; }
+            if (d <= rng) inRange.push({ u, d });
           });
+          let target = null;
+          if (inRange.length > 0) {
+            if (tMode === "strong") {
+              inRange.sort((a, c) => (c.u.hp - a.u.hp) || (a.d - c.d));
+            } else if (tMode === "close") {
+              inRange.sort((a, c) => a.d - c.d);
+            } else if (tMode === "air") {
+              inRange.sort((a, c) => ((c.u.flying ? 1 : 0) - (a.u.flying ? 1 : 0)) || (a.d - c.d));
+            } else {
+              // "first": enemy closest to its objective Keep (furthest progressed down lane!)
+              inRange.sort((a, c) => {
+                const da = keepObj ? Math.hypot(keepObj.x - a.u.x, keepObj.y - a.u.y) : a.d;
+                const dc = keepObj ? Math.hypot(keepObj.x - c.u.x, keepObj.y - c.u.y) : c.d;
+                return da - dc;
+              });
+            }
+            target = inRange[0].u;
+          }
           if (target) {
             b.angle = Math.atan2(target.y - b.y, target.x - b.x);
             b.recoil = 1;
             const rateMult = (b.team === "player" ? this.spdMult() : 1);
+            const bfVolcanic = (b.team === "player" && this.mode === "home" && this.battlefield && this.battlefield.id === "volcanic") ? 1.2 : 1.0;
+            const bfHaunted = (b.team === "player" && this.mode === "home" && this.battlefield && this.battlefield.id === "haunted") ? 1.25 : 1.0;
             if (b.type === "archer") {
               A.bow();
               if (b.branch === "sniper") {
@@ -4677,7 +4751,7 @@ body.modal-open.tut-open .toast { top: 14px; }
               }
             } else if (b.type === "cannon") {
               A.cannon();
-              const boom = def.dmg[idx] * (b.team === "player" ? siegeMult * (this.hasPerk("big_boom") ? 1.45 : 1) : 1);
+              const boom = def.dmg[idx] * (b.team === "player" ? siegeMult * bfVolcanic * (this.hasPerk("big_boom") ? 1.45 : 1) : 1);
               if (b.branch === "mortar") {
                 b.cd = (def.rate[idx] * 1.2) / rateMult;
                 this.fireProjectile("cannon", b.team, b.x, b.y - 0.25, target.x, target.y, Math.round(boom * 1.45), def.splash[idx] * 1.35, null, "siege", { stun: 0.75 });
@@ -4691,7 +4765,7 @@ body.modal-open.tut-open .toast { top: 14px; }
               this.shake = Math.max(this.shake, 0.12);
             } else {
               // Arcane Spire (Glacier Frost pulse OR Tempest Chain Lightning!)
-              const mDmg = Math.round(def.dmg[idx] * (b.team === "player" ? arcMult * (1 + this.guardianBonus("arcanePower")) : 1));
+              const mDmg = Math.round(def.dmg[idx] * (b.team === "player" ? arcMult * bfHaunted * (1 + this.guardianBonus("arcanePower")) : 1));
               if (b.branch === "storm") {
                 b.cd = (def.rate[idx] * 0.92) / rateMult;
                 A.storm();
@@ -4965,7 +5039,8 @@ body.modal-open.tut-open .toast { top: 14px; }
         troopsDeployed,
         troopsUndeployed: remTroops,
         troopsTotal: this.raidInitialTroops,
-        events: this.battleEvents.slice()
+        events: this.battleEvents.slice(),
+        coachTips: stars < 2 ? this.getDefeatCoachTips(true) : []
       };
       this.save.lastBattleReport = {
         baseName: this.raidBase.name,
@@ -5142,6 +5217,19 @@ body.modal-open.tut-open .toast { top: 14px; }
 
     chaseWithAStar(u, tgt, dt) {
       if (u.flying) { this.moveDirect(u, tgt.x, tgt.y, dt); return; }
+      const moved = Math.hypot(u.x - (u._lastPX ?? u.x), u.y - (u._lastPY ?? u.y));
+      u._lastPX = u.x; u._lastPY = u.y;
+      if (moved < 0.015 * Math.max(0.2, dt * 60)) {
+        u._stallT = (u._stallT || 0) + dt;
+        if (u._stallT > 2.2) {
+          u.path = [];
+          u._stallT = 0;
+          this.moveDirect(u, tgt.x, tgt.y, dt * 1.4);
+          return;
+        }
+      } else {
+        u._stallT = 0;
+      }
       u.pathCd = (u.pathCd || 0) - dt;
       if (u.pathCd <= 0 || !u.path.length) {
         u.pathCd = 0.65;
@@ -5350,6 +5438,7 @@ body.modal-open.tut-open .toast { top: 14px; }
         if (s.raidBase.id === "r5") return "capital";
         if (s.raidBase.id === "r3") return "highland";
         if (s.raidBase.id === "r2") return "forest";
+        if (s.raidBase.id === "r1") return "meadow";
       }
       if (s.battlefield && s.battlefield.biome) return s.battlefield.biome;
       return "meadow";
@@ -5778,8 +5867,8 @@ body.modal-open.tut-open .toast { top: 14px; }
         ctx.save();
         ctx.setLineDash([ts * 0.14, ts * 0.16]);
         ctx.lineDashOffset = -t * ts * 0.52;
-        ctx.lineWidth = Math.max(2, ts * 0.05);
-        ctx.strokeStyle = settings.colorblind ? "rgba(255,220,90,0.85)" : "rgba(255,95,88,0.58)";
+        ctx.lineWidth = Math.max(1.5, ts * 0.036);
+        ctx.strokeStyle = settings.colorblind ? "rgba(255,220,90,0.68)" : "rgba(255,105,95,0.40)";
         s.previewPaths.forEach((path) => {
           if (path.length < 2) return;
           ctx.beginPath();
@@ -6629,8 +6718,15 @@ body.modal-open.tut-open .toast { top: 14px; }
               if (obj.material) {
                 const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
                 mats.forEach((m) => {
-                  if (m.metalness !== undefined && m.metalness > 0.85) m.metalness = 0.65;
-                  if (m.roughness !== undefined && m.roughness < 0.2) m.roughness = 0.35;
+                  const nm = (m.name || "").toLowerCase();
+                  if (/leave|tree|bark|wood|stone|wheat|grass|dirt|rock|bush|fabric|roof|beige/.test(nm)) {
+                    m.metalness = 0.0;
+                    m.roughness = 0.96;
+                    m.needsUpdate = true;
+                  } else {
+                    if (m.metalness !== undefined && m.metalness > 0.85) m.metalness = 0.65;
+                    if (m.roughness !== undefined && m.roughness < 0.2) m.roughness = 0.35;
+                  }
                 });
               }
             }
@@ -6880,9 +6976,65 @@ body.modal-open.tut-open .toast { top: 14px; }
     inst.curClipKey = pickKey;
   }
 
-  // Smooth procedural bone animation for Quaternius CharacterArmature rigs (Idle / Walk / Run / Attack / Cast / Hit / Death / Victory)
+  // Compute bone local delta quaternion to aim a limb from its rest vector toward targetDir (in inst.group local space)
+  function aimBoneDir(inst, name, targetVec, blend = 1.0) {
+    const T = getT();
+    if (!T || !inst || !inst.bones || !inst.baseQuat) return;
+    const bn = getBone(inst.bones, name);
+    const bq = inst.baseQuat[name];
+    const restDir = inst.restDirs && inst.restDirs[name];
+    if (!bn || !bn.parent || !bq || !restDir) return;
+    const { THREE } = T;
+    // Start from captured rest pose on this bone
+    const tmp = inst._qTmp || (inst._qTmp = {
+      dir: new THREE.Vector3(),
+      cur: new THREE.Vector3(),
+      dq: new THREE.Quaternion(),
+      pq: new THREE.Quaternion(),
+      invPq: new THREE.Quaternion(),
+      gq: new THREE.Quaternion(),
+      target: new THREE.Quaternion(),
+      rootQ: new THREE.Quaternion(),
+      invRootQ: new THREE.Quaternion()
+    });
+    // Target direction in world space = inst.group world quaternion * normalized targetVec
+    inst.group.getWorldQuaternion(tmp.rootQ);
+    tmp.dir.set(targetVec[0], targetVec[1], targetVec[2]).normalize().applyQuaternion(tmp.rootQ);
+
+    // Current rest direction in world space = (parent worldQ * bq) rotated around bone +Y
+    bn.parent.getWorldQuaternion(tmp.pq);
+    tmp.gq.copy(tmp.pq).multiply(bq);
+    tmp.cur.copy(restDir).applyQuaternion(tmp.gq).normalize();
+
+    // World delta quaternion rotating restDir -> desired dir, converted back to parent-local space
+    tmp.dq.setFromUnitVectors(tmp.cur, tmp.dir);
+    tmp.invPq.copy(tmp.pq).invert();
+    tmp.target.copy(tmp.invPq).multiply(tmp.dq).multiply(tmp.gq);
+    bn.quaternion.slerp(tmp.target, blend);
+  }
+
+  function ensureBoneRestData(inst) {
+    if (inst.baseQuat && inst.restDirs) return;
+    const T = getT();
+    if (!T) return;
+    const { THREE } = T;
+    inst.baseQuat = {};
+    inst.restDirs = {};
+    inst.group.updateMatrixWorld(true);
+    const names = ["Hips", "Torso", "Head", "UpperArm.L", "UpperArm.R", "LowerArm.L", "LowerArm.R", "UpperLeg.L", "UpperLeg.R", "LowerLeg.L", "LowerLeg.R"];
+    names.forEach((n) => {
+      const bn = getBone(inst.bones, n);
+      if (bn) {
+        inst.baseQuat[n] = bn.quaternion.clone();
+        inst.restDirs[n] = new THREE.Vector3(0, 1, 0);
+      }
+    });
+  }
+
+  // Smooth quaternion-solved procedural animation for all 8 Quaternius rigs (NEVER T-poses!)
   function tickProceduralHumanoid(inst, state, dt, speedMul = 1.0) {
     if (!inst || !inst.isProcedural) return;
+    ensureBoneRestData(inst);
     inst.animTime += dt * speedMul;
     const t = inst.animTime;
     const b = inst.bones, base = inst.baseRot;
@@ -6894,71 +7046,77 @@ body.modal-open.tut-open .toast { top: 14px; }
         bn.rotation.z += ((br.z + rz) - bn.rotation.z) * k;
       }
     };
-    // Snap pose immediately on first frame so characters NEVER flash a stiff T-pose!
-    const k = inst.posedOnce ? Math.min(1, dt * 14) : 1.0;
+    const k = inst.posedOnce ? Math.min(1, dt * 13) : 1.0;
     inst.posedOnce = true;
 
+    // Reset legs/torso smoothly around rest pose before aiming arms in character space
     if (state === "death") {
       lerpR("Hips", -1.4, 0, 0, k * 0.7);
-      lerpR("UpperArm.L", 0.55, 0, -0.5, k);
-      lerpR("UpperArm.R", 0.55, 0, 0.5, k);
+      aimBoneDir(inst, "UpperArm.L", [0.45, -0.75, 0.3], k);
+      aimBoneDir(inst, "UpperArm.R", [-0.45, -0.75, 0.3], k);
       return;
     }
     if (state === "attack") {
       const p = (Math.sin(t * 14) + 1) * 0.5;
-      lerpR("Torso", 0.14 * p, -0.45 + 0.9 * p, 0, k);
-      lerpR("UpperArm.R", -1.4 + 1.8 * p, -0.25, 0.25, k);
-      lerpR("LowerArm.R", -0.45 + 0.35 * p, 0, 0, k);
-      lerpR("UpperArm.L", 0.45, 0.1, -0.35, k);
-      lerpR("UpperLeg.L", -0.2, 0, 0, k);
-      lerpR("UpperLeg.R", 0.25, 0, 0, k);
+      lerpR("Torso", 0.14 * p, -0.38 + 0.78 * p, 0, k);
+      // Right weapon arm swings high overhead -> down forward slash!
+      aimBoneDir(inst, "UpperArm.R", [-0.28, 0.65 - 1.35 * p, 0.55 + 0.45 * p], k);
+      aimBoneDir(inst, "LowerArm.R", [-0.15, 0.3 - 0.9 * p, 0.85], k);
+      // Left shield/balance arm held close & forward
+      aimBoneDir(inst, "UpperArm.L", [0.36, -0.68, 0.56], k);
+      aimBoneDir(inst, "LowerArm.L", [0.12, -0.25, 0.88], k);
+      lerpR("UpperLeg.L", -0.22, 0, 0, k);
+      lerpR("UpperLeg.R", 0.24, 0, 0, k);
       return;
     }
     if (state === "cast") {
-      const p = Math.sin(t * 9);
-      lerpR("Torso", -0.1, p * 0.08, 0, k);
-      lerpR("UpperArm.R", -1.65 + p * 0.18, 0, 0.35, k);
-      lerpR("UpperArm.L", -1.55 - p * 0.18, 0, -0.35, k);
-      lerpR("LowerArm.R", -0.3, 0, 0, k);
-      lerpR("LowerArm.L", -0.3, 0, 0, k);
-      lerpR("Head", -0.15, 0, 0, k);
+      const p = Math.sin(t * 8);
+      lerpR("Torso", -0.08, p * 0.08, 0, k);
+      aimBoneDir(inst, "UpperArm.R", [-0.35, 0.32 + p * 0.15, 0.82], k);
+      aimBoneDir(inst, "LowerArm.R", [-0.2, 0.4 + p * 0.15, 0.88], k);
+      aimBoneDir(inst, "UpperArm.L", [0.35, 0.28 - p * 0.15, 0.82], k);
+      aimBoneDir(inst, "LowerArm.L", [0.2, 0.35 - p * 0.15, 0.88], k);
+      lerpR("Head", -0.1, 0, 0, k);
       return;
     }
     if (state === "run" || state === "walk") {
       const freq = state === "run" ? 11 : 7;
-      const amp = state === "run" ? 0.65 : 0.42;
+      const amp = state === "run" ? 0.58 : 0.38;
       const s = Math.sin(t * freq);
-      lerpR("Torso", state === "run" ? 0.16 : 0.06, -s * 0.12, 0, k);
+      lerpR("Torso", state === "run" ? 0.14 : 0.05, -s * 0.1, 0, k);
       lerpR("UpperLeg.L", s * amp, 0, 0, k);
       lerpR("UpperLeg.R", -s * amp, 0, 0, k);
-      lerpR("LowerLeg.L", Math.max(0, -s) * amp * 0.85, 0, 0, k);
-      lerpR("LowerLeg.R", Math.max(0, s) * amp * 0.85, 0, 0, k);
-      lerpR("UpperArm.L", 0.72 - s * amp * 0.55, 0, -0.22, k);
-      lerpR("UpperArm.R", 0.62 + s * amp * 0.50, 0, 0.22, k);
-      lerpR("LowerArm.R", -0.45, 0, 0, k);
+      lerpR("LowerLeg.L", Math.max(0, -s) * amp * 0.78, 0, 0, k);
+      lerpR("LowerLeg.R", Math.max(0, s) * amp * 0.78, 0, 0, k);
+      // Arms clearly down beside hips, swinging naturally forward & back!
+      const sw = s * (state === "run" ? 0.52 : 0.32);
+      aimBoneDir(inst, "UpperArm.L", [0.22, -0.92, -sw + 0.08], k);
+      aimBoneDir(inst, "LowerArm.L", [0.16, -0.78, -sw + 0.42], k);
+      aimBoneDir(inst, "UpperArm.R", [-0.22, -0.92, sw + 0.08], k);
+      aimBoneDir(inst, "LowerArm.R", [-0.16, -0.78, sw + 0.42], k);
       return;
     }
     if (state === "victory") {
       const p = Math.abs(Math.sin(t * 7));
-      lerpR("Torso", -0.1, 0, 0, k);
-      lerpR("UpperArm.R", -2.2 + p * 0.28, 0, 0.25, k);
-      lerpR("UpperArm.L", -2.1 + p * 0.25, 0, -0.25, k);
-      lerpR("Head", -0.12, 0, 0, k);
+      lerpR("Torso", -0.08, 0, 0, k);
+      aimBoneDir(inst, "UpperArm.R", [-0.35, 0.88 + p * 0.08, 0.25], k);
+      aimBoneDir(inst, "UpperArm.L", [0.35, 0.88 + p * 0.08, 0.25], k);
+      lerpR("Head", -0.1, 0, 0, k);
       return;
     }
-    // Natural relaxed Idle stance (arms down cleanly beside torso!)
+    // Natural relaxed Idle stance (arms strictly down close to torso — zero T-pose!)
     const br = Math.sin(t * 2.4);
     lerpR("Hips", 0, 0, 0, k);
-    lerpR("Torso", br * 0.03, br * 0.025, 0, k);
-    lerpR("Head", -br * 0.025, Math.sin(t * 0.9) * 0.08, 0, k);
-    lerpR("UpperArm.L", 0.82 + br * 0.04, 0.12, -0.28, k);
-    lerpR("UpperArm.R", 0.72 + br * 0.04, -0.12, 0.28, k);
-    lerpR("LowerArm.R", -0.42, 0, 0, k);
-    lerpR("LowerArm.L", -0.25, 0, 0, k);
+    lerpR("Torso", br * 0.025, br * 0.02, 0, k);
+    lerpR("Head", -br * 0.02, Math.sin(t * 0.9) * 0.08, 0, k);
     lerpR("UpperLeg.L", 0, 0, 0, k);
     lerpR("UpperLeg.R", 0, 0, 0, k);
     lerpR("LowerLeg.L", 0, 0, 0, k);
     lerpR("LowerLeg.R", 0, 0, 0, k);
+    aimBoneDir(inst, "UpperArm.L", [0.22, -0.96, 0.1 + br * 0.03], k);
+    aimBoneDir(inst, "LowerArm.L", [0.16, -0.92, 0.3], k);
+    aimBoneDir(inst, "UpperArm.R", [-0.22, -0.96, 0.1 + br * 0.03], k);
+    aimBoneDir(inst, "LowerArm.R", [-0.16, -0.92, 0.3], k);
   }
 
   // Stylized glowing wing pair attachment for Phoenix Queen & Dragonlord!
@@ -7080,10 +7238,10 @@ body.modal-open.tut-open .toast { top: 14px; }
     "chars/knight.glb", "chars/king.glb", "chars/soldier_f.glb", "chars/witch.glb",
     "chars/medieval_f.glb", "chars/adventurer_f.glb", "chars/adventurer_m.glb",
     "chars/farmer.glb", "chars/worker.glb",
-    "buildings/keep_1.glb", "buildings/keep_2.glb", "buildings/keep_3.glb",
-    "buildings/archer_1.glb", "buildings/archer_2.glb", "buildings/archer_3.glb",
-    "buildings/cannon_1.glb", "buildings/barracks_1.glb", "buildings/arcane_1.glb",
-    "buildings/mine.glb", "buildings/wall_1.glb", "buildings/windmill.glb",
+    "buildings/keep_4.glb", "buildings/keep_5.glb",
+    "buildings/archer_3.glb", "buildings/archer_4.glb",
+    "buildings/cannon_2.glb", "buildings/barracks_1.glb", "buildings/arcane_1.glb",
+    "buildings/mine.glb", "buildings/wall_1.glb", "buildings/wall_2.glb", "buildings/windmill.glb",
     "buildings/farm.glb", "buildings/dock.glb", "buildings/academy.glb", "buildings/shrine.glb",
     "env/tree_1.glb", "env/tree_2.glb", "env/tree_3.glb", "env/bush_1.glb",
     "env/rock_1.glb", "env/gold_ore.glb", "env/sail_ship.glb", "env/fishing_boat.glb",
@@ -7094,10 +7252,10 @@ body.modal-open.tut-open .toast { top: 14px; }
 
   const EXTRA_MODELS = [
     "chars/kaykit_mage.glb", "chars/kaykit_barbarian.glb",
-    "buildings/keep_4.glb", "buildings/keep_5.glb",
-    "buildings/archer_4.glb", "buildings/archer_5.glb",
-    "buildings/cannon_2.glb", "buildings/barracks_2.glb", "buildings/barracks_3.glb",
-    "buildings/arcane_2.glb", "buildings/arcane_3.glb", "buildings/wall_2.glb",
+    "buildings/keep_1.glb", "buildings/keep_2.glb", "buildings/keep_3.glb",
+    "buildings/archer_1.glb", "buildings/archer_2.glb", "buildings/archer_5.glb",
+    "buildings/cannon_1.glb", "buildings/barracks_2.glb", "buildings/barracks_3.glb",
+    "buildings/arcane_2.glb", "buildings/arcane_3.glb",
     "creatures/dragon.glb", "creatures/bird.glb", "creatures/cobra.glb",
     "creatures/fox.glb", "creatures/wolf.glb", "creatures/stag.glb",
     "creatures/horse_white.glb", "creatures/spider.glb", "creatures/wasp.glb",
@@ -7463,6 +7621,7 @@ body.modal-open.tut-open .toast { top: 14px; }
         if (s.raidBase.id === "r5") return "capital";
         if (s.raidBase.id === "r3") return "highland";
         if (s.raidBase.id === "r2") return "forest";
+        if (s.raidBase.id === "r1") return "meadow";
       }
       if (s.battlefield && s.battlefield.biome) return s.battlefield.biome;
       return "meadow";
@@ -7690,7 +7849,12 @@ body.modal-open.tut-open .toast { top: 14px; }
       const { THREE } = T;
       this.clearGroup(this.envGroup);
       const biome = this.currentBiome();
-      const treeTint = biome === "ash" ? "#7c2d12" : (biome === "storm" ? "#334155" : (biome === "highland" ? "#3f6212" : null));
+      const treeTint = biome === "frozen" ? "#b8d4e8"
+        : (biome === "desert" ? "#b08946"
+        : (biome === "ash" || biome === "volcanic" ? "#7c2d12"
+        : (biome === "haunted" ? "#3b2f59"
+        : (biome === "storm" ? "#334155"
+        : (biome === "highland" ? "#3f6212" : "#2f7a3e")))));
 
       // Place real 3D trees / rocks / bushes along 'T' decor tiles & organic rim (clear of Windmill & Farm!)
       for (let gy = 0; gy < this.sim.rows; gy++) {
@@ -7698,11 +7862,11 @@ body.modal-open.tut-open .toast { top: 14px; }
           const ch = this.sim.getTile(gx, gy);
           if (ch === "T") {
             if (this.sim.mode === "home" && ((gx === 11 && gy === 2) || (gx === 11 && gy === 6))) continue;
-            const idx = 1 + Math.floor(hash(gx * 7 + gy * 13) * 3);
-            const tree = M3.instantiate(`env/tree_${idx}.glb`, {
-              height: 1.35 + hash(gx + gy) * 0.45,
+            const tree = M3.instantiate("env/tree_1.glb", {
+              height: 1.32 + hash(gx + gy) * 0.48,
               rotY: hash(gx * 19 + gy) * Math.PI * 2,
-              tint: treeTint, tintAmt: 0.55
+              tint: treeTint, tintAmt: biome === "frozen" ? 0.62 : 0.44,
+              metalness: 0.0, roughness: 0.96
             });
             if (tree) { tree.group.position.set(gx + 0.5, 0, gy + 0.5); this.envGroup.add(tree.group); }
           } else if (ch === "S" && this.sim.mode === "home") {
@@ -7717,13 +7881,14 @@ body.modal-open.tut-open .toast { top: 14px; }
         ? [[2.1, 2.3], [3.0, 1.5], [14.1, 1.5], [1.9, 7.3], [2.9, 8.2], [14.1, 8.0], [12.7, 8.4]]
         : [[2.1, 2.0], [13.8, 2.1], [2.0, 7.6], [13.7, 7.7], [1.5, 4.6], [14.4, 4.8]];
       rimTrees.forEach(([tx, tz], i) => {
-        const tree = M3.instantiate(`env/tree_${1 + (i % 3)}.glb`, {
-          height: 1.25 + (i % 3) * 0.25,
+        const tree = M3.instantiate("env/tree_1.glb", {
+          height: 1.2 + (i % 3) * 0.28,
           rotY: i * 1.3,
-          tint: treeTint, tintAmt: 0.5
+          tint: treeTint, tintAmt: biome === "frozen" ? 0.62 : 0.44,
+          metalness: 0.0, roughness: 0.96
         });
         if (tree) { tree.group.position.set(tx, 0, tz); this.envGroup.add(tree.group); }
-        const bush = M3.instantiate("env/bush_1.glb", { height: 0.36, rotY: i });
+        const bush = M3.instantiate("env/bush_1.glb", { height: 0.36, rotY: i, tint: treeTint, tintAmt: 0.38, metalness: 0.0, roughness: 0.96 });
         if (bush) { bush.group.position.set(tx + (i % 2 === 0 ? 0.52 : -0.45), 0, tz + 0.38); this.envGroup.add(bush.group); }
       });
 
@@ -7737,23 +7902,31 @@ body.modal-open.tut-open .toast { top: 14px; }
         const wm = M3.instantiate("buildings/windmill.glb", { height: 2.15, rotY: 0.4, tint: "#e6c695", tintAmt: 0.36, emissive: "#3b2310", emissiveIntensity: 0.18 });
         if (wm) { wm.group.position.set(12.2, 0, 2.5); this.envGroup.add(wm.group); this.windmillSails = wm.group; }
 
-        // Framed Golden Wheat Farm with tilled soil bed & wooden fence posts
+        // Framed Golden Wheat Farm with raised opaque tilled soil bed & taller wheat blades
         const farmGrp = new THREE.Group();
         const soil = new THREE.Mesh(
-          new THREE.BoxGeometry(1.72, 0.06, 1.72),
-          new THREE.MeshStandardMaterial({ color: 0x6b4728, roughness: 0.94 })
+          new THREE.BoxGeometry(1.76, 0.11, 1.76),
+          new THREE.MeshStandardMaterial({ color: 0x5c3b1e, roughness: 0.96, metalness: 0.0 })
         );
-        soil.position.y = 0.025;
+        soil.position.y = 0.04;
         soil.receiveShadow = true;
         farmGrp.add(soil);
+        // Subtle golden wheat furrow ridges so bed always reads richly from wide camera
+        const furrowMat = new THREE.MeshStandardMaterial({ color: 0xd9a426, roughness: 0.88 });
+        for (let r = -2; r <= 2; r++) {
+          const fur = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.10, 0.14), furrowMat);
+          fur.position.set(0, 0.115, r * 0.28);
+          fur.castShadow = true; fur.receiveShadow = true;
+          farmGrp.add(fur);
+        }
         const fenceMat = new THREE.MeshStandardMaterial({ color: 0x9c6e40, roughness: 0.85 });
-        [[-0.86, 0.09, 0, 0.06, 0.14, 1.76], [0.86, 0.09, 0, 0.06, 0.14, 1.76], [0, 0.09, -0.86, 1.76, 0.14, 0.06], [0, 0.09, 0.86, 1.76, 0.14, 0.06]].forEach(([fx, fy, fz, fw, fh, fd]) => {
+        [[-0.88, 0.12, 0, 0.07, 0.16, 1.80], [0.88, 0.12, 0, 0.07, 0.16, 1.80], [0, 0.12, -0.88, 1.80, 0.16, 0.07], [0, 0.12, 0.88, 1.80, 0.16, 0.07]].forEach(([fx, fy, fz, fw, fh, fd]) => {
           const r = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, fd), fenceMat);
           r.position.set(fx, fy, fz); r.castShadow = true;
           farmGrp.add(r);
         });
-        const fm = M3.instantiate("buildings/farm.glb", { size: 1.56, fitAxis: "xz", tint: "#facc15", tintAmt: 0.35 });
-        if (fm) { fm.group.position.y = 0.05; farmGrp.add(fm.group); }
+        const fm = M3.instantiate("buildings/farm.glb", { size: 1.54, fitAxis: "xz", tint: "#facc15", tintAmt: 0.48 });
+        if (fm) { fm.group.position.y = 0.095; farmGrp.add(fm.group); }
         farmGrp.position.set(12.6, 0, 6.4);
         this.envGroup.add(farmGrp);
 
@@ -7772,13 +7945,13 @@ body.modal-open.tut-open .toast { top: 14px; }
 
     buildingGlbFor(b) {
       const lv = Math.min(5, Math.max(1, b.lv || 1));
-      if (b.type === "keep") return `buildings/keep_${lv}.glb`;
-      if (b.type === "archer") return `buildings/archer_${lv}.glb`;
-      if (b.type === "cannon") return `buildings/cannon_${lv >= 3 ? 2 : 1}.glb`;
+      if (b.type === "keep") return lv >= 3 ? "buildings/keep_5.glb" : "buildings/keep_4.glb";
+      if (b.type === "archer") return `buildings/archer_${lv >= 5 ? 5 : (lv >= 3 ? 4 : 3)}.glb`;
+      if (b.type === "cannon") return "buildings/cannon_2.glb";
       if (b.type === "barracks") return `buildings/barracks_${lv >= 4 ? 3 : (lv >= 2 ? 2 : 1)}.glb`;
       if (b.type === "arcane") return `buildings/arcane_${Math.min(3, lv)}.glb`;
       if (b.type === "mine") return "buildings/mine.glb";
-      if (b.type === "wall") return `buildings/wall_${lv >= 3 ? 2 : 1}.glb`;
+      if (b.type === "wall") return `buildings/wall_${lv >= 2 ? 2 : 1}.glb`;
       if (b.type === "academy") return "buildings/academy.glb";
       if (b.type === "shrine") return "buildings/shrine.glb";
       return null;
@@ -7808,7 +7981,7 @@ body.modal-open.tut-open .toast { top: 14px; }
         }
         if (!node) {
           const grp = new THREE.Group();
-          const meta = { group: grp, key, turret: null, orb: null, ring: null };
+          const meta = { group: grp, key, turret: null, barrel: null, flag: null, orb: null, ring: null };
           const enemyTint = b.team === "enemy" ? "#7f1d1d" : null;
           const tintAmt = b.team === "enemy" ? 0.34 : 0;
 
@@ -7882,17 +8055,18 @@ body.modal-open.tut-open .toast { top: 14px; }
             meta.orb = cry;
           } else {
             let height = 1.05;
-            if (b.type === "keep") height = 1.48 + lv * 0.14;
-            else if (b.type === "archer") height = 1.28 + lv * 0.12;
-            else if (b.type === "cannon") height = 0.94 + lv * 0.08;
-            else if (b.type === "barracks") height = 0.96 + lv * 0.08;
+            if (b.type === "keep") height = 1.56 + lv * 0.15;
+            else if (b.type === "archer") height = 1.30 + lv * 0.11;
+            else if (b.type === "cannon") height = 1.02 + lv * 0.07;
+            else if (b.type === "barracks") height = 0.98 + lv * 0.08;
             else if (b.type === "arcane") height = 1.24 + lv * 0.12;
             else if (b.type === "mine") height = 0.88 + lv * 0.06;
-            else if (b.type === "wall") height = 0.66 + lv * 0.06;
+            else if (b.type === "wall") height = 0.68 + lv * 0.06;
             else if (b.type === "academy") height = 1.56 + lv * 0.14;
             else if (b.type === "shrine") height = 1.08 + lv * 0.08;
 
-            const inst = glb ? M3.instantiate(glb, { height, tint: enemyTint, tintAmt, forceTint: b.team === "enemy" }) : null;
+            const wTint = b.type === "wall" && lv >= 4 ? "#334155" : enemyTint;
+            const inst = glb ? M3.instantiate(glb, { height, tint: wTint, tintAmt: wTint ? 0.36 : 0, forceTint: b.team === "enemy" || (b.type === "wall" && lv >= 4) }) : null;
             if (inst) {
               grp.add(inst.group);
             } else {
@@ -7905,21 +8079,45 @@ body.modal-open.tut-open .toast { top: 14px; }
               grp.add(box);
             }
 
-            if (b.type === "cannon") {
+            if (b.type === "keep") {
+              // Royal citadel pennant fluttering above the Keep
+              const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.82, 6), new THREE.MeshStandardMaterial({ color: 0xfde047, metalness: 0.65, roughness: 0.3 }));
+              pole.position.set(0, height + 0.35, 0);
+              const flagCol = b.team === "enemy" ? 0xe11d48 : 0x2563eb;
+              const flag = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.24, 0.03), new THREE.MeshStandardMaterial({ color: flagCol, emissive: flagCol, emissiveIntensity: 0.22, roughness: 0.5 }));
+              flag.position.set(0.24, height + 0.62, 0);
+              grp.add(pole, flag);
+              meta.flag = flag;
+            } else if (b.type === "cannon") {
               const turret = new THREE.Group();
-              const barrel = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.11, 0.16, 0.62, 10),
-                new THREE.MeshStandardMaterial({ color: b.branch === "shrapnel" ? 0x0ea5e9 : 0x1e293b, metalness: 0.8, roughness: 0.25 })
+              const carriage = new THREE.Mesh(
+                new THREE.BoxGeometry(0.38, 0.14, 0.44),
+                new THREE.MeshStandardMaterial({ color: 0x7c4a20, roughness: 0.82 })
               );
-              barrel.rotation.x = Math.PI / 2.2;
-              barrel.position.set(0, 0.04, 0.22);
+              carriage.position.y = 0.02;
+              turret.add(carriage);
+              const barrelCol = b.branch === "shrapnel" ? 0x38bdf8 : (b.branch === "mortar" ? 0xf59e0b : 0x64748b);
+              const barrelGrp = new THREE.Group();
+              const barrel = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.115, 0.165, 0.68, 12),
+                new THREE.MeshStandardMaterial({ color: barrelCol, metalness: 0.58, roughness: 0.36 })
+              );
+              barrel.rotation.x = Math.PI / 2.18;
+              barrel.position.set(0, 0.12, 0.24);
               barrel.castShadow = true;
-              turret.add(barrel);
-              turret.position.y = height * 0.88;
+              const muzzle = new THREE.Mesh(
+                new THREE.TorusGeometry(0.118, 0.026, 8, 16),
+                new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.72, roughness: 0.26 })
+              );
+              muzzle.position.set(0, 0.175, 0.57);
+              barrelGrp.add(barrel, muzzle);
+              turret.add(barrelGrp);
+              turret.position.y = height * 0.90;
               grp.add(turret);
               meta.turret = turret;
+              meta.barrel = barrelGrp;
             } else if (b.type === "arcane") {
-              const orbCol = b.branch === "glacier" ? 0x38bdf8 : (b.branch === "tempest" ? 0xfacc15 : 0xc084fc);
+              const orbCol = b.branch === "frost" ? 0x38bdf8 : (b.branch === "storm" ? 0xfacc15 : 0xc084fc);
               const orb = new THREE.Mesh(
                 new THREE.OctahedronGeometry(0.24, 0),
                 new THREE.MeshStandardMaterial({ color: orbCol, emissive: orbCol, emissiveIntensity: 1.25, roughness: 0.12, metalness: 0.1 })
@@ -7960,8 +8158,16 @@ body.modal-open.tut-open .toast { top: 14px; }
           node.orb.rotation.y = t * 1.9;
           node.orb.position.y += Math.sin(t * 3 + b.gx) * 0.002;
         }
+        if (node.flag) {
+          node.flag.rotation.y = Math.sin(t * 4.2 + b.gx) * 0.16;
+        }
         if (node.ring) node.ring.scale.setScalar(1 + Math.sin(t * 3.5) * 0.04);
-        if (node.turret && b.aimAng !== undefined) node.turret.rotation.y = -b.aimAng + Math.PI / 2;
+        if (node.turret && b.angle !== undefined) {
+          node.turret.rotation.y = -b.angle + Math.PI / 2;
+        }
+        if (node.barrel) {
+          node.barrel.position.z = -(b.recoil || 0) * 0.18;
+        }
         if (node.heroInst) {
           if (node.heroInst.mixer) {
             M3.playClip(node.heroInst, "idle", 0.9);
@@ -8342,9 +8548,11 @@ body.modal-open.tut-open .toast { top: 14px; }
         const pt = this.sim.particles[i];
         if (!pt) { pm.visible = false; continue; }
         pm.visible = true;
-        const lifePct = Math.max(0.1, 1 - pt.age / Math.max(0.01, pt.life));
-        pm.position.set(pt.x, 0.38 + (pt.z || 0) * 0.85, pt.y);
-        pm.scale.setScalar(lifePct * (pt.size || 1));
+        const maxL = Math.max(0.01, pt.maxLife || 0.6);
+        const age = Math.max(0, maxL - (pt.life || 0));
+        const lifePct = Math.max(0.05, 1 - age / maxL);
+        pm.position.set(pt.x, 0.38 + (pt.z || 0) * 0.85 + age * 0.35, pt.y);
+        pm.scale.setScalar(lifePct * (pt.size || 0.14) * 7.5);
         pm.material.color.set(pt.color || "#ffe066");
         pm.material.opacity = lifePct;
       }
@@ -8436,7 +8644,7 @@ body.modal-open.tut-open .toast { top: 14px; }
       }
 
       // 3. Raid cyan deploy rim
-      if (s.mode === "raid" && s.phase === "raid") {
+      if (s.mode === "raid" && (s.phase === "raid_prep" || s.phase === "raid_active")) {
         ctx.strokeStyle = `rgba(56,225,255,${0.55 + Math.sin(t * 5) * 0.25})`;
         ctx.setLineDash([8, 6]); ctx.lineWidth = 2.6;
         ctx.beginPath();
@@ -8448,6 +8656,48 @@ body.modal-open.tut-open .toast { top: 14px; }
         }
         ctx.stroke(); ctx.setLineDash([]);
       }
+
+      // 3b. Combat FX Arcs (Tempest lightning bolts, Glacier frost rings, Healing pulses, Meteor blast rings!)
+      s.fxArcs.forEach((fx) => {
+        const a = Math.max(0, fx.life / Math.max(0.01, fx.maxLife || 0.4));
+        ctx.save();
+        ctx.globalAlpha = a;
+        if (fx.kind === "bolt") {
+          const p1 = this.gridToScreen(fx.x1, fx.y1, 1.05);
+          const p2 = this.gridToScreen(fx.x2, fx.y2, 0.72);
+          ctx.strokeStyle = fx.color || "#7dd3fc";
+          ctx.lineWidth = 4;
+          ctx.shadowColor = fx.color || "#38bdf8";
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          const mx = (p1.x + p2.x) * 0.5 + (Math.sin(t * 90 + fx.x1) * 14);
+          const my = (p1.y + p2.y) * 0.5 - 10;
+          ctx.lineTo(mx, my);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        } else if (fx.kind === "ring") {
+          const rad = (fx.r || 1.5) * (1.15 - a * 0.55);
+          ctx.strokeStyle = fx.color || "#38bdf8";
+          ctx.fillStyle = fx.color || "#38bdf8";
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          for (let i = 0; i <= 28; i++) {
+            const ang = (i / 28) * Math.PI * 2;
+            const pt = this.gridToScreen(fx.x + Math.cos(ang) * rad, fx.y + Math.sin(ang) * rad, 0.08);
+            if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.closePath();
+          ctx.globalAlpha = a * 0.16;
+          ctx.fill();
+          ctx.globalAlpha = a * 0.92;
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
 
       // 4. Boss telegraph warnings ("⚠ DODGE!")
       s.telegraphs.forEach((tg) => {
@@ -8489,8 +8739,10 @@ body.modal-open.tut-open .toast { top: 14px; }
 
       // 7. Floating damage, gold & status popups
       s.floats.forEach((f) => {
-        const pt = this.gridToScreen(f.x, f.y, 1.35 + f.age * 0.9);
-        const alpha = Math.max(0, 1 - f.age / f.life);
+        const maxL = Math.max(0.01, f.maxLife || 0.9);
+        const age = Math.max(0, maxL - (f.life || 0));
+        const pt = this.gridToScreen(f.x, f.y, 1.35 + age * 0.95);
+        const alpha = Math.max(0, Math.min(1, (f.life / maxL) * 1.4));
         ctx.globalAlpha = alpha;
         ctx.font = `800 ${Math.round(13 * (f.scale || 1))}px "Space Grotesk", sans-serif`;
         ctx.textAlign = "center";
@@ -8886,11 +9138,13 @@ body.modal-open.tut-open .toast { top: 14px; }
     const key = `${heroId}_${opts.skinBody || ""}_${opts.weaponColor || ""}_${opts.weaponTier || 0}_${opts.renderMode || "auto"}`;
     curOptsKey = key;
 
-    // Immediately show gorgeous animated painted 2.5D showcase so NEVER blank for even a single frame!
+    // Immediately show gorgeous studio-painted animated Hero Art (consistent with Hero cards!)
     modeActive = "2d";
     ensure2DCanvas(containerEl);
     startLoop();
 
+    // Only auto-load the low-poly 3D model inside Hero Hall if the player explicitly chose 3D mode
+    if (opts.renderMode !== "3d" && !opts.force3D) return;
     if (!wants3D(opts.renderMode) || !M3) return;
     M3.waitThree().then((T) => {
       if (!T || curOptsKey !== key || glDead) return;
@@ -8908,7 +9162,8 @@ body.modal-open.tut-open .toast { top: 14px; }
           containerEl.appendChild(cv);
           const hint = document.createElement("span");
           hint.className = "hero3d-hint";
-          hint.textContent = "DRAG TO ROTATE 360°";
+          hint.style.cssText = "bottom:2px;font-size:8px;opacity:0.8;";
+          hint.textContent = "DRAG 360°";
           containerEl.appendChild(hint);
         }
         if (!ensureRenderer(T, cv)) {
@@ -9098,7 +9353,6 @@ body.modal-open.tut-open .toast { top: 14px; }
       dragged = true;
       dragHeroPlat = null;
     }
-    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   });
 
   canvas.addEventListener("pointermove", (e) => {
@@ -9121,10 +9375,12 @@ body.modal-open.tut-open .toast { top: 14px; }
         dragHeroPlat.active = true;
         dragged = true;
         ren.movingBuilding = dragHeroPlat.b;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
         return;
       }
-      if (moved > 9) {
+      if (moved > 10) {
         dragged = true;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
         ren.panBy(p.x - dragStart.lx, p.y - dragStart.ly);
         dragStart.lx = p.x;
         dragStart.ly = p.y;
@@ -9134,6 +9390,7 @@ body.modal-open.tut-open .toast { top: 14px; }
 
   function endPtr(e) {
     const p = canvasPos(e);
+    try { canvas.releasePointerCapture && canvas.releasePointerCapture(e.pointerId); } catch (_) {}
     if (dragHeroPlat && dragHeroPlat.active) {
       const hit = ren.screenToGrid(p.x, p.y);
       const ok = sim.moveBuilding(dragHeroPlat.b.id, hit.gx, hit.gy);
@@ -9143,7 +9400,7 @@ body.modal-open.tut-open .toast { top: 14px; }
         ren.selectedTile = { gx: dragHeroPlat.b.gx, gy: dragHeroPlat.b.gy };
         showToast("Hero Platform repositioned!");
       } else {
-        showToast("Drop onto an empty green grass tile!");
+        showToast("Drop onto an open buildable tile!");
       }
       dragHeroPlat = null;
       activePtrs.delete(e.pointerId);
@@ -9152,7 +9409,8 @@ body.modal-open.tut-open .toast { top: 14px; }
       return;
     }
     dragHeroPlat = null;
-    const wasTap = activePtrs.size === 1 && !dragged && (performance.now() - downAt) < 420;
+    // Do NOT reject valid taps just because a 3D software-WebGL frame exceeded 420ms!
+    const wasTap = activePtrs.size === 1 && !dragged;
     activePtrs.delete(e.pointerId);
     if (activePtrs.size < 2) lastPinchDist = null;
     if (activePtrs.size === 0) dragStart = null;
@@ -9204,7 +9462,7 @@ body.modal-open.tut-open .toast { top: 14px; }
         }
         syncUI();
       } else {
-        showToast("Tap an empty green grass tile!");
+        showToast("Tap an open buildable tile!");
       }
       return;
     }
@@ -9221,7 +9479,7 @@ body.modal-open.tut-open .toast { top: 14px; }
         }
         syncUI();
       } else {
-        showToast("Tap an empty green grass tile!");
+        showToast("Tap an open buildable tile!");
       }
       return;
     }
@@ -9274,7 +9532,7 @@ body.modal-open.tut-open .toast { top: 14px; }
     document.body.classList.toggle("modal-open", !!document.querySelector(".modal-bg.open"));
     $("hudGold").textContent = fmt(sim.save.gold);
     $("hudCps").textContent = `+${fmt(sim.totalCps())}/s`;
-    $("vaultCps").textContent = `+${fmt(sim.pedestalCps())}/s`;
+    $("vaultCps").textContent = `+${fmt(Math.round(sim.pedestalCps()))}/s`;
     $("hudGems").textContent = fmt(sim.save.gems);
     $("hudTrophies").textContent = fmt(sim.save.trophies || 0);
     const modeTag = sim.save.gameMode === "endless" ? "∞" : (sim.save.gameMode === "boss_rush" ? "B" : (sim.save.gameMode === "challenge" ? "!" : "W"));
@@ -9335,28 +9593,73 @@ body.modal-open.tut-open .toast { top: 14px; }
     $("waveDock").classList.toggle("hidden", isRaid || sim.phase !== "wave");
     $("raidDock").classList.toggle("hidden", !isRaid);
 
+    const selActive = !!(selectedBuildingId && !isRaid && sim.buildings.some((b) => b.id === selectedBuildingId && b.hp > 0));
+    const wpEl = $("wavePreview");
+    if (wpEl) {
+      const showWp = !isRaid && sim.phase === "build" && !selActive && $("titleOverlay").classList.contains("hidden");
+      wpEl.classList.toggle("hidden", !showWp);
+      if (showWp && sim.peekNextWave) {
+        const w = sim.peekNextWave();
+        const wpKey = `${sim.save.wave}_${sim.save.gameMode}_${sim.battlefield ? sim.battlefield.id : "e"}_${w.theme}`;
+        if (wpEl.dataset.key !== wpKey) {
+          wpEl.dataset.key = wpKey;
+          const counts = {};
+          (w.spawns || []).forEach((sp) => { counts[sp.type] = (counts[sp.type] || 0) + 1; });
+          const order = ["titan_boss", "boss", "wyrm", "juggernaut", "necromancer", "healer", "elemental", "shield", "brute", "archer", "bomber", "goblin", "scout"];
+          const chips = [];
+          order.forEach((t) => {
+            const n = counts[t];
+            if (!n) return;
+            const def = M.ENEMIES[t] || { name: t };
+            const cls = def.isBoss ? "boss" : (def.flying ? "fly" : (def.healer ? "heal" : (def.shield ? "shield" : "")));
+            const short = def.isBoss ? def.name.split(" ").pop() : def.name.split(" ")[0];
+            const tag = def.isBoss ? "☠ " : (def.flying ? "✈ " : (def.healer ? "✚ " : (def.shield ? "🛡 " : "")));
+            chips.push(`<span class="wp-chip ${cls}">${tag}${short} ×${n}</span>`);
+          });
+          const bfBonus = sim.battlefield && sim.battlefield.bonus ? ` <span class="wp-chip">${sim.battlefield.name.split(" ")[0]}</span>` : "";
+          wpEl.innerHTML = `<span class="wp-theme">W${sim.save.wave}: ${w.theme || "Skirmish"}</span>${chips.slice(0, 5).join("")}${bfBonus}`;
+        }
+      }
+    }
+
     if (!isRaid && sim.phase === "build") {
       $("waveBtnSub").textContent = `WAVE ${sim.save.wave}`;
       $("buildCatTabs").querySelectorAll(".cat-tab").forEach((tb) => {
         tb.classList.toggle("active", tb.dataset.cat === buildCat);
-        tb.onclick = () => { A.tap(); buildCat = tb.dataset.cat; syncUI(); };
+        if (!tb.dataset.bound) {
+          tb.dataset.bound = "1";
+          tb.onclick = () => { A.tap(); buildCat = tb.dataset.cat; syncUI(); };
+        }
       });
-      const bc = $("buildCards"); bc.innerHTML = "";
-      (BUILD_CATS[buildCat] || BUILD_CATS.def).forEach((id) => {
+      const bc = $("buildCards");
+      const list = BUILD_CATS[buildCat] || BUILD_CATS.def;
+      if (bc.dataset.cat !== buildCat) {
+        bc.dataset.cat = buildCat;
+        bc.innerHTML = "";
+        list.forEach((id) => {
+          const d = M.BUILDINGS[id];
+          const btn = document.createElement("button"); btn.type = "button";
+          btn.dataset.bid = id;
+          btn.className = "b-card";
+          btn.innerHTML = `<span class="b-ico">${d.ico}</span><strong>${d.name.split(" ")[0]}</strong><small>${d.cost}g</small>`;
+          btn.onclick = () => {
+            A.tap();
+            selectedBuildType = selectedBuildType === id ? null : id;
+            movingBuildingId = null; ren.movingBuilding = null;
+            ren.placingType = selectedBuildType;
+            selectedBuildingId = null; ren.selectedTile = null;
+            if (selectedBuildType) showToast(`Tap an open tile to place ${d.name}`);
+            syncUI();
+          };
+          bc.appendChild(btn);
+        });
+      }
+      // Update active / poor classes in-place so DOM nodes are NEVER destroyed mid-click!
+      bc.querySelectorAll("button[data-bid]").forEach((btn) => {
+        const id = btn.dataset.bid;
         const d = M.BUILDINGS[id];
-        const btn = document.createElement("button"); btn.type = "button";
-        btn.className = `b-card ${selectedBuildType === id ? "active" : ""} ${sim.save.gold < d.cost ? "poor" : ""}`;
-        btn.innerHTML = `<span class="b-ico">${d.ico}</span><strong>${d.name.split(" ")[0]}</strong><small>${d.cost}g</small>`;
-        btn.onclick = () => {
-          A.tap();
-          selectedBuildType = selectedBuildType === id ? null : id;
-          movingBuildingId = null; ren.movingBuilding = null;
-          ren.placingType = selectedBuildType;
-          selectedBuildingId = null; ren.selectedTile = null;
-          if (selectedBuildType) showToast(`Tap grass to place ${d.name}`);
-          syncUI();
-        };
-        bc.appendChild(btn);
+        btn.classList.toggle("active", selectedBuildType === id);
+        btn.classList.toggle("poor", sim.save.gold < d.cost);
       });
     } else if (!isRaid && sim.phase === "wave") {
       const left = sim.units.filter((u) => u.team === "enemy").length + sim.spawnQueue.length;
@@ -9364,19 +9667,31 @@ body.modal-open.tut-open .toast { top: 14px; }
       $("enemiesLeft").textContent = String(left);
       $("dashLabel").textContent = sim.dashCd > 0 ? `${sim.dashCd.toFixed(1)}s` : hd.skillName.split(" ")[0];
       $("btnDash").disabled = sim.dashCd > 0;
-      // Individual controls & cooldowns for EVERY additional deployed Hero on Hero Platforms!
+      // Individual controls & cooldowns for EVERY additional deployed Hero (in-place keyed update!)
       const strip = $("heroSkillStrip");
       if (strip) {
-        strip.innerHTML = "";
         const secHeroes = sim.units.filter((u) => u.team === "player" && u.type === "hero" && u.hp > 0 && !u.isPrimaryHero);
+        const sKey = secHeroes.map((h) => h.id).join(",");
+        if (strip.dataset.key !== sKey) {
+          strip.dataset.key = sKey;
+          strip.innerHTML = "";
+          secHeroes.forEach((sh) => {
+            const sDef = sim.heroDef(sh.heroId);
+            const b = document.createElement("button");
+            b.type = "button"; b.className = "sec-hero-btn"; b.dataset.hid = sh.id;
+            b.innerHTML = `${sDef.name.split(" ")[0]}<small class="sh-cd"></small><span class="sec-hero-hp"><i class="sh-hp"></i></span>`;
+            b.onclick = () => { sim.triggerHeroDash(sh.id); syncUI(); };
+            strip.appendChild(b);
+          });
+        }
         secHeroes.forEach((sh) => {
+          const b = strip.querySelector(`button[data-hid="${sh.id}"]`);
+          if (!b) return;
           const sDef = sim.heroDef(sh.heroId);
           const cd = sh.skillCd || 0;
-          const b = document.createElement("button");
-          b.type = "button"; b.className = "sec-hero-btn"; b.disabled = cd > 0;
-          b.innerHTML = `${sDef.name.split(" ")[0]}<small>${cd > 0 ? `${cd.toFixed(1)}s` : sDef.skillName.split(" ")[0]}</small><span class="sec-hero-hp"><i style="width:${Math.max(0, Math.round((sh.hp / sh.maxHp) * 100))}%"></i></span>`;
-          b.onclick = () => { sim.triggerHeroDash(sh.id); syncUI(); };
-          strip.appendChild(b);
+          b.disabled = cd > 0;
+          b.querySelector(".sh-cd").textContent = cd > 0 ? `${cd.toFixed(1)}s` : sDef.skillName.split(" ")[0];
+          b.querySelector(".sh-hp").style.width = `${Math.max(0, Math.round((sh.hp / sh.maxHp) * 100))}%`;
         });
       }
       $("meteorLabel").textContent = sim.meteorCd > 0 ? `${sim.meteorCd.toFixed(1)}s` : (targetingMeteor ? "TAP MAP!" : "METEOR");
@@ -9385,25 +9700,38 @@ body.modal-open.tut-open .toast { top: 14px; }
       $("rageLabel").textContent = sim.rageCd > 0 ? `${sim.rageCd.toFixed(1)}s` : "RAGE";
       $("btnRage").disabled = sim.rageCd > 0;
     } else if (isRaid) {
-      const rc = $("raidCards"); rc.innerHTML = "";
+      const rc = $("raidCards");
       const hd = sim.currentHeroDef();
       const heroAlive = sim.units.some((u) => u.team === "player" && u.type === "hero" && u.hp > 0);
-      RAID_ORDER.forEach((id) => {
-        const d = id === "hero" ? { ico: hd.ico, name: hd.name.split(" ")[0] } : M.UNITS[id];
+      const rKey = `${sim.raidBase ? sim.raidBase.id : "r"}_${hd.id}`;
+      if (rc.dataset.rkey !== rKey) {
+        rc.dataset.rkey = rKey;
+        rc.innerHTML = "";
+        RAID_ORDER.forEach((id) => {
+          const d = id === "hero" ? { ico: hd.ico, name: hd.name.split(" ")[0] } : M.UNITS[id];
+          const btn = document.createElement("button"); btn.type = "button";
+          btn.dataset.rid = id;
+          btn.className = "b-card";
+          btn.innerHTML = `<span class="b-ico">${d.ico}</span><strong>${d.name}</strong><small class="rc-sub"></small>`;
+          btn.onclick = () => {
+            A.tap(); targetingMeteor = false; targetingRally = false; canvas.classList.remove("targeting");
+            const cntNow = sim.raidTroopBudget[id] || 0;
+            const aliveNow = sim.units.some((u) => u.team === "player" && u.type === "hero" && u.hp > 0);
+            if (id === "hero" && cntNow <= 0 && aliveNow) sim.triggerHeroDash();
+            else sim.raidSelectedTroop = id;
+            syncUI();
+          };
+          rc.appendChild(btn);
+        });
+      }
+      rc.querySelectorAll("button[data-rid]").forEach((btn) => {
+        const id = btn.dataset.rid;
         const cnt = sim.raidTroopBudget[id] || 0;
         const heroSkillMode = id === "hero" && cnt <= 0 && heroAlive;
-        const btn = document.createElement("button"); btn.type = "button";
-        btn.className = `b-card ${!heroSkillMode && sim.raidSelectedTroop === id ? "active" : ""} ${(!heroSkillMode && cnt <= 0) ? "poor" : ""}`;
+        btn.classList.toggle("active", !heroSkillMode && sim.raidSelectedTroop === id);
+        btn.classList.toggle("poor", !heroSkillMode && cnt <= 0);
         if (id === "hero") btn.style.borderColor = heroSkillMode && sim.dashCd <= 0 ? "#22d3ee" : "#f59e0b";
-        const sub = heroSkillMode ? (sim.dashCd > 0 ? `${sim.dashCd.toFixed(0)}s` : "SKILL") : `×${cnt}`;
-        btn.innerHTML = `<span class="b-ico">${d.ico}</span><strong>${d.name}</strong><small>${sub}</small>`;
-        btn.onclick = () => {
-          A.tap(); targetingMeteor = false; targetingRally = false; canvas.classList.remove("targeting");
-          if (heroSkillMode) sim.triggerHeroDash();
-          else sim.raidSelectedTroop = id;
-          syncUI();
-        };
-        rc.appendChild(btn);
+        btn.querySelector(".rc-sub").textContent = heroSkillMode ? (sim.dashCd > 0 ? `${sim.dashCd.toFixed(0)}s` : "SKILL") : `×${cnt}`;
       });
       $("raidRallyLbl").textContent = targetingRally ? "TAP!" : (sim.raidRally ? `${Math.ceil(sim.raidRally.life)}s` : "TAP");
       $("btnRaidRally").classList.toggle("active", targetingRally);
@@ -9699,7 +10027,7 @@ body.modal-open.tut-open .toast { top: 14px; }
     $("scoutView").classList.remove("hidden");
     $("scoutDiff").className = `diff-tag ${base.diff.toLowerCase()}`;
     $("scoutDiff").textContent = base.diff;
-    $("scoutName").textContent = `${base.name} — ${reg.faction}`;
+    $("scoutName").textContent = `${reg.name} — ${base.name}`;
     $("scoutLore").textContent = reg.lore;
     const g = sim.guardianDef(base.stealGuardian);
     const rar = g ? M.RARITIES[g.rar] : M.RARITIES.common;
@@ -10247,6 +10575,24 @@ body.modal-open.tut-open .toast { top: 14px; }
   }
 
   // ====== 10. SETTINGS & ACCESSIBILITY ======
+  function updateRenderBadge() {
+    const el = $("renderStatusBadge");
+    if (!el || !ren) return;
+    const act = ren.activeMode ? ren.activeMode() : "2.5d";
+    el.className = "render-status-badge";
+    if (act === "3d") {
+      el.textContent = "Real-Time 3D (Three.js WebGL)";
+    } else if (act === "perf") {
+      el.textContent = "Performance 2.5D (Low-Power)";
+      el.classList.add("perf");
+    } else if (ren.glUnavailable) {
+      el.textContent = "Painted 2.5D (WebGL Unavailable)";
+      el.classList.add("fallback");
+    } else {
+      el.textContent = "Painted 2.5D (High-Detail)";
+    }
+  }
+
   function openSettingsModal() {
     const st = sim.save.settings || {};
     $("setSfx").value = st.sfx ?? 0.8;
@@ -10254,6 +10600,7 @@ body.modal-open.tut-open .toast { top: 14px; }
     $("setAmb").value = st.ambience ?? 0.28;
     $("setDay").value = st.dayCycle || "auto";
     if ($("setRenderMode")) $("setRenderMode").value = st.renderMode || "auto";
+    updateRenderBadge();
     $("setQual").value = st.quality || "high";
     $("setScale").value = st.uiScale || 1;
     $("setLarge").checked = !!st.largeText;
@@ -10279,6 +10626,7 @@ body.modal-open.tut-open .toast { top: 14px; }
         colorblind: $("setCB").checked
       });
       if (ren && ren.setRenderMode) ren.setRenderMode(nextMode);
+      updateRenderBadge();
       applyDOMAccessibility();
       ren.resize(false);
     };
@@ -10366,10 +10714,22 @@ body.modal-open.tut-open .toast { top: 14px; }
   };
   $("btnFullscreen").onclick = () => {
     A.tap();
+    const req = document.documentElement.requestFullscreen;
     if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
-    } else {
-      document.exitFullscreen && document.exitFullscreen().catch(() => {});
+      if (req) {
+        req.call(document.documentElement).then(() => {
+          $("btnFullscreen").classList.add("active");
+        }).catch(() => {
+          $("btnFullscreen").classList.remove("active");
+          showToast("Fullscreen unavailable in this window");
+        });
+      } else {
+        showToast("Fullscreen unavailable on this device");
+      }
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen().then(() => {
+        $("btnFullscreen").classList.remove("active");
+      }).catch(() => {});
     }
   };
   $("btnSelTarget").onclick = () => {

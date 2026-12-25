@@ -135,7 +135,6 @@
       dragged = true;
       dragHeroPlat = null;
     }
-    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   });
 
   canvas.addEventListener("pointermove", (e) => {
@@ -158,10 +157,12 @@
         dragHeroPlat.active = true;
         dragged = true;
         ren.movingBuilding = dragHeroPlat.b;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
         return;
       }
-      if (moved > 9) {
+      if (moved > 10) {
         dragged = true;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
         ren.panBy(p.x - dragStart.lx, p.y - dragStart.ly);
         dragStart.lx = p.x;
         dragStart.ly = p.y;
@@ -171,6 +172,7 @@
 
   function endPtr(e) {
     const p = canvasPos(e);
+    try { canvas.releasePointerCapture && canvas.releasePointerCapture(e.pointerId); } catch (_) {}
     if (dragHeroPlat && dragHeroPlat.active) {
       const hit = ren.screenToGrid(p.x, p.y);
       const ok = sim.moveBuilding(dragHeroPlat.b.id, hit.gx, hit.gy);
@@ -180,7 +182,7 @@
         ren.selectedTile = { gx: dragHeroPlat.b.gx, gy: dragHeroPlat.b.gy };
         showToast("Hero Platform repositioned!");
       } else {
-        showToast("Drop onto an empty green grass tile!");
+        showToast("Drop onto an open buildable tile!");
       }
       dragHeroPlat = null;
       activePtrs.delete(e.pointerId);
@@ -189,7 +191,8 @@
       return;
     }
     dragHeroPlat = null;
-    const wasTap = activePtrs.size === 1 && !dragged && (performance.now() - downAt) < 420;
+    // Do NOT reject valid taps just because a 3D software-WebGL frame exceeded 420ms!
+    const wasTap = activePtrs.size === 1 && !dragged;
     activePtrs.delete(e.pointerId);
     if (activePtrs.size < 2) lastPinchDist = null;
     if (activePtrs.size === 0) dragStart = null;
@@ -241,7 +244,7 @@
         }
         syncUI();
       } else {
-        showToast("Tap an empty green grass tile!");
+        showToast("Tap an open buildable tile!");
       }
       return;
     }
@@ -258,7 +261,7 @@
         }
         syncUI();
       } else {
-        showToast("Tap an empty green grass tile!");
+        showToast("Tap an open buildable tile!");
       }
       return;
     }
@@ -311,7 +314,7 @@
     document.body.classList.toggle("modal-open", !!document.querySelector(".modal-bg.open"));
     $("hudGold").textContent = fmt(sim.save.gold);
     $("hudCps").textContent = `+${fmt(sim.totalCps())}/s`;
-    $("vaultCps").textContent = `+${fmt(sim.pedestalCps())}/s`;
+    $("vaultCps").textContent = `+${fmt(Math.round(sim.pedestalCps()))}/s`;
     $("hudGems").textContent = fmt(sim.save.gems);
     $("hudTrophies").textContent = fmt(sim.save.trophies || 0);
     const modeTag = sim.save.gameMode === "endless" ? "∞" : (sim.save.gameMode === "boss_rush" ? "B" : (sim.save.gameMode === "challenge" ? "!" : "W"));
@@ -372,28 +375,73 @@
     $("waveDock").classList.toggle("hidden", isRaid || sim.phase !== "wave");
     $("raidDock").classList.toggle("hidden", !isRaid);
 
+    const selActive = !!(selectedBuildingId && !isRaid && sim.buildings.some((b) => b.id === selectedBuildingId && b.hp > 0));
+    const wpEl = $("wavePreview");
+    if (wpEl) {
+      const showWp = !isRaid && sim.phase === "build" && !selActive && $("titleOverlay").classList.contains("hidden");
+      wpEl.classList.toggle("hidden", !showWp);
+      if (showWp && sim.peekNextWave) {
+        const w = sim.peekNextWave();
+        const wpKey = `${sim.save.wave}_${sim.save.gameMode}_${sim.battlefield ? sim.battlefield.id : "e"}_${w.theme}`;
+        if (wpEl.dataset.key !== wpKey) {
+          wpEl.dataset.key = wpKey;
+          const counts = {};
+          (w.spawns || []).forEach((sp) => { counts[sp.type] = (counts[sp.type] || 0) + 1; });
+          const order = ["titan_boss", "boss", "wyrm", "juggernaut", "necromancer", "healer", "elemental", "shield", "brute", "archer", "bomber", "goblin", "scout"];
+          const chips = [];
+          order.forEach((t) => {
+            const n = counts[t];
+            if (!n) return;
+            const def = M.ENEMIES[t] || { name: t };
+            const cls = def.isBoss ? "boss" : (def.flying ? "fly" : (def.healer ? "heal" : (def.shield ? "shield" : "")));
+            const short = def.isBoss ? def.name.split(" ").pop() : def.name.split(" ")[0];
+            const tag = def.isBoss ? "☠ " : (def.flying ? "✈ " : (def.healer ? "✚ " : (def.shield ? "🛡 " : "")));
+            chips.push(`<span class="wp-chip ${cls}">${tag}${short} ×${n}</span>`);
+          });
+          const bfBonus = sim.battlefield && sim.battlefield.bonus ? ` <span class="wp-chip">${sim.battlefield.name.split(" ")[0]}</span>` : "";
+          wpEl.innerHTML = `<span class="wp-theme">W${sim.save.wave}: ${w.theme || "Skirmish"}</span>${chips.slice(0, 5).join("")}${bfBonus}`;
+        }
+      }
+    }
+
     if (!isRaid && sim.phase === "build") {
       $("waveBtnSub").textContent = `WAVE ${sim.save.wave}`;
       $("buildCatTabs").querySelectorAll(".cat-tab").forEach((tb) => {
         tb.classList.toggle("active", tb.dataset.cat === buildCat);
-        tb.onclick = () => { A.tap(); buildCat = tb.dataset.cat; syncUI(); };
+        if (!tb.dataset.bound) {
+          tb.dataset.bound = "1";
+          tb.onclick = () => { A.tap(); buildCat = tb.dataset.cat; syncUI(); };
+        }
       });
-      const bc = $("buildCards"); bc.innerHTML = "";
-      (BUILD_CATS[buildCat] || BUILD_CATS.def).forEach((id) => {
+      const bc = $("buildCards");
+      const list = BUILD_CATS[buildCat] || BUILD_CATS.def;
+      if (bc.dataset.cat !== buildCat) {
+        bc.dataset.cat = buildCat;
+        bc.innerHTML = "";
+        list.forEach((id) => {
+          const d = M.BUILDINGS[id];
+          const btn = document.createElement("button"); btn.type = "button";
+          btn.dataset.bid = id;
+          btn.className = "b-card";
+          btn.innerHTML = `<span class="b-ico">${d.ico}</span><strong>${d.name.split(" ")[0]}</strong><small>${d.cost}g</small>`;
+          btn.onclick = () => {
+            A.tap();
+            selectedBuildType = selectedBuildType === id ? null : id;
+            movingBuildingId = null; ren.movingBuilding = null;
+            ren.placingType = selectedBuildType;
+            selectedBuildingId = null; ren.selectedTile = null;
+            if (selectedBuildType) showToast(`Tap an open tile to place ${d.name}`);
+            syncUI();
+          };
+          bc.appendChild(btn);
+        });
+      }
+      // Update active / poor classes in-place so DOM nodes are NEVER destroyed mid-click!
+      bc.querySelectorAll("button[data-bid]").forEach((btn) => {
+        const id = btn.dataset.bid;
         const d = M.BUILDINGS[id];
-        const btn = document.createElement("button"); btn.type = "button";
-        btn.className = `b-card ${selectedBuildType === id ? "active" : ""} ${sim.save.gold < d.cost ? "poor" : ""}`;
-        btn.innerHTML = `<span class="b-ico">${d.ico}</span><strong>${d.name.split(" ")[0]}</strong><small>${d.cost}g</small>`;
-        btn.onclick = () => {
-          A.tap();
-          selectedBuildType = selectedBuildType === id ? null : id;
-          movingBuildingId = null; ren.movingBuilding = null;
-          ren.placingType = selectedBuildType;
-          selectedBuildingId = null; ren.selectedTile = null;
-          if (selectedBuildType) showToast(`Tap grass to place ${d.name}`);
-          syncUI();
-        };
-        bc.appendChild(btn);
+        btn.classList.toggle("active", selectedBuildType === id);
+        btn.classList.toggle("poor", sim.save.gold < d.cost);
       });
     } else if (!isRaid && sim.phase === "wave") {
       const left = sim.units.filter((u) => u.team === "enemy").length + sim.spawnQueue.length;
@@ -401,19 +449,31 @@
       $("enemiesLeft").textContent = String(left);
       $("dashLabel").textContent = sim.dashCd > 0 ? `${sim.dashCd.toFixed(1)}s` : hd.skillName.split(" ")[0];
       $("btnDash").disabled = sim.dashCd > 0;
-      // Individual controls & cooldowns for EVERY additional deployed Hero on Hero Platforms!
+      // Individual controls & cooldowns for EVERY additional deployed Hero (in-place keyed update!)
       const strip = $("heroSkillStrip");
       if (strip) {
-        strip.innerHTML = "";
         const secHeroes = sim.units.filter((u) => u.team === "player" && u.type === "hero" && u.hp > 0 && !u.isPrimaryHero);
+        const sKey = secHeroes.map((h) => h.id).join(",");
+        if (strip.dataset.key !== sKey) {
+          strip.dataset.key = sKey;
+          strip.innerHTML = "";
+          secHeroes.forEach((sh) => {
+            const sDef = sim.heroDef(sh.heroId);
+            const b = document.createElement("button");
+            b.type = "button"; b.className = "sec-hero-btn"; b.dataset.hid = sh.id;
+            b.innerHTML = `${sDef.name.split(" ")[0]}<small class="sh-cd"></small><span class="sec-hero-hp"><i class="sh-hp"></i></span>`;
+            b.onclick = () => { sim.triggerHeroDash(sh.id); syncUI(); };
+            strip.appendChild(b);
+          });
+        }
         secHeroes.forEach((sh) => {
+          const b = strip.querySelector(`button[data-hid="${sh.id}"]`);
+          if (!b) return;
           const sDef = sim.heroDef(sh.heroId);
           const cd = sh.skillCd || 0;
-          const b = document.createElement("button");
-          b.type = "button"; b.className = "sec-hero-btn"; b.disabled = cd > 0;
-          b.innerHTML = `${sDef.name.split(" ")[0]}<small>${cd > 0 ? `${cd.toFixed(1)}s` : sDef.skillName.split(" ")[0]}</small><span class="sec-hero-hp"><i style="width:${Math.max(0, Math.round((sh.hp / sh.maxHp) * 100))}%"></i></span>`;
-          b.onclick = () => { sim.triggerHeroDash(sh.id); syncUI(); };
-          strip.appendChild(b);
+          b.disabled = cd > 0;
+          b.querySelector(".sh-cd").textContent = cd > 0 ? `${cd.toFixed(1)}s` : sDef.skillName.split(" ")[0];
+          b.querySelector(".sh-hp").style.width = `${Math.max(0, Math.round((sh.hp / sh.maxHp) * 100))}%`;
         });
       }
       $("meteorLabel").textContent = sim.meteorCd > 0 ? `${sim.meteorCd.toFixed(1)}s` : (targetingMeteor ? "TAP MAP!" : "METEOR");
@@ -422,25 +482,38 @@
       $("rageLabel").textContent = sim.rageCd > 0 ? `${sim.rageCd.toFixed(1)}s` : "RAGE";
       $("btnRage").disabled = sim.rageCd > 0;
     } else if (isRaid) {
-      const rc = $("raidCards"); rc.innerHTML = "";
+      const rc = $("raidCards");
       const hd = sim.currentHeroDef();
       const heroAlive = sim.units.some((u) => u.team === "player" && u.type === "hero" && u.hp > 0);
-      RAID_ORDER.forEach((id) => {
-        const d = id === "hero" ? { ico: hd.ico, name: hd.name.split(" ")[0] } : M.UNITS[id];
+      const rKey = `${sim.raidBase ? sim.raidBase.id : "r"}_${hd.id}`;
+      if (rc.dataset.rkey !== rKey) {
+        rc.dataset.rkey = rKey;
+        rc.innerHTML = "";
+        RAID_ORDER.forEach((id) => {
+          const d = id === "hero" ? { ico: hd.ico, name: hd.name.split(" ")[0] } : M.UNITS[id];
+          const btn = document.createElement("button"); btn.type = "button";
+          btn.dataset.rid = id;
+          btn.className = "b-card";
+          btn.innerHTML = `<span class="b-ico">${d.ico}</span><strong>${d.name}</strong><small class="rc-sub"></small>`;
+          btn.onclick = () => {
+            A.tap(); targetingMeteor = false; targetingRally = false; canvas.classList.remove("targeting");
+            const cntNow = sim.raidTroopBudget[id] || 0;
+            const aliveNow = sim.units.some((u) => u.team === "player" && u.type === "hero" && u.hp > 0);
+            if (id === "hero" && cntNow <= 0 && aliveNow) sim.triggerHeroDash();
+            else sim.raidSelectedTroop = id;
+            syncUI();
+          };
+          rc.appendChild(btn);
+        });
+      }
+      rc.querySelectorAll("button[data-rid]").forEach((btn) => {
+        const id = btn.dataset.rid;
         const cnt = sim.raidTroopBudget[id] || 0;
         const heroSkillMode = id === "hero" && cnt <= 0 && heroAlive;
-        const btn = document.createElement("button"); btn.type = "button";
-        btn.className = `b-card ${!heroSkillMode && sim.raidSelectedTroop === id ? "active" : ""} ${(!heroSkillMode && cnt <= 0) ? "poor" : ""}`;
+        btn.classList.toggle("active", !heroSkillMode && sim.raidSelectedTroop === id);
+        btn.classList.toggle("poor", !heroSkillMode && cnt <= 0);
         if (id === "hero") btn.style.borderColor = heroSkillMode && sim.dashCd <= 0 ? "#22d3ee" : "#f59e0b";
-        const sub = heroSkillMode ? (sim.dashCd > 0 ? `${sim.dashCd.toFixed(0)}s` : "SKILL") : `×${cnt}`;
-        btn.innerHTML = `<span class="b-ico">${d.ico}</span><strong>${d.name}</strong><small>${sub}</small>`;
-        btn.onclick = () => {
-          A.tap(); targetingMeteor = false; targetingRally = false; canvas.classList.remove("targeting");
-          if (heroSkillMode) sim.triggerHeroDash();
-          else sim.raidSelectedTroop = id;
-          syncUI();
-        };
-        rc.appendChild(btn);
+        btn.querySelector(".rc-sub").textContent = heroSkillMode ? (sim.dashCd > 0 ? `${sim.dashCd.toFixed(0)}s` : "SKILL") : `×${cnt}`;
       });
       $("raidRallyLbl").textContent = targetingRally ? "TAP!" : (sim.raidRally ? `${Math.ceil(sim.raidRally.life)}s` : "TAP");
       $("btnRaidRally").classList.toggle("active", targetingRally);
@@ -736,7 +809,7 @@
     $("scoutView").classList.remove("hidden");
     $("scoutDiff").className = `diff-tag ${base.diff.toLowerCase()}`;
     $("scoutDiff").textContent = base.diff;
-    $("scoutName").textContent = `${base.name} — ${reg.faction}`;
+    $("scoutName").textContent = `${reg.name} — ${base.name}`;
     $("scoutLore").textContent = reg.lore;
     const g = sim.guardianDef(base.stealGuardian);
     const rar = g ? M.RARITIES[g.rar] : M.RARITIES.common;
@@ -1284,6 +1357,24 @@
   }
 
   // ====== 10. SETTINGS & ACCESSIBILITY ======
+  function updateRenderBadge() {
+    const el = $("renderStatusBadge");
+    if (!el || !ren) return;
+    const act = ren.activeMode ? ren.activeMode() : "2.5d";
+    el.className = "render-status-badge";
+    if (act === "3d") {
+      el.textContent = "Real-Time 3D (Three.js WebGL)";
+    } else if (act === "perf") {
+      el.textContent = "Performance 2.5D (Low-Power)";
+      el.classList.add("perf");
+    } else if (ren.glUnavailable) {
+      el.textContent = "Painted 2.5D (WebGL Unavailable)";
+      el.classList.add("fallback");
+    } else {
+      el.textContent = "Painted 2.5D (High-Detail)";
+    }
+  }
+
   function openSettingsModal() {
     const st = sim.save.settings || {};
     $("setSfx").value = st.sfx ?? 0.8;
@@ -1291,6 +1382,7 @@
     $("setAmb").value = st.ambience ?? 0.28;
     $("setDay").value = st.dayCycle || "auto";
     if ($("setRenderMode")) $("setRenderMode").value = st.renderMode || "auto";
+    updateRenderBadge();
     $("setQual").value = st.quality || "high";
     $("setScale").value = st.uiScale || 1;
     $("setLarge").checked = !!st.largeText;
@@ -1316,6 +1408,7 @@
         colorblind: $("setCB").checked
       });
       if (ren && ren.setRenderMode) ren.setRenderMode(nextMode);
+      updateRenderBadge();
       applyDOMAccessibility();
       ren.resize(false);
     };
@@ -1403,10 +1496,22 @@
   };
   $("btnFullscreen").onclick = () => {
     A.tap();
+    const req = document.documentElement.requestFullscreen;
     if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
-    } else {
-      document.exitFullscreen && document.exitFullscreen().catch(() => {});
+      if (req) {
+        req.call(document.documentElement).then(() => {
+          $("btnFullscreen").classList.add("active");
+        }).catch(() => {
+          $("btnFullscreen").classList.remove("active");
+          showToast("Fullscreen unavailable in this window");
+        });
+      } else {
+        showToast("Fullscreen unavailable on this device");
+      }
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen().then(() => {
+        $("btnFullscreen").classList.remove("active");
+      }).catch(() => {});
     }
   };
   $("btnSelTarget").onclick = () => {

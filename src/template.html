@@ -110,6 +110,7 @@
 
     <!-- Bottom Contextual Dock -->
     <footer id="hudBottom" class="hud-bottom hidden">
+      <div id="wavePreview" class="wave-preview hidden"></div>
       <div id="buildDock" class="dock dock-build">
         <div class="build-col">
           <div id="buildCatTabs" class="cat-tabs">
@@ -382,6 +383,7 @@
               <option value="perf">Performance (Low-End Battery)</option>
             </select>
           </label>
+          <div class="set-row render-status-row"><span>Active Renderer</span><strong id="renderStatusBadge" class="render-status-badge">Detecting…</strong></div>
           <label class="set-row"><span>Graphics Quality</span>
             <select id="setQual">
               <option value="high">High (Clouds &amp; Weather)</option>

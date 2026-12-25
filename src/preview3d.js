@@ -296,11 +296,13 @@
     const key = `${heroId}_${opts.skinBody || ""}_${opts.weaponColor || ""}_${opts.weaponTier || 0}_${opts.renderMode || "auto"}`;
     curOptsKey = key;
 
-    // Immediately show gorgeous animated painted 2.5D showcase so NEVER blank for even a single frame!
+    // Immediately show gorgeous studio-painted animated Hero Art (consistent with Hero cards!)
     modeActive = "2d";
     ensure2DCanvas(containerEl);
     startLoop();
 
+    // Only auto-load the low-poly 3D model inside Hero Hall if the player explicitly chose 3D mode
+    if (opts.renderMode !== "3d" && !opts.force3D) return;
     if (!wants3D(opts.renderMode) || !M3) return;
     M3.waitThree().then((T) => {
       if (!T || curOptsKey !== key || glDead) return;
@@ -318,7 +320,8 @@
           containerEl.appendChild(cv);
           const hint = document.createElement("span");
           hint.className = "hero3d-hint";
-          hint.textContent = "DRAG TO ROTATE 360°";
+          hint.style.cssText = "bottom:2px;font-size:8px;opacity:0.8;";
+          hint.textContent = "DRAG 360°";
           containerEl.appendChild(hint);
         }
         if (!ensureRenderer(T, cv)) {

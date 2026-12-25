@@ -101,6 +101,7 @@
         if (s.raidBase.id === "r5") return "capital";
         if (s.raidBase.id === "r3") return "highland";
         if (s.raidBase.id === "r2") return "forest";
+        if (s.raidBase.id === "r1") return "meadow";
       }
       if (s.battlefield && s.battlefield.biome) return s.battlefield.biome;
       return "meadow";
@@ -529,8 +530,8 @@
         ctx.save();
         ctx.setLineDash([ts * 0.14, ts * 0.16]);
         ctx.lineDashOffset = -t * ts * 0.52;
-        ctx.lineWidth = Math.max(2, ts * 0.05);
-        ctx.strokeStyle = settings.colorblind ? "rgba(255,220,90,0.85)" : "rgba(255,95,88,0.58)";
+        ctx.lineWidth = Math.max(1.5, ts * 0.036);
+        ctx.strokeStyle = settings.colorblind ? "rgba(255,220,90,0.68)" : "rgba(255,105,95,0.40)";
         s.previewPaths.forEach((path) => {
           if (path.length < 2) return;
           ctx.beginPath();

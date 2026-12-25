@@ -293,6 +293,7 @@
         if (s.raidBase.id === "r5") return "capital";
         if (s.raidBase.id === "r3") return "highland";
         if (s.raidBase.id === "r2") return "forest";
+        if (s.raidBase.id === "r1") return "meadow";
       }
       if (s.battlefield && s.battlefield.biome) return s.battlefield.biome;
       return "meadow";
@@ -520,7 +521,12 @@
       const { THREE } = T;
       this.clearGroup(this.envGroup);
       const biome = this.currentBiome();
-      const treeTint = biome === "ash" ? "#7c2d12" : (biome === "storm" ? "#334155" : (biome === "highland" ? "#3f6212" : null));
+      const treeTint = biome === "frozen" ? "#b8d4e8"
+        : (biome === "desert" ? "#b08946"
+        : (biome === "ash" || biome === "volcanic" ? "#7c2d12"
+        : (biome === "haunted" ? "#3b2f59"
+        : (biome === "storm" ? "#334155"
+        : (biome === "highland" ? "#3f6212" : "#2f7a3e")))));
 
       // Place real 3D trees / rocks / bushes along 'T' decor tiles & organic rim (clear of Windmill & Farm!)
       for (let gy = 0; gy < this.sim.rows; gy++) {
@@ -528,11 +534,11 @@
           const ch = this.sim.getTile(gx, gy);
           if (ch === "T") {
             if (this.sim.mode === "home" && ((gx === 11 && gy === 2) || (gx === 11 && gy === 6))) continue;
-            const idx = 1 + Math.floor(hash(gx * 7 + gy * 13) * 3);
-            const tree = M3.instantiate(`env/tree_${idx}.glb`, {
-              height: 1.35 + hash(gx + gy) * 0.45,
+            const tree = M3.instantiate("env/tree_1.glb", {
+              height: 1.32 + hash(gx + gy) * 0.48,
               rotY: hash(gx * 19 + gy) * Math.PI * 2,
-              tint: treeTint, tintAmt: 0.55
+              tint: treeTint, tintAmt: biome === "frozen" ? 0.62 : 0.44,
+              metalness: 0.0, roughness: 0.96
             });
             if (tree) { tree.group.position.set(gx + 0.5, 0, gy + 0.5); this.envGroup.add(tree.group); }
           } else if (ch === "S" && this.sim.mode === "home") {
@@ -547,13 +553,14 @@
         ? [[2.1, 2.3], [3.0, 1.5], [14.1, 1.5], [1.9, 7.3], [2.9, 8.2], [14.1, 8.0], [12.7, 8.4]]
         : [[2.1, 2.0], [13.8, 2.1], [2.0, 7.6], [13.7, 7.7], [1.5, 4.6], [14.4, 4.8]];
       rimTrees.forEach(([tx, tz], i) => {
-        const tree = M3.instantiate(`env/tree_${1 + (i % 3)}.glb`, {
-          height: 1.25 + (i % 3) * 0.25,
+        const tree = M3.instantiate("env/tree_1.glb", {
+          height: 1.2 + (i % 3) * 0.28,
           rotY: i * 1.3,
-          tint: treeTint, tintAmt: 0.5
+          tint: treeTint, tintAmt: biome === "frozen" ? 0.62 : 0.44,
+          metalness: 0.0, roughness: 0.96
         });
         if (tree) { tree.group.position.set(tx, 0, tz); this.envGroup.add(tree.group); }
-        const bush = M3.instantiate("env/bush_1.glb", { height: 0.36, rotY: i });
+        const bush = M3.instantiate("env/bush_1.glb", { height: 0.36, rotY: i, tint: treeTint, tintAmt: 0.38, metalness: 0.0, roughness: 0.96 });
         if (bush) { bush.group.position.set(tx + (i % 2 === 0 ? 0.52 : -0.45), 0, tz + 0.38); this.envGroup.add(bush.group); }
       });
 
@@ -567,23 +574,31 @@
         const wm = M3.instantiate("buildings/windmill.glb", { height: 2.15, rotY: 0.4, tint: "#e6c695", tintAmt: 0.36, emissive: "#3b2310", emissiveIntensity: 0.18 });
         if (wm) { wm.group.position.set(12.2, 0, 2.5); this.envGroup.add(wm.group); this.windmillSails = wm.group; }
 
-        // Framed Golden Wheat Farm with tilled soil bed & wooden fence posts
+        // Framed Golden Wheat Farm with raised opaque tilled soil bed & taller wheat blades
         const farmGrp = new THREE.Group();
         const soil = new THREE.Mesh(
-          new THREE.BoxGeometry(1.72, 0.06, 1.72),
-          new THREE.MeshStandardMaterial({ color: 0x6b4728, roughness: 0.94 })
+          new THREE.BoxGeometry(1.76, 0.11, 1.76),
+          new THREE.MeshStandardMaterial({ color: 0x5c3b1e, roughness: 0.96, metalness: 0.0 })
         );
-        soil.position.y = 0.025;
+        soil.position.y = 0.04;
         soil.receiveShadow = true;
         farmGrp.add(soil);
+        // Subtle golden wheat furrow ridges so bed always reads richly from wide camera
+        const furrowMat = new THREE.MeshStandardMaterial({ color: 0xd9a426, roughness: 0.88 });
+        for (let r = -2; r <= 2; r++) {
+          const fur = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.10, 0.14), furrowMat);
+          fur.position.set(0, 0.115, r * 0.28);
+          fur.castShadow = true; fur.receiveShadow = true;
+          farmGrp.add(fur);
+        }
         const fenceMat = new THREE.MeshStandardMaterial({ color: 0x9c6e40, roughness: 0.85 });
-        [[-0.86, 0.09, 0, 0.06, 0.14, 1.76], [0.86, 0.09, 0, 0.06, 0.14, 1.76], [0, 0.09, -0.86, 1.76, 0.14, 0.06], [0, 0.09, 0.86, 1.76, 0.14, 0.06]].forEach(([fx, fy, fz, fw, fh, fd]) => {
+        [[-0.88, 0.12, 0, 0.07, 0.16, 1.80], [0.88, 0.12, 0, 0.07, 0.16, 1.80], [0, 0.12, -0.88, 1.80, 0.16, 0.07], [0, 0.12, 0.88, 1.80, 0.16, 0.07]].forEach(([fx, fy, fz, fw, fh, fd]) => {
           const r = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, fd), fenceMat);
           r.position.set(fx, fy, fz); r.castShadow = true;
           farmGrp.add(r);
         });
-        const fm = M3.instantiate("buildings/farm.glb", { size: 1.56, fitAxis: "xz", tint: "#facc15", tintAmt: 0.35 });
-        if (fm) { fm.group.position.y = 0.05; farmGrp.add(fm.group); }
+        const fm = M3.instantiate("buildings/farm.glb", { size: 1.54, fitAxis: "xz", tint: "#facc15", tintAmt: 0.48 });
+        if (fm) { fm.group.position.y = 0.095; farmGrp.add(fm.group); }
         farmGrp.position.set(12.6, 0, 6.4);
         this.envGroup.add(farmGrp);
 
@@ -602,13 +617,13 @@
 
     buildingGlbFor(b) {
       const lv = Math.min(5, Math.max(1, b.lv || 1));
-      if (b.type === "keep") return `buildings/keep_${lv}.glb`;
-      if (b.type === "archer") return `buildings/archer_${lv}.glb`;
-      if (b.type === "cannon") return `buildings/cannon_${lv >= 3 ? 2 : 1}.glb`;
+      if (b.type === "keep") return lv >= 3 ? "buildings/keep_5.glb" : "buildings/keep_4.glb";
+      if (b.type === "archer") return `buildings/archer_${lv >= 5 ? 5 : (lv >= 3 ? 4 : 3)}.glb`;
+      if (b.type === "cannon") return "buildings/cannon_2.glb";
       if (b.type === "barracks") return `buildings/barracks_${lv >= 4 ? 3 : (lv >= 2 ? 2 : 1)}.glb`;
       if (b.type === "arcane") return `buildings/arcane_${Math.min(3, lv)}.glb`;
       if (b.type === "mine") return "buildings/mine.glb";
-      if (b.type === "wall") return `buildings/wall_${lv >= 3 ? 2 : 1}.glb`;
+      if (b.type === "wall") return `buildings/wall_${lv >= 2 ? 2 : 1}.glb`;
       if (b.type === "academy") return "buildings/academy.glb";
       if (b.type === "shrine") return "buildings/shrine.glb";
       return null;
@@ -638,7 +653,7 @@
         }
         if (!node) {
           const grp = new THREE.Group();
-          const meta = { group: grp, key, turret: null, orb: null, ring: null };
+          const meta = { group: grp, key, turret: null, barrel: null, flag: null, orb: null, ring: null };
           const enemyTint = b.team === "enemy" ? "#7f1d1d" : null;
           const tintAmt = b.team === "enemy" ? 0.34 : 0;
 
@@ -712,17 +727,18 @@
             meta.orb = cry;
           } else {
             let height = 1.05;
-            if (b.type === "keep") height = 1.48 + lv * 0.14;
-            else if (b.type === "archer") height = 1.28 + lv * 0.12;
-            else if (b.type === "cannon") height = 0.94 + lv * 0.08;
-            else if (b.type === "barracks") height = 0.96 + lv * 0.08;
+            if (b.type === "keep") height = 1.56 + lv * 0.15;
+            else if (b.type === "archer") height = 1.30 + lv * 0.11;
+            else if (b.type === "cannon") height = 1.02 + lv * 0.07;
+            else if (b.type === "barracks") height = 0.98 + lv * 0.08;
             else if (b.type === "arcane") height = 1.24 + lv * 0.12;
             else if (b.type === "mine") height = 0.88 + lv * 0.06;
-            else if (b.type === "wall") height = 0.66 + lv * 0.06;
+            else if (b.type === "wall") height = 0.68 + lv * 0.06;
             else if (b.type === "academy") height = 1.56 + lv * 0.14;
             else if (b.type === "shrine") height = 1.08 + lv * 0.08;
 
-            const inst = glb ? M3.instantiate(glb, { height, tint: enemyTint, tintAmt, forceTint: b.team === "enemy" }) : null;
+            const wTint = b.type === "wall" && lv >= 4 ? "#334155" : enemyTint;
+            const inst = glb ? M3.instantiate(glb, { height, tint: wTint, tintAmt: wTint ? 0.36 : 0, forceTint: b.team === "enemy" || (b.type === "wall" && lv >= 4) }) : null;
             if (inst) {
               grp.add(inst.group);
             } else {
@@ -735,21 +751,45 @@
               grp.add(box);
             }
 
-            if (b.type === "cannon") {
+            if (b.type === "keep") {
+              // Royal citadel pennant fluttering above the Keep
+              const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.82, 6), new THREE.MeshStandardMaterial({ color: 0xfde047, metalness: 0.65, roughness: 0.3 }));
+              pole.position.set(0, height + 0.35, 0);
+              const flagCol = b.team === "enemy" ? 0xe11d48 : 0x2563eb;
+              const flag = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.24, 0.03), new THREE.MeshStandardMaterial({ color: flagCol, emissive: flagCol, emissiveIntensity: 0.22, roughness: 0.5 }));
+              flag.position.set(0.24, height + 0.62, 0);
+              grp.add(pole, flag);
+              meta.flag = flag;
+            } else if (b.type === "cannon") {
               const turret = new THREE.Group();
-              const barrel = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.11, 0.16, 0.62, 10),
-                new THREE.MeshStandardMaterial({ color: b.branch === "shrapnel" ? 0x0ea5e9 : 0x1e293b, metalness: 0.8, roughness: 0.25 })
+              const carriage = new THREE.Mesh(
+                new THREE.BoxGeometry(0.38, 0.14, 0.44),
+                new THREE.MeshStandardMaterial({ color: 0x7c4a20, roughness: 0.82 })
               );
-              barrel.rotation.x = Math.PI / 2.2;
-              barrel.position.set(0, 0.04, 0.22);
+              carriage.position.y = 0.02;
+              turret.add(carriage);
+              const barrelCol = b.branch === "shrapnel" ? 0x38bdf8 : (b.branch === "mortar" ? 0xf59e0b : 0x64748b);
+              const barrelGrp = new THREE.Group();
+              const barrel = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.115, 0.165, 0.68, 12),
+                new THREE.MeshStandardMaterial({ color: barrelCol, metalness: 0.58, roughness: 0.36 })
+              );
+              barrel.rotation.x = Math.PI / 2.18;
+              barrel.position.set(0, 0.12, 0.24);
               barrel.castShadow = true;
-              turret.add(barrel);
-              turret.position.y = height * 0.88;
+              const muzzle = new THREE.Mesh(
+                new THREE.TorusGeometry(0.118, 0.026, 8, 16),
+                new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.72, roughness: 0.26 })
+              );
+              muzzle.position.set(0, 0.175, 0.57);
+              barrelGrp.add(barrel, muzzle);
+              turret.add(barrelGrp);
+              turret.position.y = height * 0.90;
               grp.add(turret);
               meta.turret = turret;
+              meta.barrel = barrelGrp;
             } else if (b.type === "arcane") {
-              const orbCol = b.branch === "glacier" ? 0x38bdf8 : (b.branch === "tempest" ? 0xfacc15 : 0xc084fc);
+              const orbCol = b.branch === "frost" ? 0x38bdf8 : (b.branch === "storm" ? 0xfacc15 : 0xc084fc);
               const orb = new THREE.Mesh(
                 new THREE.OctahedronGeometry(0.24, 0),
                 new THREE.MeshStandardMaterial({ color: orbCol, emissive: orbCol, emissiveIntensity: 1.25, roughness: 0.12, metalness: 0.1 })
@@ -790,8 +830,16 @@
           node.orb.rotation.y = t * 1.9;
           node.orb.position.y += Math.sin(t * 3 + b.gx) * 0.002;
         }
+        if (node.flag) {
+          node.flag.rotation.y = Math.sin(t * 4.2 + b.gx) * 0.16;
+        }
         if (node.ring) node.ring.scale.setScalar(1 + Math.sin(t * 3.5) * 0.04);
-        if (node.turret && b.aimAng !== undefined) node.turret.rotation.y = -b.aimAng + Math.PI / 2;
+        if (node.turret && b.angle !== undefined) {
+          node.turret.rotation.y = -b.angle + Math.PI / 2;
+        }
+        if (node.barrel) {
+          node.barrel.position.z = -(b.recoil || 0) * 0.18;
+        }
         if (node.heroInst) {
           if (node.heroInst.mixer) {
             M3.playClip(node.heroInst, "idle", 0.9);
@@ -1172,9 +1220,11 @@
         const pt = this.sim.particles[i];
         if (!pt) { pm.visible = false; continue; }
         pm.visible = true;
-        const lifePct = Math.max(0.1, 1 - pt.age / Math.max(0.01, pt.life));
-        pm.position.set(pt.x, 0.38 + (pt.z || 0) * 0.85, pt.y);
-        pm.scale.setScalar(lifePct * (pt.size || 1));
+        const maxL = Math.max(0.01, pt.maxLife || 0.6);
+        const age = Math.max(0, maxL - (pt.life || 0));
+        const lifePct = Math.max(0.05, 1 - age / maxL);
+        pm.position.set(pt.x, 0.38 + (pt.z || 0) * 0.85 + age * 0.35, pt.y);
+        pm.scale.setScalar(lifePct * (pt.size || 0.14) * 7.5);
         pm.material.color.set(pt.color || "#ffe066");
         pm.material.opacity = lifePct;
       }
@@ -1266,7 +1316,7 @@
       }
 
       // 3. Raid cyan deploy rim
-      if (s.mode === "raid" && s.phase === "raid") {
+      if (s.mode === "raid" && (s.phase === "raid_prep" || s.phase === "raid_active")) {
         ctx.strokeStyle = `rgba(56,225,255,${0.55 + Math.sin(t * 5) * 0.25})`;
         ctx.setLineDash([8, 6]); ctx.lineWidth = 2.6;
         ctx.beginPath();
@@ -1278,6 +1328,48 @@
         }
         ctx.stroke(); ctx.setLineDash([]);
       }
+
+      // 3b. Combat FX Arcs (Tempest lightning bolts, Glacier frost rings, Healing pulses, Meteor blast rings!)
+      s.fxArcs.forEach((fx) => {
+        const a = Math.max(0, fx.life / Math.max(0.01, fx.maxLife || 0.4));
+        ctx.save();
+        ctx.globalAlpha = a;
+        if (fx.kind === "bolt") {
+          const p1 = this.gridToScreen(fx.x1, fx.y1, 1.05);
+          const p2 = this.gridToScreen(fx.x2, fx.y2, 0.72);
+          ctx.strokeStyle = fx.color || "#7dd3fc";
+          ctx.lineWidth = 4;
+          ctx.shadowColor = fx.color || "#38bdf8";
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          const mx = (p1.x + p2.x) * 0.5 + (Math.sin(t * 90 + fx.x1) * 14);
+          const my = (p1.y + p2.y) * 0.5 - 10;
+          ctx.lineTo(mx, my);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        } else if (fx.kind === "ring") {
+          const rad = (fx.r || 1.5) * (1.15 - a * 0.55);
+          ctx.strokeStyle = fx.color || "#38bdf8";
+          ctx.fillStyle = fx.color || "#38bdf8";
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          for (let i = 0; i <= 28; i++) {
+            const ang = (i / 28) * Math.PI * 2;
+            const pt = this.gridToScreen(fx.x + Math.cos(ang) * rad, fx.y + Math.sin(ang) * rad, 0.08);
+            if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.closePath();
+          ctx.globalAlpha = a * 0.16;
+          ctx.fill();
+          ctx.globalAlpha = a * 0.92;
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
 
       // 4. Boss telegraph warnings ("⚠ DODGE!")
       s.telegraphs.forEach((tg) => {
@@ -1319,8 +1411,10 @@
 
       // 7. Floating damage, gold & status popups
       s.floats.forEach((f) => {
-        const pt = this.gridToScreen(f.x, f.y, 1.35 + f.age * 0.9);
-        const alpha = Math.max(0, 1 - f.age / f.life);
+        const maxL = Math.max(0.01, f.maxLife || 0.9);
+        const age = Math.max(0, maxL - (f.life || 0));
+        const pt = this.gridToScreen(f.x, f.y, 1.35 + age * 0.95);
+        const alpha = Math.max(0, Math.min(1, (f.life / maxL) * 1.4));
         ctx.globalAlpha = alpha;
         ctx.font = `800 ${Math.round(13 * (f.scale || 1))}px "Space Grotesk", sans-serif`;
         ctx.textAlign = "center";

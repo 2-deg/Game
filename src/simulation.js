@@ -284,6 +284,10 @@
       const sk = this.currentSkin();
       if (sk.goldMult) m += sk.goldMult;
       if (this.currentEvent().id === "gold_rush") m *= 1.5;
+      if (this.mode === "home" && this.battlefield) {
+        if (this.battlefield.id === "desert") m *= 1.2;
+        else if (this.battlefield.id === "capital") m *= 1.35;
+      }
       return m;
     }
     dmgMult() {
@@ -292,6 +296,7 @@
       const sk = this.currentSkin();
       if (sk.dmgMult) m += sk.dmgMult;
       if (this.rageTimer > 0) m *= 1.5;
+      if (this.mode === "home" && this.battlefield && this.battlefield.id === "capital") m *= 1.15;
       return m;
     }
     spdMult() {
@@ -303,6 +308,7 @@
     }
     spellCdMult() {
       let m = this.hasResearch("arc_focus") ? 0.82 : 1.0;
+      if (this.mode === "home" && this.battlefield && this.battlefield.id === "ruins") m *= 0.82;
       m = Math.max(0.55, m - this.guardianBonus("spellCd"));
       return m;
     }
@@ -312,7 +318,8 @@
     academyBonusRange() {
       let r = 0;
       this.buildings.forEach((b) => { if (b.type === "academy" && b.hp > 0) r += 0.25 + b.lv * 0.1; });
-      return Math.min(1.0, r);
+      if (this.mode === "home" && this.battlefield && this.battlefield.id === "coastal") r += 0.75;
+      return Math.min(1.6, r);
     }
     armyCapacity() {
       return 14 + Math.floor(this.heroLevel() / 2) + (this.hasResearch("war_cap") ? 4 : 0);
@@ -489,6 +496,7 @@
       const dmg = Math.round((def.dmg * lvScale + (wp ? wp.dmg : 0)) * waveScale * (isElite ? 1.42 : 1) * (team === "player" ? this.dmgMult() * heroBonus : 1));
       const rate = (def.rate || 0.9) / (team === "player" ? this.spdMult() : 1);
       const spdBonus = team === "player" ? (1 + this.guardianBonus("unitSpeed")) : 1;
+      const bfSlow = (team === "enemy" && this.mode === "home" && this.battlefield && this.battlefield.id === "frozen") ? 0.85 : 1.0;
       return {
         id: uid(type),
         type,
@@ -507,7 +515,7 @@
         rate,
         atkRate: rate,
         atkCd: 0.2,
-        speed: def.speed * spdBonus,
+        speed: def.speed * spdBonus * bfSlow,
         gold: Math.round((def.gold || 0) * (isElite ? 2.2 : 1)),
         color: isHero && sk && sk.id !== "royal" ? sk.body : def.color,
         accent: wp ? wp.color : def.accent,
@@ -1271,13 +1279,26 @@
       return tr;
     }
 
+    peekNextWave() {
+      const mode = this.save.gameMode || "campaign";
+      const key = `${this.save.wave}_${mode}_${this.battlefield ? this.battlefield.id : "emerald"}`;
+      if (!this._nextWavePlan || this._nextWaveKey !== key) {
+        this._nextWavePlan = M.makeWave(this.save.wave, mode);
+        this._nextWaveKey = key;
+      }
+      return this._nextWavePlan;
+    }
+
     startWave() {
       if (this.mode !== "home" || this.phase === "wave") return;
+      this.paused = false;
       this.phase = "wave";
       this.waveTimer = 0;
-      const w = M.makeWave(this.save.wave, this.save.gameMode || "campaign");
+      const w = this.peekNextWave();
+      this._nextWavePlan = null;
+      this._nextWaveKey = "";
       this.waveTheme = w.theme || "Skirmishers";
-      this.spawnQueue = w.spawns;
+      this.spawnQueue = w.spawns.map((s) => ({ ...s }));
       this.telegraphs = [];
       this.fxArcs = [];
       A.horn();
@@ -1835,6 +1856,7 @@
 
     // ====== MAIN FIXED-STEP UPDATE LOOP ======
     tick(rawDt) {
+      if (this.paused) return;
       const dtBase = Math.min(0.05, Math.max(0, rawDt));
       this.updateAmbience(dtBase);
       // Live rotating event timer (always ticks in real time!)
@@ -1980,18 +2002,40 @@
           const rngBonus = (b.team === "player" ? acadRange + (b.type === "archer" ? this.guardianBonus("archerRange") : 0) : 0);
           let rng = def.range[idx] + rngBonus;
           if (b.type === "archer" && b.branch === "sniper") rng *= 1.35;
-          let target = null, bestD = rng;
+          const keepObj = this.getKeep(b.team);
+          const tMode = b.targetMode || "first";
+          const inRange = [];
           this.units.forEach((u) => {
             if (u.team === b.team || u.hp <= 0) return;
             // Cannons only hit flyers if branched into Sky Shrapnel!
             if (b.type === "cannon" && u.flying && b.branch !== "shrapnel") return;
             const d = Math.hypot(u.x - b.x, u.y - b.y);
-            if (d <= bestD) { bestD = d; target = u; }
+            if (d <= rng) inRange.push({ u, d });
           });
+          let target = null;
+          if (inRange.length > 0) {
+            if (tMode === "strong") {
+              inRange.sort((a, c) => (c.u.hp - a.u.hp) || (a.d - c.d));
+            } else if (tMode === "close") {
+              inRange.sort((a, c) => a.d - c.d);
+            } else if (tMode === "air") {
+              inRange.sort((a, c) => ((c.u.flying ? 1 : 0) - (a.u.flying ? 1 : 0)) || (a.d - c.d));
+            } else {
+              // "first": enemy closest to its objective Keep (furthest progressed down lane!)
+              inRange.sort((a, c) => {
+                const da = keepObj ? Math.hypot(keepObj.x - a.u.x, keepObj.y - a.u.y) : a.d;
+                const dc = keepObj ? Math.hypot(keepObj.x - c.u.x, keepObj.y - c.u.y) : c.d;
+                return da - dc;
+              });
+            }
+            target = inRange[0].u;
+          }
           if (target) {
             b.angle = Math.atan2(target.y - b.y, target.x - b.x);
             b.recoil = 1;
             const rateMult = (b.team === "player" ? this.spdMult() : 1);
+            const bfVolcanic = (b.team === "player" && this.mode === "home" && this.battlefield && this.battlefield.id === "volcanic") ? 1.2 : 1.0;
+            const bfHaunted = (b.team === "player" && this.mode === "home" && this.battlefield && this.battlefield.id === "haunted") ? 1.25 : 1.0;
             if (b.type === "archer") {
               A.bow();
               if (b.branch === "sniper") {
@@ -2011,7 +2055,7 @@
               }
             } else if (b.type === "cannon") {
               A.cannon();
-              const boom = def.dmg[idx] * (b.team === "player" ? siegeMult * (this.hasPerk("big_boom") ? 1.45 : 1) : 1);
+              const boom = def.dmg[idx] * (b.team === "player" ? siegeMult * bfVolcanic * (this.hasPerk("big_boom") ? 1.45 : 1) : 1);
               if (b.branch === "mortar") {
                 b.cd = (def.rate[idx] * 1.2) / rateMult;
                 this.fireProjectile("cannon", b.team, b.x, b.y - 0.25, target.x, target.y, Math.round(boom * 1.45), def.splash[idx] * 1.35, null, "siege", { stun: 0.75 });
@@ -2025,7 +2069,7 @@
               this.shake = Math.max(this.shake, 0.12);
             } else {
               // Arcane Spire (Glacier Frost pulse OR Tempest Chain Lightning!)
-              const mDmg = Math.round(def.dmg[idx] * (b.team === "player" ? arcMult * (1 + this.guardianBonus("arcanePower")) : 1));
+              const mDmg = Math.round(def.dmg[idx] * (b.team === "player" ? arcMult * bfHaunted * (1 + this.guardianBonus("arcanePower")) : 1));
               if (b.branch === "storm") {
                 b.cd = (def.rate[idx] * 0.92) / rateMult;
                 A.storm();
@@ -2299,7 +2343,8 @@
         troopsDeployed,
         troopsUndeployed: remTroops,
         troopsTotal: this.raidInitialTroops,
-        events: this.battleEvents.slice()
+        events: this.battleEvents.slice(),
+        coachTips: stars < 2 ? this.getDefeatCoachTips(true) : []
       };
       this.save.lastBattleReport = {
         baseName: this.raidBase.name,
@@ -2476,6 +2521,19 @@
 
     chaseWithAStar(u, tgt, dt) {
       if (u.flying) { this.moveDirect(u, tgt.x, tgt.y, dt); return; }
+      const moved = Math.hypot(u.x - (u._lastPX ?? u.x), u.y - (u._lastPY ?? u.y));
+      u._lastPX = u.x; u._lastPY = u.y;
+      if (moved < 0.015 * Math.max(0.2, dt * 60)) {
+        u._stallT = (u._stallT || 0) + dt;
+        if (u._stallT > 2.2) {
+          u.path = [];
+          u._stallT = 0;
+          this.moveDirect(u, tgt.x, tgt.y, dt * 1.4);
+          return;
+        }
+      } else {
+        u._stallT = 0;
+      }
       u.pathCd = (u.pathCd || 0) - dt;
       if (u.pathCd <= 0 || !u.path.length) {
         u.pathCd = 0.65;

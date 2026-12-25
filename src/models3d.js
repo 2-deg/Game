@@ -58,8 +58,15 @@
               if (obj.material) {
                 const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
                 mats.forEach((m) => {
-                  if (m.metalness !== undefined && m.metalness > 0.85) m.metalness = 0.65;
-                  if (m.roughness !== undefined && m.roughness < 0.2) m.roughness = 0.35;
+                  const nm = (m.name || "").toLowerCase();
+                  if (/leave|tree|bark|wood|stone|wheat|grass|dirt|rock|bush|fabric|roof|beige/.test(nm)) {
+                    m.metalness = 0.0;
+                    m.roughness = 0.96;
+                    m.needsUpdate = true;
+                  } else {
+                    if (m.metalness !== undefined && m.metalness > 0.85) m.metalness = 0.65;
+                    if (m.roughness !== undefined && m.roughness < 0.2) m.roughness = 0.35;
+                  }
                 });
               }
             }
@@ -309,9 +316,65 @@
     inst.curClipKey = pickKey;
   }
 
-  // Smooth procedural bone animation for Quaternius CharacterArmature rigs (Idle / Walk / Run / Attack / Cast / Hit / Death / Victory)
+  // Compute bone local delta quaternion to aim a limb from its rest vector toward targetDir (in inst.group local space)
+  function aimBoneDir(inst, name, targetVec, blend = 1.0) {
+    const T = getT();
+    if (!T || !inst || !inst.bones || !inst.baseQuat) return;
+    const bn = getBone(inst.bones, name);
+    const bq = inst.baseQuat[name];
+    const restDir = inst.restDirs && inst.restDirs[name];
+    if (!bn || !bn.parent || !bq || !restDir) return;
+    const { THREE } = T;
+    // Start from captured rest pose on this bone
+    const tmp = inst._qTmp || (inst._qTmp = {
+      dir: new THREE.Vector3(),
+      cur: new THREE.Vector3(),
+      dq: new THREE.Quaternion(),
+      pq: new THREE.Quaternion(),
+      invPq: new THREE.Quaternion(),
+      gq: new THREE.Quaternion(),
+      target: new THREE.Quaternion(),
+      rootQ: new THREE.Quaternion(),
+      invRootQ: new THREE.Quaternion()
+    });
+    // Target direction in world space = inst.group world quaternion * normalized targetVec
+    inst.group.getWorldQuaternion(tmp.rootQ);
+    tmp.dir.set(targetVec[0], targetVec[1], targetVec[2]).normalize().applyQuaternion(tmp.rootQ);
+
+    // Current rest direction in world space = (parent worldQ * bq) rotated around bone +Y
+    bn.parent.getWorldQuaternion(tmp.pq);
+    tmp.gq.copy(tmp.pq).multiply(bq);
+    tmp.cur.copy(restDir).applyQuaternion(tmp.gq).normalize();
+
+    // World delta quaternion rotating restDir -> desired dir, converted back to parent-local space
+    tmp.dq.setFromUnitVectors(tmp.cur, tmp.dir);
+    tmp.invPq.copy(tmp.pq).invert();
+    tmp.target.copy(tmp.invPq).multiply(tmp.dq).multiply(tmp.gq);
+    bn.quaternion.slerp(tmp.target, blend);
+  }
+
+  function ensureBoneRestData(inst) {
+    if (inst.baseQuat && inst.restDirs) return;
+    const T = getT();
+    if (!T) return;
+    const { THREE } = T;
+    inst.baseQuat = {};
+    inst.restDirs = {};
+    inst.group.updateMatrixWorld(true);
+    const names = ["Hips", "Torso", "Head", "UpperArm.L", "UpperArm.R", "LowerArm.L", "LowerArm.R", "UpperLeg.L", "UpperLeg.R", "LowerLeg.L", "LowerLeg.R"];
+    names.forEach((n) => {
+      const bn = getBone(inst.bones, n);
+      if (bn) {
+        inst.baseQuat[n] = bn.quaternion.clone();
+        inst.restDirs[n] = new THREE.Vector3(0, 1, 0);
+      }
+    });
+  }
+
+  // Smooth quaternion-solved procedural animation for all 8 Quaternius rigs (NEVER T-poses!)
   function tickProceduralHumanoid(inst, state, dt, speedMul = 1.0) {
     if (!inst || !inst.isProcedural) return;
+    ensureBoneRestData(inst);
     inst.animTime += dt * speedMul;
     const t = inst.animTime;
     const b = inst.bones, base = inst.baseRot;
@@ -323,71 +386,77 @@
         bn.rotation.z += ((br.z + rz) - bn.rotation.z) * k;
       }
     };
-    // Snap pose immediately on first frame so characters NEVER flash a stiff T-pose!
-    const k = inst.posedOnce ? Math.min(1, dt * 14) : 1.0;
+    const k = inst.posedOnce ? Math.min(1, dt * 13) : 1.0;
     inst.posedOnce = true;
 
+    // Reset legs/torso smoothly around rest pose before aiming arms in character space
     if (state === "death") {
       lerpR("Hips", -1.4, 0, 0, k * 0.7);
-      lerpR("UpperArm.L", 0.55, 0, -0.5, k);
-      lerpR("UpperArm.R", 0.55, 0, 0.5, k);
+      aimBoneDir(inst, "UpperArm.L", [0.45, -0.75, 0.3], k);
+      aimBoneDir(inst, "UpperArm.R", [-0.45, -0.75, 0.3], k);
       return;
     }
     if (state === "attack") {
       const p = (Math.sin(t * 14) + 1) * 0.5;
-      lerpR("Torso", 0.14 * p, -0.45 + 0.9 * p, 0, k);
-      lerpR("UpperArm.R", -1.4 + 1.8 * p, -0.25, 0.25, k);
-      lerpR("LowerArm.R", -0.45 + 0.35 * p, 0, 0, k);
-      lerpR("UpperArm.L", 0.45, 0.1, -0.35, k);
-      lerpR("UpperLeg.L", -0.2, 0, 0, k);
-      lerpR("UpperLeg.R", 0.25, 0, 0, k);
+      lerpR("Torso", 0.14 * p, -0.38 + 0.78 * p, 0, k);
+      // Right weapon arm swings high overhead -> down forward slash!
+      aimBoneDir(inst, "UpperArm.R", [-0.28, 0.65 - 1.35 * p, 0.55 + 0.45 * p], k);
+      aimBoneDir(inst, "LowerArm.R", [-0.15, 0.3 - 0.9 * p, 0.85], k);
+      // Left shield/balance arm held close & forward
+      aimBoneDir(inst, "UpperArm.L", [0.36, -0.68, 0.56], k);
+      aimBoneDir(inst, "LowerArm.L", [0.12, -0.25, 0.88], k);
+      lerpR("UpperLeg.L", -0.22, 0, 0, k);
+      lerpR("UpperLeg.R", 0.24, 0, 0, k);
       return;
     }
     if (state === "cast") {
-      const p = Math.sin(t * 9);
-      lerpR("Torso", -0.1, p * 0.08, 0, k);
-      lerpR("UpperArm.R", -1.65 + p * 0.18, 0, 0.35, k);
-      lerpR("UpperArm.L", -1.55 - p * 0.18, 0, -0.35, k);
-      lerpR("LowerArm.R", -0.3, 0, 0, k);
-      lerpR("LowerArm.L", -0.3, 0, 0, k);
-      lerpR("Head", -0.15, 0, 0, k);
+      const p = Math.sin(t * 8);
+      lerpR("Torso", -0.08, p * 0.08, 0, k);
+      aimBoneDir(inst, "UpperArm.R", [-0.35, 0.32 + p * 0.15, 0.82], k);
+      aimBoneDir(inst, "LowerArm.R", [-0.2, 0.4 + p * 0.15, 0.88], k);
+      aimBoneDir(inst, "UpperArm.L", [0.35, 0.28 - p * 0.15, 0.82], k);
+      aimBoneDir(inst, "LowerArm.L", [0.2, 0.35 - p * 0.15, 0.88], k);
+      lerpR("Head", -0.1, 0, 0, k);
       return;
     }
     if (state === "run" || state === "walk") {
       const freq = state === "run" ? 11 : 7;
-      const amp = state === "run" ? 0.65 : 0.42;
+      const amp = state === "run" ? 0.58 : 0.38;
       const s = Math.sin(t * freq);
-      lerpR("Torso", state === "run" ? 0.16 : 0.06, -s * 0.12, 0, k);
+      lerpR("Torso", state === "run" ? 0.14 : 0.05, -s * 0.1, 0, k);
       lerpR("UpperLeg.L", s * amp, 0, 0, k);
       lerpR("UpperLeg.R", -s * amp, 0, 0, k);
-      lerpR("LowerLeg.L", Math.max(0, -s) * amp * 0.85, 0, 0, k);
-      lerpR("LowerLeg.R", Math.max(0, s) * amp * 0.85, 0, 0, k);
-      lerpR("UpperArm.L", 0.72 - s * amp * 0.55, 0, -0.22, k);
-      lerpR("UpperArm.R", 0.62 + s * amp * 0.50, 0, 0.22, k);
-      lerpR("LowerArm.R", -0.45, 0, 0, k);
+      lerpR("LowerLeg.L", Math.max(0, -s) * amp * 0.78, 0, 0, k);
+      lerpR("LowerLeg.R", Math.max(0, s) * amp * 0.78, 0, 0, k);
+      // Arms clearly down beside hips, swinging naturally forward & back!
+      const sw = s * (state === "run" ? 0.52 : 0.32);
+      aimBoneDir(inst, "UpperArm.L", [0.22, -0.92, -sw + 0.08], k);
+      aimBoneDir(inst, "LowerArm.L", [0.16, -0.78, -sw + 0.42], k);
+      aimBoneDir(inst, "UpperArm.R", [-0.22, -0.92, sw + 0.08], k);
+      aimBoneDir(inst, "LowerArm.R", [-0.16, -0.78, sw + 0.42], k);
       return;
     }
     if (state === "victory") {
       const p = Math.abs(Math.sin(t * 7));
-      lerpR("Torso", -0.1, 0, 0, k);
-      lerpR("UpperArm.R", -2.2 + p * 0.28, 0, 0.25, k);
-      lerpR("UpperArm.L", -2.1 + p * 0.25, 0, -0.25, k);
-      lerpR("Head", -0.12, 0, 0, k);
+      lerpR("Torso", -0.08, 0, 0, k);
+      aimBoneDir(inst, "UpperArm.R", [-0.35, 0.88 + p * 0.08, 0.25], k);
+      aimBoneDir(inst, "UpperArm.L", [0.35, 0.88 + p * 0.08, 0.25], k);
+      lerpR("Head", -0.1, 0, 0, k);
       return;
     }
-    // Natural relaxed Idle stance (arms down cleanly beside torso!)
+    // Natural relaxed Idle stance (arms strictly down close to torso — zero T-pose!)
     const br = Math.sin(t * 2.4);
     lerpR("Hips", 0, 0, 0, k);
-    lerpR("Torso", br * 0.03, br * 0.025, 0, k);
-    lerpR("Head", -br * 0.025, Math.sin(t * 0.9) * 0.08, 0, k);
-    lerpR("UpperArm.L", 0.82 + br * 0.04, 0.12, -0.28, k);
-    lerpR("UpperArm.R", 0.72 + br * 0.04, -0.12, 0.28, k);
-    lerpR("LowerArm.R", -0.42, 0, 0, k);
-    lerpR("LowerArm.L", -0.25, 0, 0, k);
+    lerpR("Torso", br * 0.025, br * 0.02, 0, k);
+    lerpR("Head", -br * 0.02, Math.sin(t * 0.9) * 0.08, 0, k);
     lerpR("UpperLeg.L", 0, 0, 0, k);
     lerpR("UpperLeg.R", 0, 0, 0, k);
     lerpR("LowerLeg.L", 0, 0, 0, k);
     lerpR("LowerLeg.R", 0, 0, 0, k);
+    aimBoneDir(inst, "UpperArm.L", [0.22, -0.96, 0.1 + br * 0.03], k);
+    aimBoneDir(inst, "LowerArm.L", [0.16, -0.92, 0.3], k);
+    aimBoneDir(inst, "UpperArm.R", [-0.22, -0.96, 0.1 + br * 0.03], k);
+    aimBoneDir(inst, "LowerArm.R", [-0.16, -0.92, 0.3], k);
   }
 
   // Stylized glowing wing pair attachment for Phoenix Queen & Dragonlord!
@@ -509,10 +578,10 @@
     "chars/knight.glb", "chars/king.glb", "chars/soldier_f.glb", "chars/witch.glb",
     "chars/medieval_f.glb", "chars/adventurer_f.glb", "chars/adventurer_m.glb",
     "chars/farmer.glb", "chars/worker.glb",
-    "buildings/keep_1.glb", "buildings/keep_2.glb", "buildings/keep_3.glb",
-    "buildings/archer_1.glb", "buildings/archer_2.glb", "buildings/archer_3.glb",
-    "buildings/cannon_1.glb", "buildings/barracks_1.glb", "buildings/arcane_1.glb",
-    "buildings/mine.glb", "buildings/wall_1.glb", "buildings/windmill.glb",
+    "buildings/keep_4.glb", "buildings/keep_5.glb",
+    "buildings/archer_3.glb", "buildings/archer_4.glb",
+    "buildings/cannon_2.glb", "buildings/barracks_1.glb", "buildings/arcane_1.glb",
+    "buildings/mine.glb", "buildings/wall_1.glb", "buildings/wall_2.glb", "buildings/windmill.glb",
     "buildings/farm.glb", "buildings/dock.glb", "buildings/academy.glb", "buildings/shrine.glb",
     "env/tree_1.glb", "env/tree_2.glb", "env/tree_3.glb", "env/bush_1.glb",
     "env/rock_1.glb", "env/gold_ore.glb", "env/sail_ship.glb", "env/fishing_boat.glb",
@@ -523,10 +592,10 @@
 
   const EXTRA_MODELS = [
     "chars/kaykit_mage.glb", "chars/kaykit_barbarian.glb",
-    "buildings/keep_4.glb", "buildings/keep_5.glb",
-    "buildings/archer_4.glb", "buildings/archer_5.glb",
-    "buildings/cannon_2.glb", "buildings/barracks_2.glb", "buildings/barracks_3.glb",
-    "buildings/arcane_2.glb", "buildings/arcane_3.glb", "buildings/wall_2.glb",
+    "buildings/keep_1.glb", "buildings/keep_2.glb", "buildings/keep_3.glb",
+    "buildings/archer_1.glb", "buildings/archer_2.glb", "buildings/archer_5.glb",
+    "buildings/cannon_1.glb", "buildings/barracks_2.glb", "buildings/barracks_3.glb",
+    "buildings/arcane_2.glb", "buildings/arcane_3.glb",
     "creatures/dragon.glb", "creatures/bird.glb", "creatures/cobra.glb",
     "creatures/fox.glb", "creatures/wolf.glb", "creatures/stag.glb",
     "creatures/horse_white.glb", "creatures/spider.glb", "creatures/wasp.glb",
