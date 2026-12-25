@@ -481,6 +481,296 @@ body.modal-open.tut-open .toast { top: 14px; }
 .render-status-badge.fallback { color: #fbbf24; }
 .render-status-badge.perf { color: #4ade80; }
 
+/* ====== IMMERSIVE FULLSCREEN LANDSCAPE BATTLEFIELD HUD ====== */
+.imm-top-center, .imm-build-toggle, .imm-action-pod { display: none; }
+
+body.immersive-mode,
+html:has(body.immersive-mode) { background: #1d2e20; }
+
+body.immersive-mode .event-pill,
+body.immersive-mode .tut-banner,
+body.immersive-mode .cam-controls,
+body.immersive-mode #hudWavePill,
+body.immersive-mode #btnOpenRaid,
+body.immersive-mode #btnOpenDrop,
+body.immersive-mode #btnOpenArmy,
+body.immersive-mode #btnOpenResearch,
+body.immersive-mode #btnQuests { display: none !important; }
+
+body.immersive-mode .hud-top {
+  top: max(6px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
+  flex-wrap: nowrap !important;
+  align-items: center;
+  gap: 8px;
+}
+body.immersive-mode .hud-left,
+body.immersive-mode .hud-right { gap: 5px; flex-shrink: 0; }
+body.immersive-mode .pill {
+  padding: 4px 9px;
+  font-size: 11px;
+  background: rgba(11, 20, 30, 0.86);
+  backdrop-filter: blur(6px);
+}
+body.immersive-mode .pill strong { font-size: 12.5px; }
+body.immersive-mode .hud-icon {
+  width: 34px; height: 34px;
+  font-size: 13px;
+  background: rgba(11, 20, 30, 0.86);
+  backdrop-filter: blur(6px);
+}
+body.immersive-mode #btnFullscreen.active {
+  border-color: #facc15;
+  background: linear-gradient(180deg, #b45309, #78350f);
+  color: #fef9c3;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.45);
+}
+
+body.immersive-mode .imm-top-center:not(.hidden) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(11, 20, 30, 0.86);
+  border: 2px solid rgba(250, 204, 21, 0.62);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.imm-wave-lbl {
+  font-family: var(--font-title);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #fef08a;
+  letter-spacing: 0.05em;
+}
+.imm-enemy-lbl {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fda4af;
+  letter-spacing: 0.04em;
+}
+.imm-field-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #7dd3fc;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+}
+
+body.immersive-mode .boss-bar {
+  top: max(46px, calc(env(safe-area-inset-top) + 42px));
+  width: min(300px, 60vw);
+  background: rgba(28, 10, 22, 0.9);
+}
+body.immersive-mode .toast {
+  top: max(50px, calc(env(safe-area-inset-top) + 46px));
+  font-size: 11px;
+  padding: 6px 13px;
+}
+
+/* Bottom-Left Collapsible Build Toggle & Drawer */
+body.immersive-mode .imm-build-toggle:not(.hidden) {
+  position: absolute;
+  left: max(8px, env(safe-area-inset-left));
+  bottom: max(8px, env(safe-area-inset-bottom));
+  z-index: 42;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 2px solid #facc15;
+  background: linear-gradient(180deg, rgba(19, 34, 54, 0.95), rgba(10, 19, 32, 0.95));
+  color: #fef3c7;
+  font-family: var(--font-title);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.44);
+  backdrop-filter: blur(8px);
+}
+body.immersive-mode.imm-build-open .imm-build-toggle {
+  background: linear-gradient(180deg, #fde047, #d97706);
+  color: #2b1600;
+  border-color: #fef9c3;
+}
+
+body.immersive-mode #hudBottom {
+  display: none !important;
+}
+body.immersive-mode.imm-build-open #hudBottom:not(.hidden) {
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start;
+  left: max(8px, env(safe-area-inset-left));
+  right: auto;
+  bottom: max(58px, calc(env(safe-area-inset-bottom) + 56px));
+  transform: none !important;
+  transform-origin: bottom left !important;
+  width: fit-content;
+  max-width: min(460px, calc(100vw - 165px));
+  z-index: 41;
+}
+body.immersive-mode #hudBottom #wavePreview {
+  margin: 0 0 5px 0;
+  max-width: 100%;
+  justify-content: flex-start;
+  border-radius: 10px;
+  flex-wrap: wrap;
+  white-space: normal;
+  row-gap: 3px;
+}
+body.immersive-mode #hudBottom #buildDock {
+  width: auto;
+  max-width: 100%;
+  padding: 6px 8px;
+  border-radius: 15px;
+  background: rgba(11, 20, 30, 0.92);
+}
+body.immersive-mode #hudBottom #btnStartWave,
+body.immersive-mode #hudBottom #btnOpenVault,
+body.immersive-mode #hudBottom #waveDock {
+  display: none !important;
+}
+body.immersive-mode #hudBottom .b-card {
+  min-width: 52px;
+  padding: 5px 6px;
+}
+
+/* Bottom-Right Thumb Action Pod (Launch Wave / Hero & Combat Powers) */
+body.immersive-mode .imm-action-pod:not(.hidden) {
+  position: absolute;
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(8px, env(safe-area-inset-bottom));
+  z-index: 42;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: auto;
+}
+.imm-launch-btn {
+  min-height: 46px;
+  padding: 7px 18px;
+  border-radius: 14px;
+  border: 2.5px solid #fef08a;
+  background: linear-gradient(180deg, #fde047, #d97706);
+  color: #2e1800;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+  box-shadow: 0 4px 0 #92400e, 0 10px 22px rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+}
+.imm-launch-btn small { font-size: 9px; font-weight: 800; letter-spacing: 0.08em; }
+.imm-launch-btn strong { font-family: var(--font-title); font-size: 14px; }
+
+.imm-skill-pod:not(.hidden) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.imm-pwr {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 13px;
+  font-size: 11.5px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 8px 18px rgba(0, 0, 0, 0.34);
+}
+.imm-pwr.active {
+  outline: 2.5px solid #fef08a;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.72);
+}
+.imm-pwr:disabled {
+  opacity: 0.78;
+  filter: saturate(0.55) brightness(0.76);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+/* Contextual Floating Selection Menu (only shown when a tower/hero platform is tapped) */
+body.immersive-mode .sel-bar {
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(560px, calc(100vw - 260px));
+  padding: 6px 11px;
+  gap: 8px;
+  border-radius: 14px;
+  background: rgba(11, 20, 30, 0.94);
+  backdrop-filter: blur(8px);
+  z-index: 43;
+}
+body.immersive-mode.imm-build-open .sel-bar {
+  bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+/* Compact Phones in Landscape (640×360, 800×360, 915×412) */
+@media (max-height: 460px) and (max-width: 960px) {
+  body.immersive-mode .hud-top { top: max(4px, env(safe-area-inset-top)); left: max(6px, env(safe-area-inset-left)); right: max(6px, env(safe-area-inset-right)); }
+  body.immersive-mode .pill { padding: 3px 7px; font-size: 10px; }
+  body.immersive-mode .pill strong { font-size: 11px; }
+  body.immersive-mode .pill em { font-size: 8.5px; }
+  body.immersive-mode .hud-icon { width: 30px; height: 30px; font-size: 12px; border-radius: 9px; }
+  body.immersive-mode .imm-top-center:not(.hidden) { padding: 3px 10px; gap: 6px; }
+  body.immersive-mode .imm-wave-lbl { font-size: 11px; }
+  body.immersive-mode .imm-enemy-lbl { font-size: 9.5px; }
+  body.immersive-mode .imm-field-tag { font-size: 8.5px; padding: 1px 5px; }
+  body.immersive-mode .imm-build-toggle:not(.hidden) { min-height: 38px; padding: 0 11px; font-size: 11px; border-radius: 12px; left: max(6px, env(safe-area-inset-left)); bottom: max(6px, env(safe-area-inset-bottom)); }
+  body.immersive-mode.imm-build-open #hudBottom:not(.hidden) {
+    left: max(6px, env(safe-area-inset-left));
+    bottom: max(50px, calc(env(safe-area-inset-bottom) + 48px));
+    max-width: min(390px, calc(100vw - 140px));
+  }
+  body.immersive-mode #hudBottom .b-card { min-width: 44px; padding: 3.5px 4px; }
+  body.immersive-mode #hudBottom .b-card .b-ico { font-size: 13px; }
+  body.immersive-mode #hudBottom .b-card strong { font-size: 7.5px; }
+  body.immersive-mode #hudBottom .b-card small { font-size: 7.5px; }
+  body.immersive-mode .imm-action-pod:not(.hidden) { right: max(6px, env(safe-area-inset-right)); bottom: max(6px, env(safe-area-inset-bottom)); gap: 4px; }
+  body.immersive-mode .imm-launch-btn { min-height: 40px; padding: 5px 13px; border-radius: 12px; }
+  body.immersive-mode .imm-launch-btn strong { font-size: 12px; }
+  body.immersive-mode .imm-pwr { min-height: 38px; padding: 0 9px; font-size: 10px; border-radius: 11px; }
+  body.immersive-mode .sel-bar {
+    bottom: max(50px, calc(env(safe-area-inset-bottom) + 48px));
+    max-width: calc(100vw - 16px);
+    padding: 5px 8px;
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+  body.immersive-mode .sel-info strong { font-size: 11.5px; }
+  body.immersive-mode .sel-info small { font-size: 9px; }
+  body.immersive-mode .sel-btns button { padding: 5px 7px !important; font-size: 9.5px !important; }
+}
+
+@media (max-width: 720px) {
+  body.immersive-mode .imm-field-tag { display: none; }
+}
+
+/* Tablets in Landscape (1024×768, 1280×800+) */
+@media (min-width: 1000px) and (min-height: 620px) {
+  body.immersive-mode .pill { padding: 6px 12px; font-size: 12.5px; }
+  body.immersive-mode .hud-icon { width: 38px; height: 38px; font-size: 15px; }
+  body.immersive-mode .imm-top-center:not(.hidden) { padding: 6px 18px; gap: 11px; }
+  body.immersive-mode .imm-wave-lbl { font-size: 14px; }
+  body.immersive-mode .imm-enemy-lbl { font-size: 12px; }
+  body.immersive-mode .imm-build-toggle:not(.hidden) { min-height: 48px; padding: 0 18px; font-size: 13.5px; }
+  body.immersive-mode.imm-build-open #hudBottom:not(.hidden) {
+    bottom: max(64px, calc(env(safe-area-inset-bottom) + 62px));
+    max-width: min(560px, 60vw);
+  }
+  body.immersive-mode #hudBottom .b-card { min-width: 60px; padding: 6px 8px; }
+  body.immersive-mode .imm-launch-btn { min-height: 52px; padding: 8px 24px; }
+  body.immersive-mode .imm-launch-btn strong { font-size: 15.5px; }
+  body.immersive-mode .imm-pwr { min-height: 48px; padding: 0 15px; font-size: 12.5px; }
+}
 </style>
   <script type="module" src="./vendor/three-bridge.js"></script>
 </head>
@@ -524,7 +814,7 @@ body.modal-open.tut-open .toast { top: 14px; }
 
     <!-- Clean Diegetic HUD (SVG icons, zero destructive reset here!) -->
     <header id="hudTop" class="hud-top hidden">
-      <div class="hud-group">
+      <div class="hud-group hud-left">
         <div class="pill gold-pill">
           <span class="ico" id="icoGold"></span>
           <strong id="hudGold">180</strong>
@@ -550,7 +840,14 @@ body.modal-open.tut-open .toast { top: 14px; }
         </div>
       </div>
 
-      <div class="hud-group">
+      <!-- Immersive Mode Top-Center Status (Wave Progress + Live Enemy Count) -->
+      <div id="immTopCenter" class="imm-top-center hidden">
+        <span id="immWaveLbl" class="imm-wave-lbl">WAVE 1</span>
+        <span id="immEnemyLbl" class="imm-enemy-lbl">8 FOES</span>
+        <span id="immFieldTag" class="imm-field-tag">18×10</span>
+      </div>
+
+      <div class="hud-group hud-right">
         <button id="btnOpenRaid" class="hud-btn map-btn" type="button"><span id="icoMap"></span><span>MAP</span></button>
         <button id="btnOpenDrop" class="hud-btn relic-btn" type="button"><span id="icoDrop"></span><span>RELICS</span><span id="dropBadge" class="mini-badge hidden">1</span></button>
         <button id="btnOpenArmy" class="hud-btn royal-btn" type="button"><span id="icoHero"></span><span>HEROES</span><span id="armyDot" class="dot hidden"></span></button>
@@ -558,7 +855,7 @@ body.modal-open.tut-open .toast { top: 14px; }
         <button id="btnQuests" class="hud-icon" type="button" title="Missions & Modes" style="position:relative;"><span id="icoQuest"></span><span id="questDot" class="dot hidden"></span></button>
         <button id="btnPause" class="hud-icon" type="button" title="Pause / Resume">⏸</button>
         <button id="btnSpeed" class="hud-icon speed-btn" type="button" title="Toggle 1x/2x Speed">1×</button>
-        <button id="btnFullscreen" class="hud-icon" type="button" title="Fullscreen">⛶</button>
+        <button id="btnFullscreen" class="hud-icon" type="button" title="Immersive Fullscreen Battlefield">⛶</button>
         <button id="btnSettings" class="hud-icon" type="button" title="Settings &amp; Renderer"></button>
       </div>
     </header>
@@ -579,6 +876,11 @@ body.modal-open.tut-open .toast { top: 14px; }
         <button id="btnSelClose" class="btn-ghost-sm" type="button">✕</button>
       </div>
     </div>
+
+    <!-- Bottom-Left Collapsible Build Toggle (Immersive Landscape Mode!) -->
+    <button id="btnImmBuildToggle" class="imm-build-toggle hidden" type="button" title="Toggle Build Drawer">
+      <span>⚒</span><strong>BUILD</strong>
+    </button>
 
     <!-- Bottom Contextual Dock -->
     <footer id="hudBottom" class="hud-bottom hidden">
@@ -620,6 +922,19 @@ body.modal-open.tut-open .toast { top: 14px; }
         <button id="btnExitRaid" class="btn-red-sm big-exit" type="button">HOME</button>
       </div>
     </footer>
+
+    <!-- Bottom-Right Thumb Combat & Launch Pod (Immersive Landscape Mode!) -->
+    <div id="immActionPod" class="imm-action-pod hidden">
+      <button id="btnImmStartWave" class="imm-launch-btn" type="button">
+        <small id="immWaveBtnSub">WAVE 1</small>
+        <strong>DEFEND ▸</strong>
+      </button>
+      <div id="immSkillPod" class="imm-skill-pod hidden">
+        <button id="btnImmDash" class="btn-skill imm-pwr" type="button"><strong id="immDashLbl">SKILL</strong></button>
+        <button id="btnImmMeteor" class="btn-skill meteor-btn imm-pwr" type="button"><strong id="immMetLbl">METEOR</strong></button>
+        <button id="btnImmRage" class="btn-skill rage-btn imm-pwr" type="button"><strong id="immRagLbl">RAGE</strong></button>
+      </div>
+    </div>
 
     <!-- Modal 1: Illustrated Archipelago World Map & Pre-Battle Scout -->
     <div id="raidModal" class="modal-bg">
@@ -1924,26 +2239,27 @@ body.modal-open.tut-open .toast { top: 14px; }
   ];
 
   // Escalating wave generator with smooth Wave 1 -> Wave 2 ramp!
-  function makeWave(waveNum, gameMode = "campaign") {
+  function makeWave(waveNum, gameMode = "campaign", customLanes = null) {
     const spawns = [];
-    const lanes = [
-      { x: 0.4, y: 4.5 }, { x: 15.6, y: 4.5 }, { x: 7.5, y: 0.4 }, { x: 7.5, y: 9.6 }
-    ];
+    const lanes = (Array.isArray(customLanes) && customLanes.length)
+      ? customLanes
+      : [{ x: 0.4, y: 4.5 }, { x: 15.6, y: 4.5 }, { x: 7.5, y: 0.4 }, { x: 7.5, y: 9.6 }];
+    const l1 = lanes[1 % lanes.length];
 
     // Handcrafted Wave 1 intro: engaging 8-raider West/East test (~12-16s!)
     if (waveNum === 1 && gameMode === "campaign") {
       return {
         theme: "Harbor Raiders",
-        activeLanes: [lanes[0], lanes[1]],
+        activeLanes: lanes.length > 1 ? [lanes[0], l1] : [lanes[0]],
         spawns: [
           { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 0.3 },
           { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 1.8 },
-          { type: "scout",  elite: false, x: lanes[1].x, y: lanes[1].y, delay: 3.1 },
+          { type: "scout",  elite: false, x: l1.x, y: l1.y, delay: 3.1 },
           { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 4.5 },
-          { type: "goblin", elite: false, x: lanes[1].x, y: lanes[1].y, delay: 5.8 },
+          { type: "goblin", elite: false, x: l1.x, y: l1.y, delay: 5.8 },
           { type: "scout",  elite: false, x: lanes[0].x, y: lanes[0].y, delay: 7.0 },
           { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 8.2 },
-          { type: "archer", elite: false, x: lanes[1].x, y: lanes[1].y, delay: 9.4 }
+          { type: "archer", elite: false, x: l1.x, y: l1.y, delay: 9.4 }
         ]
       };
     }
@@ -1952,21 +2268,21 @@ body.modal-open.tut-open .toast { top: 14px; }
     if (waveNum === 2 && gameMode === "campaign") {
       return {
         theme: "Shieldwall March — Magic Counters Shields!",
-        activeLanes: [lanes[0], lanes[1]],
+        activeLanes: lanes.length > 1 ? [lanes[0], l1] : [lanes[0]],
         spawns: [
           { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 0.4 },
           { type: "shield", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 2.0 },
-          { type: "goblin", elite: false, x: lanes[1].x, y: lanes[1].y, delay: 3.4 },
+          { type: "goblin", elite: false, x: l1.x, y: l1.y, delay: 3.4 },
           { type: "archer", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 5.0 },
-          { type: "scout",  elite: false, x: lanes[1].x, y: lanes[1].y, delay: 6.6 },
-          { type: "goblin", elite: false, x: lanes[1].x, y: lanes[1].y, delay: 8.2 },
+          { type: "scout",  elite: false, x: l1.x, y: l1.y, delay: 6.6 },
+          { type: "goblin", elite: false, x: l1.x, y: l1.y, delay: 8.2 },
           { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 9.8 },
-          { type: "archer", elite: false, x: lanes[1].x, y: lanes[1].y, delay: 11.4 }
+          { type: "archer", elite: false, x: l1.x, y: l1.y, delay: 11.4 }
         ]
       };
     }
 
-    const activeLanes = waveNum === 1 ? [lanes[0]] : (waveNum === 2 ? [lanes[0], lanes[1]] : lanes);
+    const activeLanes = waveNum === 1 ? [lanes[0]] : (waveNum === 2 ? (lanes.length > 1 ? [lanes[0], l1] : [lanes[0]]) : lanes);
 
     if (gameMode === "boss_rush") {
       const bossCount = 1 + Math.floor(waveNum / 2);
@@ -2155,6 +2471,305 @@ body.modal-open.tut-open .toast { top: 14px; }
   ];
 
   root.CV_MAPS = { COLS, ROWS, HOME_GRID, BATTLEFIELDS, BUILDINGS, HEROES, UNITS, ENEMIES, QUESTS, PERKS, RAID_BASES, RARITIES, GUARDIANS, WEAPONS, SKINS, TROPHY_ROAD, EVENTS, PEDESTAL_SPOTS, makeWave };
+})(window);
+
+;
+/* Crownvale — Adaptive Edge-to-Edge Landscape Battlefield Generator
+ * Generates a REAL responsive grid (no crop, no stretch, no ocean border!) tuned to
+ * phone & tablet landscape aspect ratios: 4:3, 16:9, 16:10, 18:9, 19.5:9, 20:9, 21:9.
+ * Computes winding multi-lane enemy roads, strategic chokepoint build pads, Keep citadel,
+ * Hero Deployment Platforms, Guardian Sanctuary pedestals, and biome boundary cliffs/forests.
+ */
+(function (root) {
+  "use strict";
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  // Choose true square-tile grid dimensions matching the exact viewport aspect ratio!
+  function computeGridDims(viewW, viewH) {
+    const w = Math.max(320, viewW || window.innerWidth || 915);
+    const h = Math.max(240, viewH || window.innerHeight || 412);
+    const aspect = w / h;
+    const isTablet = h >= 620 && w >= 900;
+    const rows = isTablet ? 12 : 10;
+    const cols = clamp(Math.round(rows * aspect), 14, 24);
+    let tier = "phone";
+    if (isTablet && aspect <= 1.48) tier = "tablet4x3";
+    else if (isTablet) tier = "tabletWide";
+    else if (aspect >= 2.18) tier = "ultrawide";
+    else if (aspect >= 1.95) tier = "phone20x9";
+    return { cols, rows, aspect, isTablet, tier };
+  }
+
+  function carveLine(grid, cols, rows, x0, y0, x1, y1, ch = "R") {
+    let x = clamp(Math.round(x0), 0, cols - 1);
+    let y = clamp(Math.round(y0), 0, rows - 1);
+    const tx = clamp(Math.round(x1), 0, cols - 1);
+    const ty = clamp(Math.round(y1), 0, rows - 1);
+    grid[y][x] = ch;
+    while (x !== tx || y !== ty) {
+      if (x !== tx) x += x < tx ? 1 : -1;
+      else if (y !== ty) y += y < ty ? 1 : -1;
+      grid[y][x] = ch;
+    }
+  }
+
+  function carveRect(grid, cols, rows, cx, cy, rx, ry, ch = "G") {
+    for (let y = clamp(cy - ry, 1, rows - 2); y <= clamp(cy + ry, 1, rows - 2); y++) {
+      for (let x = clamp(cx - rx, 1, cols - 2); x <= clamp(cx + rx, 1, cols - 2); x++) {
+        if (grid[y][x] === "T") grid[y][x] = ch;
+      }
+    }
+  }
+
+  // Generate an edge-to-edge, aspect-aware tactical TD battlefield for ANY biome & viewport!
+  function buildBattlefield(viewW, viewH, biome = "emerald") {
+    const dims = computeGridDims(viewW, viewH);
+    const { cols, rows, tier, isTablet } = dims;
+
+    // 1. Fill interior with buildable terrain 'G' and outer rim with natural biome wall 'T' (zero 'W' ocean!)
+    const grid = [];
+    for (let y = 0; y < rows; y++) {
+      const row = [];
+      for (let x = 0; x < cols; x++) {
+        const isBorder = (x === 0 || x === cols - 1 || y === 0 || y === rows - 1);
+        row.push(isBorder ? "T" : "G");
+      }
+      grid.push(row);
+    }
+
+    // 2. Strategic organic corner rock/forest clusters framing the battlefield naturally
+    const cornerPairs = [
+      [1, 1], [cols - 2, 1], [1, rows - 2], [cols - 2, rows - 2]
+    ];
+    cornerPairs.forEach(([cx, cy]) => { grid[cy][cx] = "T"; });
+    if (cols >= 18) {
+      grid[1][2] = "T";
+      grid[rows - 2][2] = "T";
+      grid[1][cols - 3] = "T";
+      grid[rows - 2][cols - 3] = "T";
+    }
+
+    // 3. Anchor Royal Keep Citadel on the right-center highland plaza (gives sweeping left->right TD sightlines!)
+    const keepX = cols - (isTablet ? 4 : 3) - (cols >= 22 ? 1 : 0);
+    const keepY = Math.floor(rows / 2);
+    const midY = keepY;
+
+    // Carve clear Keep courtyard around citadel
+    carveRect(grid, cols, rows, keepX, keepY, 2, 2, "G");
+
+    // 4. Carve distinct winding multi-lane switchbacks utilizing the FULL horizontal & vertical space!
+    const topY = isTablet ? 2 : 2;
+    const botY = rows - 3;
+    const bend1 = clamp(Math.round(cols * 0.24), 3, cols - 9);
+    const bend2 = clamp(Math.round(cols * 0.46), bend1 + 2, cols - 7);
+    const bend3 = clamp(Math.round(cols * 0.66), bend2 + 2, keepX - 1);
+
+    // Primary West Gate -> upper/lower switchback -> Keep!
+    const lanes = [];
+    const mainStartY = clamp(midY - 1, 2, rows - 3);
+    carveLine(grid, cols, rows, 0, mainStartY, bend1, mainStartY, "R");
+    carveLine(grid, cols, rows, bend1, mainStartY, bend1, topY, "R");
+    carveLine(grid, cols, rows, bend1, topY, bend2, topY, "R");
+    carveLine(grid, cols, rows, bend2, topY, bend2, botY, "R");
+    carveLine(grid, cols, rows, bend2, botY, bend3, botY, "R");
+    carveLine(grid, cols, rows, bend3, botY, bend3, midY, "R");
+    carveLine(grid, cols, rows, bend3, midY, keepX, midY, "R");
+    grid[mainStartY][0] = "S";
+    lanes.push({ x: 0.45, y: mainStartY + 0.5, dir: "east", label: "West Gate" });
+
+    // Secondary Flanking Lane (South-West OR Top-Center depending on aspect ratio!)
+    if (cols >= 18) {
+      // Wide phone / tablet: rich lower flanking entrance merging into bend3 kill-zone!
+      const swY = botY;
+      carveLine(grid, cols, rows, 0, swY, bend2, swY, "R");
+      grid[swY][0] = "S";
+      lanes.push({ x: 0.45, y: swY + 0.5, dir: "east", label: "South Pass" });
+    } else {
+      // 4:3 tablet: northern canyon flank merging straight down into bend2!
+      carveLine(grid, cols, rows, bend2, 0, bend2, topY, "R");
+      grid[0][bend2] = "S";
+      lanes.push({ x: bend2 + 0.5, y: 0.45, dir: "south", label: "North Pass" });
+    }
+
+    // 3rd Elite Lane for large tablets (rows >= 12) or ultrawide 21:9 phones (cols >= 22)
+    if (isTablet || cols >= 22) {
+      const nGateX = clamp(Math.round(cols * 0.62), bend2 + 2, keepX);
+      carveLine(grid, cols, rows, nGateX, 0, nGateX, topY + 1, "R");
+      carveLine(grid, cols, rows, nGateX, topY + 1, keepX, topY + 1, "R");
+      carveLine(grid, cols, rows, keepX, topY + 1, keepX, midY, "R");
+      grid[0][nGateX] = "S";
+      lanes.push({ x: nGateX + 0.5, y: 0.45, dir: "south", label: "High Ridge" });
+    }
+
+    // Clear subtle tactical build lanes next to bends so players always have juicy corners for towers
+    const ensureOpen = (x, y) => {
+      if (x >= 1 && y >= 1 && x <= cols - 2 && y <= rows - 2 && grid[y][x] === "T") {
+        grid[y][x] = "G";
+      }
+    };
+    [[bend1 + 1, topY + 1], [bend2 - 1, midY], [bend2 + 1, midY], [bend3 - 1, botY - 1], [bend3 + 1, midY - 1], [keepX - 1, midY + 1]].forEach(([x, y]) => ensureOpen(x, y));
+
+    // Ensure every road cell in border except 'S' is safe
+    grid[keepY][keepX] = "G";
+
+    // 5. Compute curated strategic Tower Build Pads (adjacent to path bends — high value chokepoints!)
+    const padCandidates = [];
+    const seen = new Set();
+    for (let y = 1; y < rows - 1; y++) {
+      for (let x = 1; x < cols - 1; x++) {
+        if (grid[y][x] !== "G") continue;
+        if (x === keepX && y === keepY) continue;
+        if (Math.hypot(x - keepX, y - keepY) < 1.85) continue;
+        let adjR = 0;
+        if (grid[y - 1][x] === "R") adjR++;
+        if (grid[y + 1][x] === "R") adjR++;
+        if (grid[y][x - 1] === "R") adjR++;
+        if (grid[y][x + 1] === "R") adjR++;
+        if (adjR >= 2) {
+          const k = `${x},${y}`;
+          if (!seen.has(k)) { seen.add(k); padCandidates.push({ x, y, score: adjR }); }
+        }
+      }
+    }
+    padCandidates.sort((a, b) => b.score - a.score);
+    const buildPads = padCandidates.slice(0, 10).map((p) => ({ x: p.x, y: p.y }));
+
+    // 6. Compute 4 Guardian Sanctuary Pedestal spots tucked cleanly around the Keep rear/flanks
+    const pedSpots = [];
+    const pedOffsets = [
+      [1, -2], [2, -1], [1, 2], [2, 1], [0, -2], [0, 2], [2, -2], [2, 2], [-1, -2], [-1, 2], [1, -1], [1, 1]
+    ];
+    for (const [ox, oy] of pedOffsets) {
+      if (pedSpots.length >= 4) break;
+      const px = keepX + ox, py = keepY + oy;
+      if (px < 1 || py < 1 || px >= cols - 1 || py >= rows - 1) continue;
+      if (grid[py][px] !== "G") continue;
+      if (pedSpots.some((p) => p.x === px && p.y === py)) continue;
+      pedSpots.push({ x: px, y: py });
+    }
+    // Guarantee always 4 valid spots even on cramped corners
+    for (let y = 1; y < rows - 1 && pedSpots.length < 4; y++) {
+      for (let x = cols - 2; x >= 1 && pedSpots.length < 4; x--) {
+        if (grid[y][x] === "G" && !(x === keepX && y === keepY) && !pedSpots.some((p) => p.x === x && p.y === y)) {
+          pedSpots.push({ x, y });
+        }
+      }
+    }
+
+    // 7. Compute recommended Hero Platform anchors guarding chokepoints (kept clear of Keep courtyard wall)
+    const keepGuardBlock = new Set([`${keepX},${keepY}`, `${keepX - 1},${keepY}`, `${keepX - 1},${keepY - 1}`, `${keepX - 1},${keepY + 1}`, `${keepX},${keepY - 1}`, `${keepX},${keepY + 1}`, ...pedSpots.map((p) => `${p.x},${p.y}`)]);
+    const heroAnchors = [
+      { x: bend3 - 1, y: midY - 1 },
+      { x: bend2, y: midY },
+      { x: bend1 + 1, y: mainStartY + 1 },
+      { x: keepX - 2, y: midY + 1 }
+    ].map((pt) => findNearestFree(grid, cols, rows, pt.x, pt.y, keepGuardBlock))
+     .filter(Boolean);
+
+    // 8. Decorative living landmarks tucked into open scenic quadrants away from Keep/lanes
+    const landmarkSpots = {
+      farm: findNearestFree(grid, cols, rows, clamp(keepX + 1, 2, cols - 3), clamp(rows - 3, 2, rows - 3), new Set([`${keepX},${keepY}`])),
+      windmill: findNearestFree(grid, cols, rows, clamp(keepX + 1, 2, cols - 3), 2, new Set([`${keepX},${keepY}`])),
+      ruin: findNearestFree(grid, cols, rows, 2, clamp(rows - 3, 2, rows - 3), new Set([`${keepX},${keepY}`]))
+    };
+
+    return {
+      cols,
+      rows,
+      tier,
+      isTablet,
+      biome,
+      grid: grid.map((r) => r.join("")),
+      keep: { x: keepX, y: keepY },
+      lanes,
+      buildPads,
+      pedestalSpots: pedSpots,
+      heroAnchors,
+      landmarkSpots,
+      // Convert any normalized (0..1, 0..1) home position cleanly into this adaptive grid!
+      key: `imp_${cols}x${rows}_${biome}`
+    };
+  }
+
+  function findNearestFree(grid, cols, rows, fx, fy, blocked) {
+    let best = null, bestD = Infinity;
+    for (let y = 1; y < rows - 1; y++) {
+      for (let x = 1; x < cols - 1; x++) {
+        if (grid[y][x] !== "G") continue;
+        if (blocked && blocked.has(`${x},${y}`)) continue;
+        const d = (x - fx) * (x - fx) + (y - fy) * (y - fy);
+        if (d < bestD) { bestD = d; best = { x, y }; }
+      }
+    }
+    return best;
+  }
+
+  // Safely remap existing player buildings onto the adaptive landscape grid (zero overlap, zero road blocks!)
+  function mapBuildingsToAdaptive(buildings, field) {
+    const { cols, rows, keep, pedestalSpots, heroAnchors, buildPads } = field;
+    const rawGrid = field.grid.map((r) => r.split(""));
+    const blocked = new Set([`${keep.x},${keep.y}`, ...pedestalSpots.map((p) => `${p.x},${p.y}`)]);
+    const out = [];
+    let heroIdx = 0;
+    let padIdx = 0;
+
+    // 1. Place Keep cleanly at citadel anchor
+    const keepB = buildings.find((b) => b.type === "keep");
+    if (keepB) {
+      out.push({ ...keepB, gx: keep.x, gy: keep.y, x: keep.x + 0.5, y: keep.y + 0.5 });
+    }
+
+    // 2. Place Hero Platforms at curated chokepoint heroAnchors!
+    buildings.filter((b) => b.type === "hero_tile").forEach((b) => {
+      let spot = heroAnchors[heroIdx++];
+      if (!spot || blocked.has(`${spot.x},${spot.y}`)) {
+        spot = findNearestFree(rawGrid, cols, rows, keep.x - 2, keep.y, blocked);
+      }
+      if (spot) {
+        blocked.add(`${spot.x},${spot.y}`);
+        out.push({ ...b, gx: spot.x, gy: spot.y, x: spot.x + 0.5, y: spot.y + 0.5 });
+      }
+    });
+
+    // 3. Place Defensive Towers right along high-value path-bend build pads!
+    buildings.filter((b) => b.type === "archer" || b.type === "cannon" || b.type === "arcane" || b.type === "shrine").forEach((b) => {
+      let spot = null;
+      while (padIdx < buildPads.length) {
+        const cand = buildPads[padIdx++];
+        if (!blocked.has(`${cand.x},${cand.y}`) && rawGrid[cand.y][cand.x] === "G") {
+          spot = cand;
+          break;
+        }
+      }
+      if (!spot) {
+        spot = findNearestFree(rawGrid, cols, rows, Math.round(cols * 0.5), Math.round(rows * 0.5), blocked);
+      }
+      if (spot) {
+        blocked.add(`${spot.x},${spot.y}`);
+        out.push({ ...b, gx: spot.x, gy: spot.y, x: spot.x + 0.5, y: spot.y + 0.5 });
+      }
+    });
+
+    // 4. Place Barracks, Mines, Academy, Traps & Walls on safe nearby open grass around the Keep / bends
+    buildings.filter((b) => !["keep", "hero_tile", "archer", "cannon", "arcane", "shrine"].includes(b.type)).forEach((b) => {
+      const fx = b.type === "mine" || b.type === "academy"
+        ? keep.x + 1
+        : (b.type === "barracks" ? Math.max(2, keep.x - 3) : Math.round((b.gx / 16) * (cols - 2)));
+      const fy = b.type === "mine"
+        ? Math.max(2, keep.y - 2)
+        : (b.type === "academy" ? Math.min(rows - 3, keep.y + 2) : Math.round((b.gy / 10) * (rows - 2)));
+      const spot = findNearestFree(rawGrid, cols, rows, fx, fy, blocked);
+      if (spot) {
+        blocked.add(`${spot.x},${spot.y}`);
+        out.push({ ...b, gx: spot.x, gy: spot.y, x: spot.x + 0.5, y: spot.y + 0.5 });
+      }
+    });
+
+    return out;
+  }
+
+  root.CV_ADAPTIVE = { computeGridDims, buildBattlefield, mapBuildingsToAdaptive };
 })(window);
 
 ;
@@ -2837,6 +3452,12 @@ body.modal-open.tut-open .toast { top: 14px; }
       this.save = loadSave();
       this.mode = "home"; // "home" | "raid"
       this.phase = "build"; // "build" | "wave" | "raid_prep" | "raid_active" | "raid_end" | "gameover"
+      this.immersive = false;
+      this.adaptiveField = null;
+      this.normalSnapshot = null;
+      this.pedestalSpots = M.PEDESTAL_SPOTS;
+      this.spawnLanes = null;
+      this.buildPads = [];
       this.grid = M.HOME_GRID;
       this.cols = M.COLS;
       this.rows = M.ROWS;
@@ -3069,10 +3690,14 @@ body.modal-open.tut-open .toast { top: 14px; }
       this.save.battlefieldId = bf.id;
       this.battlefield = bf;
       if (this.mode === "home") {
-        this.grid = bf.grid;
-        this.repairBuildingsOntoGrass();
-        this.spawnHeroAndGuards();
-        this.recomputePreviewPaths();
+        if (this.immersive && root.CV_ADAPTIVE) {
+          this.enterImmersive(this._lastViewW || window.innerWidth, this._lastViewH || window.innerHeight);
+        } else {
+          this.grid = bf.grid;
+          this.repairBuildingsOntoGrass();
+          this.spawnHeroAndGuards();
+          this.recomputePreviewPaths();
+        }
       }
       this.persist();
       this.notifyUI();
@@ -3098,18 +3723,189 @@ body.modal-open.tut-open .toast { top: 14px; }
       });
     }
 
-    persist() {
-      if (this.mode === "home") {
-        this.save.buildings = this.buildings.map((b) => ({
-          id: b.id,
-          type: b.type,
-          x: Math.floor(b.gx),
-          y: Math.floor(b.gy),
-          lv: b.lv,
-          branch: b.branch || null,
-          targetMode: b.targetMode || "first",
+    activePedestalSpots() {
+      return (this.immersive && Array.isArray(this.pedestalSpots) && this.pedestalSpots.length)
+        ? this.pedestalSpots
+        : (M.PEDESTAL_SPOTS || []);
+    }
+
+    syncNormalSnapshotFromLive() {
+      if (!this.normalSnapshot) return;
+      const baseMap = new Map(this.normalSnapshot.map((s) => [s.id, { ...s }]));
+      const next = [];
+      const liveIds = new Set();
+      this.buildings.forEach((b) => {
+        liveIds.add(b.id);
+        const orig = baseMap.get(b.id);
+        if (orig) {
+          next.push({
+            ...orig,
+            lv: b.lv,
+            branch: b.branch || null,
+            targetMode: b.targetMode || "first",
+            heroId: b.type === "hero_tile" ? (b.heroId || null) : undefined
+          });
+        } else {
+          // Newly built during Immersive Mode: find a clean normalized tile inside Normal Mode home grid
+          const bfGrid = (this.battlefield && this.battlefield.grid) || M.HOME_GRID;
+          const used = new Set(next.map((o) => `${Math.floor(o.x)},${Math.floor(o.y)}`));
+          const peds = new Set((M.PEDESTAL_SPOTS || []).map((p) => `${p.x},${p.y}`));
+          let gx = Math.max(1, Math.min(M.COLS - 2, Math.round((b.gx / Math.max(1, this.cols - 1)) * (M.COLS - 2))));
+          let gy = Math.max(1, Math.min(M.ROWS - 2, Math.round((b.gy / Math.max(1, this.rows - 1)) * (M.ROWS - 2))));
+          if (bfGrid[gy][gx] !== "G" || used.has(`${gx},${gy}`) || peds.has(`${gx},${gy}`)) {
+            let best = null, bd = 999;
+            for (let y = 1; y < M.ROWS - 1; y++) {
+              for (let x = 1; x < M.COLS - 1; x++) {
+                if (bfGrid[y][x] !== "G" || used.has(`${x},${y}`) || peds.has(`${x},${y}`)) continue;
+                const d = (x - gx) * (x - gx) + (y - gy) * (y - gy);
+                if (d < bd) { bd = d; best = { x, y }; }
+              }
+            }
+            if (best) { gx = best.x; gy = best.y; }
+          }
+          next.push({
+            id: b.id, type: b.type, x: gx, y: gy, lv: b.lv,
+            branch: b.branch || null,
+            targetMode: b.targetMode || "first",
+            heroId: b.type === "hero_tile" ? (b.heroId || null) : undefined
+          });
+        }
+      });
+      this.normalSnapshot = next.filter((s) => liveIds.has(s.id));
+    }
+
+    remapVillagersToField(field) {
+      const k = field.keep;
+      this.villagers.forEach((v, i) => {
+        if (v.role === "fisher") {
+          v.x = k.x + 1.5; v.y = Math.min(field.rows - 2.2, k.y + 2.2);
+          v.tx = v.x; v.ty = v.y;
+          return;
+        }
+        const ang = (i / Math.max(1, this.villagers.length)) * Math.PI * 2 + 0.4;
+        const rad = 2.0 + (i % 2) * 0.45;
+        v.x = Math.max(1.5, Math.min(field.cols - 1.5, k.x + 0.5 + Math.cos(ang) * rad));
+        v.y = Math.max(1.5, Math.min(field.rows - 1.5, k.y + 0.5 + Math.sin(ang) * rad));
+        v.tx = Math.max(1.5, Math.min(field.cols - 1.5, k.x + 0.5 + Math.cos(ang + 0.8) * rad));
+        v.ty = Math.max(1.5, Math.min(field.rows - 1.5, k.y + 0.5 + Math.sin(ang + 0.8) * rad));
+      });
+      this.birds.forEach((b) => {
+        b.x = Math.random() * field.cols;
+        b.y = 0.8 + Math.random() * (field.rows - 1.6);
+      });
+    }
+
+    enterImmersive(viewW, viewH) {
+      const A2 = root.CV_ADAPTIVE;
+      if (!A2 || this.mode !== "home") return false;
+      if (!this.immersive) {
+        this.normalSnapshot = this.buildings.map((b) => ({
+          id: b.id, type: b.type, x: Math.floor(b.gx), y: Math.floor(b.gy),
+          lv: b.lv, branch: b.branch || null, targetMode: b.targetMode || "first",
           heroId: b.type === "hero_tile" ? (b.heroId || null) : undefined
         }));
+      }
+      const biome = (this.battlefield && this.battlefield.biome) || "emerald";
+      const field = A2.buildBattlefield(viewW, viewH, biome);
+      const oldCols = this.cols, oldRows = this.rows;
+      this.immersive = true;
+      this.adaptiveField = field;
+      this.cols = field.cols;
+      this.rows = field.rows;
+      this.grid = field.grid;
+      this.pedestalSpots = field.pedestalSpots;
+      this.spawnLanes = field.lanes;
+      this.buildPads = field.buildPads;
+      this.buildings = A2.mapBuildingsToAdaptive(this.buildings, field);
+      this.remapVillagersToField(field);
+      // Preserve live combat wave units smoothly inside the new adaptive arena!
+      if (this.phase === "wave") {
+        this.units.forEach((u) => {
+          if (u.type === "hero") {
+            const plat = u.platformId && this.buildings.find((b) => b.id === u.platformId);
+            if (plat) { u.x = plat.x; u.y = plat.y; u.homeX = plat.x; u.homeY = plat.y; }
+            else { u.x = field.keep.x - 0.5; u.y = field.keep.y + 0.5; u.homeX = u.x; u.homeY = u.y; }
+          } else {
+            u.x = Math.max(0.6, Math.min(this.cols - 0.6, (u.x / Math.max(1, oldCols)) * this.cols));
+            u.y = Math.max(0.6, Math.min(this.rows - 0.6, (u.y / Math.max(1, oldRows)) * this.rows));
+            u.path = [];
+          }
+        });
+        this.spawnQueue.forEach((sp, i) => {
+          const l = field.lanes[i % field.lanes.length];
+          sp.x = l.x; sp.y = l.y;
+        });
+      } else {
+        this.spawnHeroAndGuards();
+      }
+      this._nextWavePlan = null;
+      this._nextWaveKey = "";
+      this.recomputePreviewPaths();
+      this.notifyUI();
+      return true;
+    }
+
+    resizeImmersive(viewW, viewH) {
+      if (!this.immersive || !root.CV_ADAPTIVE || this.mode !== "home") return false;
+      const dims = root.CV_ADAPTIVE.computeGridDims(viewW, viewH);
+      if (dims.cols === this.cols && dims.rows === this.rows) return false;
+      return this.enterImmersive(viewW, viewH);
+    }
+
+    exitImmersive() {
+      if (!this.immersive) return false;
+      this.syncNormalSnapshotFromLive();
+      const restored = this.normalSnapshot ? this.normalSnapshot.map((s) => ({ ...s })) : this.save.buildings;
+      this.immersive = false;
+      this.adaptiveField = null;
+      this.pedestalSpots = M.PEDESTAL_SPOTS;
+      this.spawnLanes = null;
+      this.buildPads = [];
+      this.cols = M.COLS;
+      this.rows = M.ROWS;
+      this.grid = (this.battlefield && this.battlefield.grid) || M.HOME_GRID;
+      this.save.buildings = restored;
+      this.normalSnapshot = null;
+      if (this.mode === "home") {
+        const healed = this.sanitizeHomeBuildings(this.save.buildings);
+        this.save.buildings = healed.buildings;
+        this.buildings = healed.buildings.map((s) => this.makeBuildingEntity(s, "player"));
+        this.initLivingWorld();
+        if (this.phase === "wave") {
+          this.units.forEach((u) => {
+            u.x = Math.max(0.6, Math.min(this.cols - 0.6, u.x));
+            u.y = Math.max(0.6, Math.min(this.rows - 0.6, u.y));
+            u.path = [];
+          });
+        } else {
+          this.spawnHeroAndGuards();
+        }
+        this._nextWavePlan = null;
+        this._nextWaveKey = "";
+        this.recomputePreviewPaths();
+      }
+      this.persist();
+      this.notifyUI();
+      return true;
+    }
+
+    persist() {
+      if (this.mode === "home") {
+        if (this.immersive && this.normalSnapshot) {
+          this.syncNormalSnapshotFromLive();
+          this.save.buildings = this.normalSnapshot.map((s) => ({ ...s }));
+        } else {
+          this.save.buildings = this.buildings.map((b) => ({
+            id: b.id,
+            type: b.type,
+            x: Math.floor(b.gx),
+            y: Math.floor(b.gy),
+            lv: b.lv,
+            branch: b.branch || null,
+            targetMode: b.targetMode || "first",
+            heroId: b.type === "hero_tile" ? (b.heroId || null) : undefined
+          }));
+        }
       }
       this.save.lastTs = Date.now();
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.save)); } catch (_) {}
@@ -3153,6 +3949,7 @@ body.modal-open.tut-open .toast { top: 14px; }
         gy,
         lv: spec.lv || 1,
         branch: spec.branch || null,
+        targetMode: spec.targetMode || "first",
         heroId: spec.type === "hero_tile" ? (spec.heroId || null) : null,
         hp: maxHp,
         maxHp,
@@ -3329,6 +4126,7 @@ body.modal-open.tut-open .toast { top: 14px; }
           y: gy,
           lv: Math.max(1, Math.min(M.BUILDINGS[s.type].maxLv, Math.floor(s.lv || 1))),
           branch: s.branch || null,
+          targetMode: s.targetMode || "first",
           heroId
         });
       }
@@ -3407,7 +4205,7 @@ body.modal-open.tut-open .toast { top: 14px; }
     }
 
     getTile(gx, gy) {
-      if (gx < 0 || gy < 0 || gx >= this.cols || gy >= this.rows) return "W";
+      if (gx < 0 || gy < 0 || gx >= this.cols || gy >= this.rows) return this.immersive ? "T" : "W";
       return this.grid[gy][gx];
     }
 
@@ -3416,6 +4214,7 @@ body.modal-open.tut-open .toast { top: 14px; }
     }
 
     isInsideOrganicIsland(gx, gy) {
+      if (this.immersive) return gx >= 0 && gy >= 0 && gx < this.cols && gy < this.rows;
       const nx = ((gx + 0.5) - this.cols / 2) / ((this.cols - 1.9) * 0.5);
       const ny = ((gy + 0.5) - this.rows / 2) / ((this.rows - 1.65) * 0.5);
       return Math.pow(Math.abs(nx), 2.5) + Math.pow(Math.abs(ny), 2.4) <= 1.03;
@@ -3424,7 +4223,8 @@ body.modal-open.tut-open .toast { top: 14px; }
     canBuildAt(gx, gy) {
       const ch = this.getTile(gx, gy);
       if (ch !== "G") return false;
-      if (this.mode === "home" && M.PEDESTAL_SPOTS && M.PEDESTAL_SPOTS.some((sp) => sp.x === gx && sp.y === gy)) return false;
+      const peds = this.activePedestalSpots();
+      if (this.mode === "home" && peds.some((sp) => sp.x === gx && sp.y === gy)) return false;
       return !this.getBuildingAt(gx, gy);
     }
 
@@ -3446,7 +4246,7 @@ body.modal-open.tut-open .toast { top: 14px; }
       if (this.mode !== "home") return;
       const keep = this.getKeep("player");
       if (!keep) return;
-      const wave = M.makeWave(this.save.wave);
+      const wave = M.makeWave(this.save.wave, this.save.gameMode || "campaign", this.spawnLanes);
       const cf = this.costFnFor("enemy");
       wave.activeLanes.forEach((l) => {
         const path = P.findPath(this.cols, this.rows, l.x, l.y, keep.gx, keep.gy, cf, true);
@@ -3977,9 +4777,9 @@ body.modal-open.tut-open .toast { top: 14px; }
 
     peekNextWave() {
       const mode = this.save.gameMode || "campaign";
-      const key = `${this.save.wave}_${mode}_${this.battlefield ? this.battlefield.id : "emerald"}`;
+      const key = `${this.save.wave}_${mode}_${this.battlefield ? this.battlefield.id : "emerald"}_${this.immersive ? `${this.cols}x${this.rows}` : "norm"}`;
       if (!this._nextWavePlan || this._nextWaveKey !== key) {
-        this._nextWavePlan = M.makeWave(this.save.wave, mode);
+        this._nextWavePlan = M.makeWave(this.save.wave, mode, this.spawnLanes);
         this._nextWaveKey = key;
       }
       return this._nextWavePlan;
@@ -4164,10 +4964,16 @@ body.modal-open.tut-open .toast { top: 14px; }
 
     // ====== RAID MODE (WORLD MAP -> SCOUT -> LOADOUT -> DROP & DESTROY!) ======
     startRaid(baseId, customLoadout = null) {
+      if (this.immersive) {
+        this._resumeImmersiveAfterRaid = true;
+        this.exitImmersive();
+      }
       const base = M.RAID_BASES.find((b) => b.id === baseId) || M.RAID_BASES[0];
       this.mode = "raid";
       this.phase = "raid_prep";
       this.raidBase = base;
+      this.cols = M.COLS;
+      this.rows = M.ROWS;
       this.grid = base.grid;
       this.buildings = base.buildings.map((s) => this.makeBuildingEntity(s, "enemy"));
       this.raidTotalBuildings = this.buildings.length;
@@ -4248,6 +5054,10 @@ body.modal-open.tut-open .toast { top: 14px; }
 
     returnHome() {
       this.initHome();
+      if (this._resumeImmersiveAfterRaid) {
+        this._resumeImmersiveAfterRaid = false;
+        this.enterImmersive(this._lastViewW || window.innerWidth, this._lastViewH || window.innerHeight);
+      }
       if (this.cb.onHome) this.cb.onHome();
     }
 
@@ -4885,6 +5695,11 @@ body.modal-open.tut-open .toast { top: 14px; }
           }
         }
       }
+      this.units.forEach((u) => {
+        if (u.hp <= 0) return;
+        u.x = Math.max(0.45, Math.min(this.cols - 0.45, u.x));
+        u.y = Math.max(0.45, Math.min(this.rows - 0.45, u.y));
+      });
       this.units = this.units.filter((u) => u.hp > 0);
 
       // 5. Projectiles
@@ -5393,14 +6208,19 @@ body.modal-open.tut-open .toast { top: 14px; }
       this.viewH = h;
 
       const portrait = w < h;
-      const padX = portrait ? 8 : 36;
-      const padTop = portrait ? 68 : 66;
-      const padBot = portrait ? 78 : 82;
-      const availW = Math.max(200, w - padX * 2);
-      const availH = Math.max(200, h - padTop - padBot);
-
-      const fitBoth = Math.min(availW / this.sim.cols, availH / this.sim.rows);
-      this.baseTileSize = portrait ? Math.max(20, fitBoth * 0.96) : Math.max(26, Math.min(84, fitBoth));
+      if (this.sim.immersive) {
+        // Fill 100.0% of all four screen edges (zero ocean, zero empty margins!)
+        const cover = Math.max(w / this.sim.cols, h / this.sim.rows);
+        this.baseTileSize = Math.max(24, Math.min(120, cover));
+      } else {
+        const padX = portrait ? 8 : 36;
+        const padTop = portrait ? 68 : 66;
+        const padBot = portrait ? 78 : 82;
+        const availW = Math.max(200, w - padX * 2);
+        const availH = Math.max(200, h - padTop - padBot);
+        const fitBoth = Math.min(availW / this.sim.cols, availH / this.sim.rows);
+        this.baseTileSize = portrait ? Math.max(20, fitBoth * 0.96) : Math.max(26, Math.min(84, fitBoth));
+      }
       if (resetCam) {
         this.zoom = 1.0;
         this.camX = this.sim.cols / 2;
@@ -5410,20 +6230,32 @@ body.modal-open.tut-open .toast { top: 14px; }
     }
 
     updateProjection() {
-      this.tileSize = Math.max(20, Math.min(110, this.baseTileSize * this.zoom));
+      const minZoom = this.sim.immersive ? this.baseTileSize : 20;
+      this.tileSize = Math.max(minZoom, Math.min(140, this.baseTileSize * this.zoom));
       const mapW = this.sim.cols * this.tileSize;
       const mapH = this.sim.rows * this.tileSize;
-      const maxPanX = Math.max(0, (mapW - this.viewW) / (2 * this.tileSize) + 1.4);
-      const maxPanY = Math.max(0, (mapH - this.viewH) / (2 * this.tileSize) + 1.2);
-      const cx = this.sim.cols / 2, cy = this.sim.rows / 2;
-      this.camX = Math.max(cx - maxPanX, Math.min(cx + maxPanX, this.camX));
-      this.camY = Math.max(cy - maxPanY, Math.min(cy + maxPanY, this.camY));
+      if (this.sim.immersive) {
+        // Never allow panning past terrain edges into empty void!
+        const halfW = this.viewW / (2 * this.tileSize);
+        const halfH = this.viewH / (2 * this.tileSize);
+        const cx = this.sim.cols / 2, cy = this.sim.rows / 2;
+        const maxPanX = Math.max(0, mapW / (2 * this.tileSize) - halfW);
+        const maxPanY = Math.max(0, mapH / (2 * this.tileSize) - halfH);
+        this.camX = Math.max(cx - maxPanX, Math.min(cx + maxPanX, this.camX));
+        this.camY = Math.max(cy - maxPanY, Math.min(cy + maxPanY, this.camY));
+      } else {
+        const maxPanX = Math.max(0, (mapW - this.viewW) / (2 * this.tileSize) + 1.4);
+        const maxPanY = Math.max(0, (mapH - this.viewH) / (2 * this.tileSize) + 1.2);
+        const cx = this.sim.cols / 2, cy = this.sim.rows / 2;
+        this.camX = Math.max(cx - maxPanX, Math.min(cx + maxPanX, this.camX));
+        this.camY = Math.max(cy - maxPanY, Math.min(cy + maxPanY, this.camY));
+      }
       this.offsetX = Math.round(this.viewW / 2 - this.camX * this.tileSize);
       this.offsetY = Math.round(this.viewH / 2 - this.camY * this.tileSize);
     }
 
     panBy(dxPx, dyPx) { this.camX -= dxPx / this.tileSize; this.camY -= dyPx / this.tileSize; this.updateProjection(); }
-    zoomBy(mult) { this.zoom = Math.max(0.55, Math.min(2.2, this.zoom * mult)); this.updateProjection(); }
+    zoomBy(mult) { this.zoom = Math.max(this.sim.immersive ? 1.0 : 0.55, Math.min(2.2, this.zoom * mult)); this.updateProjection(); }
     recenter() { this.camX = this.sim.cols / 2; this.camY = this.sim.rows / 2; this.zoom = 1.0; this.updateProjection(); }
     screenToGrid(sx, sy) {
       const gx = (sx - this.offsetX) / this.tileSize, gy = (sy - this.offsetY) / this.tileSize;
@@ -5468,11 +6300,12 @@ body.modal-open.tut-open .toast { top: 14px; }
     ensureTerrainCache(biome, keepLv) {
       const ts = 64; // crisp fixed logical unit scaled smoothly at draw time
       const bfId = this.sim.battlefield ? this.sim.battlefield.id : "emerald";
-      const key = `${this.sim.mode}_${this.sim.raidBase ? this.sim.raidBase.id : bfId}_${biome}_${keepLv >= 3 ? 3 : keepLv}`;
+      const imm = !!this.sim.immersive;
+      const key = `${imm ? `IMP_${this.sim.cols}x${this.sim.rows}` : "NORM"}_${this.sim.mode}_${this.sim.raidBase ? this.sim.raidBase.id : bfId}_${biome}_${keepLv >= 3 ? 3 : keepLv}`;
       if (this.cacheKey === key) return;
       this.cacheKey = key;
 
-      const pad = 42;
+      const pad = imm ? 0 : 42;
       const w = this.sim.cols * ts + pad * 2;
       const h = this.sim.rows * ts + pad * 2;
       this.terrainCache.width = w;
@@ -5500,43 +6333,72 @@ body.modal-open.tut-open .toast { top: 14px; }
       const pal = palettes[biome] || palettes.meadow;
       const seed = biome === "meadow" ? 1.2 : (biome === "ash" ? 4.4 : 2.8);
 
-      // 1. Submerged coral shallows shelf
-      ctx.fillStyle = pal.reef;
-      this.traceIslandBlob(ctx, ts, ts * 0.65, seed);
-      ctx.fill();
+      if (imm) {
+        // FULL EDGE-TO-EDGE LANDSCAPE BATTLEFIELD (no ocean, no beach, natural cliff/forest/mountain perimeter!)
+        ctx.save();
+        const bgGrad = ctx.createRadialGradient(this.sim.cols * ts * 0.42, this.sim.rows * ts * 0.42, ts * 1.5, this.sim.cols * ts * 0.5, this.sim.rows * ts * 0.5, Math.max(w, h) * 0.65);
+        bgGrad.addColorStop(0, pal.hi);
+        bgGrad.addColorStop(0.6, pal.mid);
+        bgGrad.addColorStop(1, pal.deep);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
 
-      // 2. Stratified rocky cliff drop underneath island
-      ctx.save();
-      ctx.translate(0, ts * 0.34);
-      ctx.fillStyle = pal.cliff3;
-      this.traceIslandBlob(ctx, ts, ts * 0.14, seed);
-      ctx.fill();
-      ctx.translate(0, -ts * 0.1);
-      ctx.fillStyle = pal.cliff2;
-      this.traceIslandBlob(ctx, ts, ts * 0.14, seed);
-      ctx.fill();
-      ctx.translate(0, -ts * 0.11);
-      ctx.fillStyle = pal.cliff1;
-      this.traceIslandBlob(ctx, ts, ts * 0.14, seed);
-      ctx.fill();
-      ctx.restore();
+        // Biome terrain elevation bands & ridges around perimeter edges
+        for (let gy = 0; gy < this.sim.rows; gy++) {
+          for (let gx = 0; gx < this.sim.cols; gx++) {
+            const isRim = (gx === 0 || gx === this.sim.cols - 1 || gy === 0 || gy === this.sim.rows - 1);
+            if (isRim && this.sim.getTile(gx, gy) !== "S" && this.sim.getTile(gx, gy) !== "R") {
+              ctx.fillStyle = pal.cliff2;
+              ctx.fillRect(gx * ts, gy * ts, ts + 1, ts + 1);
+              ctx.fillStyle = pal.cliff1;
+              rr(ctx, gx * ts + 4, gy * ts + 4, ts - 8, ts - 10, 10);
+              ctx.fill();
+              ctx.fillStyle = pal.deep;
+              ctx.beginPath();
+              ctx.arc(gx * ts + ts * 0.5, gy * ts + ts * 0.48, ts * 0.34, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+      } else {
+        // 1. Submerged coral shallows shelf
+        ctx.fillStyle = pal.reef;
+        this.traceIslandBlob(ctx, ts, ts * 0.65, seed);
+        ctx.fill();
 
-      // 3. Golden sandy beach rim
-      ctx.fillStyle = pal.sand;
-      this.traceIslandBlob(ctx, ts, ts * 0.13, seed);
-      ctx.fill();
+        // 2. Stratified rocky cliff drop underneath island
+        ctx.save();
+        ctx.translate(0, ts * 0.34);
+        ctx.fillStyle = pal.cliff3;
+        this.traceIslandBlob(ctx, ts, ts * 0.14, seed);
+        ctx.fill();
+        ctx.translate(0, -ts * 0.1);
+        ctx.fillStyle = pal.cliff2;
+        this.traceIslandBlob(ctx, ts, ts * 0.14, seed);
+        ctx.fill();
+        ctx.translate(0, -ts * 0.11);
+        ctx.fillStyle = pal.cliff1;
+        this.traceIslandBlob(ctx, ts, ts * 0.14, seed);
+        ctx.fill();
+        ctx.restore();
 
-      // 4. Main organic painted meadow plateau (clipped for soft washes & textures!)
-      ctx.save();
-      this.traceIslandBlob(ctx, ts, -ts * 0.04, seed);
-      ctx.clip();
+        // 3. Golden sandy beach rim
+        ctx.fillStyle = pal.sand;
+        this.traceIslandBlob(ctx, ts, ts * 0.13, seed);
+        ctx.fill();
 
-      const bgGrad = ctx.createRadialGradient(this.sim.cols * ts * 0.35, this.sim.rows * ts * 0.25, ts, this.sim.cols * ts * 0.5, this.sim.rows * ts * 0.5, this.sim.cols * ts * 0.58);
-      bgGrad.addColorStop(0, pal.hi);
-      bgGrad.addColorStop(0.55, pal.mid);
-      bgGrad.addColorStop(1, pal.deep);
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(-pad, -pad, w, h);
+        // 4. Main organic painted meadow plateau (clipped for soft washes & textures!)
+        ctx.save();
+        this.traceIslandBlob(ctx, ts, -ts * 0.04, seed);
+        ctx.clip();
+
+        const bgGrad = ctx.createRadialGradient(this.sim.cols * ts * 0.35, this.sim.rows * ts * 0.25, ts, this.sim.cols * ts * 0.5, this.sim.rows * ts * 0.5, this.sim.cols * ts * 0.58);
+        bgGrad.addColorStop(0, pal.hi);
+        bgGrad.addColorStop(0.55, pal.mid);
+        bgGrad.addColorStop(1, pal.deep);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(-pad, -pad, w, h);
+      }
 
       // Soft painterly meadow patches (NO sharp square edges!)
       for (let i = 0; i < 48; i++) {
@@ -5612,113 +6474,135 @@ body.modal-open.tut-open .toast { top: 14px; }
         }
       }
 
-      // Evolving Royal Courtyard Plaza around Keep (Lv.2+ paved circle, Lv.3+ gilded sun compass!)
-      if (this.sim.mode === "home" && keepLv >= 2) {
-        const kx = 7.5 * ts, ky = 4.5 * ts;
-        ctx.fillStyle = "rgba(235,222,190,0.92)";
+      // Evolving Royal Courtyard Plaza around dynamic Keep position!
+      const keepEnt = this.sim.getKeep ? this.sim.getKeep("player") : null;
+      if (this.sim.mode === "home" && keepEnt && (keepLv >= 2 || imm)) {
+        const kx = keepEnt.x * ts, ky = keepEnt.y * ts;
+        ctx.fillStyle = "rgba(235,222,190,0.88)";
         ctx.strokeStyle = keepLv >= 3 ? "rgba(217,119,6,0.65)" : "rgba(120,104,80,0.5)";
         ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.ellipse(kx, ky, ts * 1.65, ts * 1.38, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(kx, ky, ts * 1.55, ts * 1.32, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         if (keepLv >= 3) {
           ctx.strokeStyle = "rgba(250,204,21,0.55)";
           ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.ellipse(kx, ky, ts * 1.3, ts * 1.08, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(kx, ky, ts * 1.24, ts * 1.04, 0, 0, Math.PI * 2); ctx.stroke();
         }
       }
 
-      // Ancient Sunstone Ruin landmark in the northwest grove + Golden Wheat Farm + Stream feeding southern waterfall!
-      if (this.sim.mode === "home") {
-        // Soft elevated grassy terrace under NW ruin
-        ctx.fillStyle = "rgba(42,88,36,0.22)";
-        ctx.beginPath(); ctx.ellipse(2.6 * ts, 2.55 * ts, ts * 1.35, ts * 0.78, -0.1, 0, Math.PI * 2); ctx.fill();
-        const rx = 2.6 * ts, ry = 2.5 * ts;
-        ctx.fillStyle = "rgba(20,38,24,0.28)";
-        ctx.beginPath(); ctx.ellipse(rx, ry + ts * 0.18, ts * 0.72, ts * 0.34, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#9ca3af";
-        rr(ctx, rx - ts * 0.45, ry - ts * 0.48, ts * 0.18, ts * 0.56, 3); ctx.fill();
-        rr(ctx, rx + ts * 0.27, ry - ts * 0.42, ts * 0.18, ts * 0.5, 3); ctx.fill();
-        ctx.fillStyle = "#cbd5e1";
-        rr(ctx, rx - ts * 0.52, ry - ts * 0.62, ts * 1.04, ts * 0.16, 4); ctx.fill();
-        ctx.fillStyle = "rgba(56,189,248,0.65)";
-        ctx.beginPath(); ctx.arc(rx, ry - ts * 0.54, 4, 0, Math.PI * 2); ctx.fill();
-
-        // Sparkling meadow stream winding south into the waterfall + arched timber footbridge!
-        ctx.save();
-        ctx.strokeStyle = "#38bdf8";
-        ctx.lineCap = "round";
-        ctx.lineWidth = ts * 0.42;
-        ctx.beginPath();
-        ctx.moveTo(3.4 * ts, 5.2 * ts);
-        ctx.quadraticCurveTo(3.8 * ts, 7.1 * ts, 4.2 * ts, 9.1 * ts);
-        ctx.stroke();
-        ctx.strokeStyle = "rgba(224,242,254,0.45)";
-        ctx.lineWidth = ts * 0.14;
-        ctx.beginPath();
-        ctx.moveTo(3.4 * ts, 5.2 * ts);
-        ctx.quadraticCurveTo(3.8 * ts, 7.1 * ts, 4.2 * ts, 9.1 * ts);
-        ctx.stroke();
-        // Arched wooden footbridge crossing stream
-        ctx.fillStyle = "#7c4a26";
-        ctx.strokeStyle = "#3b2312";
-        ctx.lineWidth = 2;
-        rr(ctx, 3.4 * ts, 6.72 * ts, ts * 0.85, ts * 0.42, 6); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#a66f3e";
-        for (let i = 0; i < 4; i++) ctx.fillRect(3.48 * ts + i * ts * 0.18, 6.76 * ts, ts * 0.12, ts * 0.34);
-        ctx.restore();
-
-        // Sunlit golden wheat farm patch (tended by the Farmer citizen, clear of tree at 11,6!)
-        const fx = 12.12 * ts, fy = 6.02 * ts, fw = ts * 1.65, fh = ts * 1.12;
-        ctx.fillStyle = "#6e4e2d";
-        ctx.strokeStyle = "#4d351c";
-        ctx.lineWidth = 3;
-        rr(ctx, fx, fy, fw, fh, 10); ctx.fill(); ctx.stroke();
-        for (let row = 0; row < 4; row++) {
-          ctx.fillStyle = row % 2 === 0 ? "#facc15" : "#eab308";
-          for (let col = 0; col < 7; col++) {
-            const wx = fx + 14 + col * (fw - 28) / 6;
-            const wy = fy + 12 + row * (fh - 24) / 3;
-            ctx.beginPath(); ctx.ellipse(wx, wy, 6, 4, 0.25, 0, Math.PI * 2); ctx.fill();
+      if (imm) {
+        // Subtle recessed stone tower build-pads right beside chokepoint bends!
+        (this.sim.buildPads || []).forEach((bp) => {
+          const px = (bp.x + 0.5) * ts, py = (bp.y + 0.5) * ts;
+          ctx.fillStyle = "rgba(241,245,249,0.22)";
+          ctx.strokeStyle = "rgba(250,204,21,0.45)";
+          ctx.lineWidth = 2;
+          rr(ctx, px - ts * 0.4, py - ts * 0.4, ts * 0.8, ts * 0.8, 9);
+          ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = "rgba(255,255,255,0.28)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(px, py, ts * 0.22, 0, Math.PI * 2); ctx.stroke();
+        });
+        // Stone Enemy Portal Gateways along 'S' spawn points (NO ocean docks!)
+        for (let gy = 0; gy < this.sim.rows; gy++) {
+          for (let gx = 0; gx < this.sim.cols; gx++) {
+            if (this.sim.getTile(gx, gy) !== "S") continue;
+            const x = gx * ts, y = gy * ts;
+            ctx.fillStyle = "rgba(225,29,72,0.26)";
+            rr(ctx, x + 3, y + 3, ts - 6, ts - 6, 8); ctx.fill();
+            ctx.fillStyle = pal.cliff2;
+            ctx.fillRect(x + 4, y + 2, 10, ts - 4);
+            ctx.fillStyle = "#e11d48";
+            ctx.beginPath(); ctx.moveTo(x + 14, y + 10); ctx.lineTo(x + 36, y + 18); ctx.lineTo(x + 14, y + 26); ctx.closePath(); ctx.fill();
           }
         }
-        // Wooden fence posts around farm edge
-        ctx.fillStyle = "#5c3a1e";
-        for (let i = 0; i <= 4; i++) {
-          ctx.fillRect(fx + i * (fw / 4) - 3, fy - 5, 6, 10);
-          ctx.fillRect(fx + i * (fw / 4) - 3, fy + fh - 5, 6, 10);
-        }
-      }
+        ctx.restore();
+      } else {
+        // Ancient Sunstone Ruin landmark in the northwest grove + Golden Wheat Farm + Stream feeding southern waterfall!
+        if (this.sim.mode === "home") {
+          ctx.fillStyle = "rgba(42,88,36,0.22)";
+          ctx.beginPath(); ctx.ellipse(2.6 * ts, 2.55 * ts, ts * 1.35, ts * 0.78, -0.1, 0, Math.PI * 2); ctx.fill();
+          const rx = 2.6 * ts, ry = 2.5 * ts;
+          ctx.fillStyle = "rgba(20,38,24,0.28)";
+          ctx.beginPath(); ctx.ellipse(rx, ry + ts * 0.18, ts * 0.72, ts * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#9ca3af";
+          rr(ctx, rx - ts * 0.45, ry - ts * 0.48, ts * 0.18, ts * 0.56, 3); ctx.fill();
+          rr(ctx, rx + ts * 0.27, ry - ts * 0.42, ts * 0.18, ts * 0.5, 3); ctx.fill();
+          ctx.fillStyle = "#cbd5e1";
+          rr(ctx, rx - ts * 0.52, ry - ts * 0.62, ts * 1.04, ts * 0.16, 4); ctx.fill();
+          ctx.fillStyle = "rgba(56,189,248,0.65)";
+          ctx.beginPath(); ctx.arc(rx, ry - ts * 0.54, 4, 0, Math.PI * 2); ctx.fill();
 
-      // Soft cliff-rim hanging emerald vines
-      ctx.fillStyle = pal.deep;
-      for (let i = 0; i < 14; i++) {
-        const vx = (2.2 + i * 0.9) * ts;
-        const vy = (this.sim.rows - 1.05) * ts;
-        ctx.beginPath(); ctx.arc(vx, vy, ts * 0.16, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
-
-      // 5. Wooden Harbor Docks & Piers along 'S' spawn points
-      for (let gy = 0; gy < this.sim.rows; gy++) {
-        for (let gx = 0; gx < this.sim.cols; gx++) {
-          if (this.sim.getTile(gx, gy) !== "S") continue;
-          const x = gx * ts, y = gy * ts;
-          ctx.fillStyle = "rgba(8,36,52,0.4)";
-          rr(ctx, x + 2, y + 6, ts - 4, ts - 2, 6); ctx.fill();
-          ctx.fillStyle = "#6e4323";
-          rr(ctx, x + 4, y + 2, ts - 8, ts - 4, 5); ctx.fill();
+          ctx.save();
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineCap = "round";
+          ctx.lineWidth = ts * 0.42;
+          ctx.beginPath();
+          ctx.moveTo(3.4 * ts, 5.2 * ts);
+          ctx.quadraticCurveTo(3.8 * ts, 7.1 * ts, 4.2 * ts, 9.1 * ts);
+          ctx.stroke();
+          ctx.strokeStyle = "rgba(224,242,254,0.45)";
+          ctx.lineWidth = ts * 0.14;
+          ctx.beginPath();
+          ctx.moveTo(3.4 * ts, 5.2 * ts);
+          ctx.quadraticCurveTo(3.8 * ts, 7.1 * ts, 4.2 * ts, 9.1 * ts);
+          ctx.stroke();
+          ctx.fillStyle = "#7c4a26";
+          ctx.strokeStyle = "#3b2312";
+          ctx.lineWidth = 2;
+          rr(ctx, 3.4 * ts, 6.72 * ts, ts * 0.85, ts * 0.42, 6); ctx.fill(); ctx.stroke();
           ctx.fillStyle = "#a66f3e";
-          for (let p = 0; p < 5; p++) ctx.fillRect(x + 7, y + 5 + p * (ts / 5.2), ts - 14, ts / 7.5);
-          ctx.fillStyle = "#4d2f18";
-          ctx.beginPath(); ctx.arc(x + 9, y + 9, 4, 0, Math.PI * 2); ctx.arc(x + ts - 9, y + 9, 4, 0, Math.PI * 2);
-          ctx.arc(x + 9, y + ts - 9, 4, 0, Math.PI * 2); ctx.arc(x + ts - 9, y + ts - 9, 4, 0, Math.PI * 2); ctx.fill();
-        }
-      }
+          for (let i = 0; i < 4; i++) ctx.fillRect(3.48 * ts + i * ts * 0.18, 6.76 * ts, ts * 0.12, ts * 0.34);
+          ctx.restore();
 
-      // Soft rim highlight on top coastline
-      ctx.strokeStyle = "rgba(255,255,240,0.22)";
-      ctx.lineWidth = 3;
-      this.traceIslandBlob(ctx, ts, -ts * 0.04, seed);
-      ctx.stroke();
+          const fx = 12.12 * ts, fy = 6.02 * ts, fw = ts * 1.65, fh = ts * 1.12;
+          ctx.fillStyle = "#6e4e2d";
+          ctx.strokeStyle = "#4d351c";
+          ctx.lineWidth = 3;
+          rr(ctx, fx, fy, fw, fh, 10); ctx.fill(); ctx.stroke();
+          for (let row = 0; row < 4; row++) {
+            ctx.fillStyle = row % 2 === 0 ? "#facc15" : "#eab308";
+            for (let col = 0; col < 7; col++) {
+              const wx = fx + 14 + col * (fw - 28) / 6;
+              const wy = fy + 12 + row * (fh - 24) / 3;
+              ctx.beginPath(); ctx.ellipse(wx, wy, 6, 4, 0.25, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+          ctx.fillStyle = "#5c3a1e";
+          for (let i = 0; i <= 4; i++) {
+            ctx.fillRect(fx + i * (fw / 4) - 3, fy - 5, 6, 10);
+            ctx.fillRect(fx + i * (fw / 4) - 3, fy + fh - 5, 6, 10);
+          }
+        }
+
+        ctx.fillStyle = pal.deep;
+        for (let i = 0; i < 14; i++) {
+          const vx = (2.2 + i * 0.9) * ts;
+          const vy = (this.sim.rows - 1.05) * ts;
+          ctx.beginPath(); ctx.arc(vx, vy, ts * 0.16, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+
+        for (let gy = 0; gy < this.sim.rows; gy++) {
+          for (let gx = 0; gx < this.sim.cols; gx++) {
+            if (this.sim.getTile(gx, gy) !== "S") continue;
+            const x = gx * ts, y = gy * ts;
+            ctx.fillStyle = "rgba(8,36,52,0.4)";
+            rr(ctx, x + 2, y + 6, ts - 4, ts - 2, 6); ctx.fill();
+            ctx.fillStyle = "#6e4323";
+            rr(ctx, x + 4, y + 2, ts - 8, ts - 4, 5); ctx.fill();
+            ctx.fillStyle = "#a66f3e";
+            for (let p = 0; p < 5; p++) ctx.fillRect(x + 7, y + 5 + p * (ts / 5.2), ts - 14, ts / 7.5);
+            ctx.fillStyle = "#4d2f18";
+            ctx.beginPath(); ctx.arc(x + 9, y + 9, 4, 0, Math.PI * 2); ctx.arc(x + ts - 9, y + 9, 4, 0, Math.PI * 2);
+            ctx.arc(x + 9, y + ts - 9, 4, 0, Math.PI * 2); ctx.arc(x + ts - 9, y + ts - 9, 4, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        ctx.strokeStyle = "rgba(255,255,240,0.22)";
+        ctx.lineWidth = 3;
+        this.traceIslandBlob(ctx, ts, -ts * 0.04, seed);
+        ctx.stroke();
+      }
 
       ctx.restore();
     }
@@ -5749,31 +6633,39 @@ body.modal-open.tut-open .toast { top: 14px; }
         ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
       }
 
-      // 1. Rich Sunlit-to-Twilight Ocean Backdrop
-      const seaGrad = ctx.createLinearGradient(0, 0, 0, this.viewH);
-      seaGrad.addColorStop(0, nightAmt > 0.5 ? "#123f60" : "#1ca0cc");
-      seaGrad.addColorStop(0.55, nightAmt > 0.5 ? "#0d2d47" : "#12759e");
-      seaGrad.addColorStop(1, nightAmt > 0.5 ? "#091e30" : "#0b4e6e");
-      ctx.fillStyle = seaGrad;
-      ctx.fillRect(0, 0, this.viewW, this.viewH);
+      const imm = !!s.immersive;
+      if (imm) {
+        // Fill background strictly with matching biome earth color (zero blue ocean flash!)
+        const edgeBg = { meadow: "#437d32", emerald: "#34692b", forest: "#315e2a", frozen: "#b9d4ec", desert: "#b58240", highland: "#3d5e35", volcanic: "#2e201c", ash: "#47372b", haunted: "#1e2e28", coastal: "#437d35", ruins: "#34523f", capital: "#324f31", storm: "#284045" };
+        ctx.fillStyle = edgeBg[biome] || "#34692b";
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
+      } else {
+        // 1. Rich Sunlit-to-Twilight Ocean Backdrop
+        const seaGrad = ctx.createLinearGradient(0, 0, 0, this.viewH);
+        seaGrad.addColorStop(0, nightAmt > 0.5 ? "#123f60" : "#1ca0cc");
+        seaGrad.addColorStop(0.55, nightAmt > 0.5 ? "#0d2d47" : "#12759e");
+        seaGrad.addColorStop(1, nightAmt > 0.5 ? "#091e30" : "#0b4e6e");
+        ctx.fillStyle = seaGrad;
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
 
-      // Gentle ocean wave glints
-      ctx.strokeStyle = `rgba(255,255,255,${nightAmt > 0.5 ? 0.08 : 0.16})`;
-      ctx.lineWidth = 2;
-      const glintCount = balanced ? 14 : 28;
-      for (let i = 0; i < glintCount; i++) {
-        const wx = ((i * 173 + t * (14 + (i % 4) * 5)) % (this.viewW + 140)) - 70;
-        const wy = (i * 97) % this.viewH;
-        const wl = 24 + (i % 5) * 16;
-        ctx.beginPath(); ctx.moveTo(wx, wy); ctx.quadraticCurveTo(wx + wl * 0.5, wy - 4, wx + wl, wy); ctx.stroke();
+        // Gentle ocean wave glints
+        ctx.strokeStyle = `rgba(255,255,255,${nightAmt > 0.5 ? 0.08 : 0.16})`;
+        ctx.lineWidth = 2;
+        const glintCount = balanced ? 14 : 28;
+        for (let i = 0; i < glintCount; i++) {
+          const wx = ((i * 173 + t * (14 + (i % 4) * 5)) % (this.viewW + 140)) - 70;
+          const wy = (i * 97) % this.viewH;
+          const wl = 24 + (i % 5) * 16;
+          ctx.beginPath(); ctx.moveTo(wx, wy); ctx.quadraticCurveTo(wx + wl * 0.5, wy - 4, wx + wl, wy); ctx.stroke();
+        }
+
+        // Merchant caravel ship cruising across the sea horizon!
+        if (s.ship) this.drawShip(s.ship, t);
       }
 
-      // Merchant caravel ship cruising across the sea horizon!
-      if (s.ship) this.drawShip(s.ship, t);
-
-      // Soft drifting cloud shadows over ocean
+      // Soft drifting cloud shadows
       if (!balanced) {
-        ctx.fillStyle = "rgba(255,255,255,0.12)";
+        ctx.fillStyle = imm ? "rgba(15,23,42,0.06)" : "rgba(255,255,255,0.12)";
         for (let c = 0; c < 4; c++) {
           const cx = ((c * 340 + t * (11 + c * 3)) % (this.viewW + 260)) - 130;
           const cy = 90 + c * (this.viewH * 0.22);
@@ -5781,26 +6673,26 @@ body.modal-open.tut-open .toast { top: 14px; }
         }
       }
 
-      // Animated breathing sea-foam ring around the organic island
       const scale = ts / 64;
-      ctx.save();
-      ctx.translate(this.offsetX, this.offsetY);
-      ctx.scale(scale, scale);
-      ctx.fillStyle = `rgba(220,250,255,${0.26 + Math.sin(t * 2.1) * 0.08})`;
-      this.traceIslandBlob(ctx, 64, 15 + Math.sin(t * 2.1) * 4, biome === "meadow" ? 1.2 : (biome === "ash" ? 4.4 : 2.8));
-      ctx.fill();
-      ctx.restore();
+      if (!imm) {
+        ctx.save();
+        ctx.translate(this.offsetX, this.offsetY);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = `rgba(220,250,255,${0.26 + Math.sin(t * 2.1) * 0.08})`;
+        this.traceIslandBlob(ctx, 64, 15 + Math.sin(t * 2.1) * 4, biome === "meadow" ? 1.2 : (biome === "ash" ? 4.4 : 2.8));
+        ctx.fill();
+        ctx.restore();
+      }
 
-      // 2. Blit Offscreen Painted Organic Island Cache!
-      const padPx = 42 * scale;
+      // 2. Blit Offscreen Painted Terrain Cache!
+      const padPx = (imm ? 0 : 42) * scale;
       ctx.drawImage(this.terrainCache, this.offsetX - padPx, this.offsetY - padPx, this.terrainCache.width * scale, this.terrainCache.height * scale);
 
-      // 3. Animated Cascading Waterfall along the Southern Cliffside + Rising Foam Mist!
-      this.drawWaterfall(4.2, 8.95, t);
-
-      // 4. Bobbing Fishing Boat moored beside the Southern Pier & Spinning Windmill by Wheat Farm!
-      this.drawFishingBoat(8.75, 9.25, t, nightAmt);
-      if (s.mode === "home") this.drawWindmill(12.95, 5.75, t);
+      if (!imm) {
+        this.drawWaterfall(4.2, 8.95, t);
+        this.drawFishingBoat(8.75, 9.25, t, nightAmt);
+        if (s.mode === "home") this.drawWindmill(12.95, 5.75, t);
+      }
       // Scorched rubble scars under destroyed buildings
       s.buildings.forEach((b) => {
         if (b.hp > 0) return;
@@ -5957,8 +6849,9 @@ body.modal-open.tut-open .toast { top: 14px; }
 
       // 10. Depth-Sorted Drawables (Guardians roam inside physical biome habitats!)
       const drawList = [];
-      if (s.mode === "home" && M.PEDESTAL_SPOTS) {
-        M.PEDESTAL_SPOTS.forEach((sp, i) => {
+      if (s.mode === "home") {
+        const peds = s.activePedestalSpots ? s.activePedestalSpots() : (M.PEDESTAL_SPOTS || []);
+        peds.forEach((sp, i) => {
           const gid = s.save.pedestals && s.save.pedestals[i];
           const g = gid ? s.guardianDef(gid) : null;
           drawList.push({ y: sp.y + 0.35, fn: () => this.drawPedestal(sp.x + 0.5, sp.y + 0.5, g, t + i * 1.4, gid ? s.guardianEvo(gid) : 1) });
@@ -5968,7 +6861,9 @@ body.modal-open.tut-open .toast { top: 14px; }
         drawList.push({ y: 4.9, fn: () => this.drawPedestal(8.5, 4.5, g, t, 1) });
       }
       if (s.mode === "home") {
-        [{ x: 6.1, y: 3.1 }, { x: 8.9, y: 3.1 }, { x: 6.1, y: 5.9 }, { x: 8.9, y: 5.9 }].forEach((ln) => {
+        const kp = s.getKeep ? s.getKeep("player") : null;
+        const lx = kp ? kp.x : 7.5, ly = kp ? kp.y : 4.5;
+        [{ x: lx - 1.4, y: ly - 1.4 }, { x: lx + 1.4, y: ly - 1.4 }, { x: lx - 1.4, y: ly + 1.4 }, { x: lx + 1.4, y: ly + 1.4 }].forEach((ln) => {
           drawList.push({ y: ln.y, fn: () => this.drawLantern(ln.x, ln.y, t, Math.max(nightAmt, duskAmt)) });
         });
         s.villagers.forEach((v) => drawList.push({ y: v.y, fn: () => this.drawVillager(v, t, nightAmt) }));
@@ -7669,26 +8564,36 @@ body.modal-open.tut-open .toast { top: 14px; }
       if (!this.ok) return;
       const portrait = this.viewW < this.viewH;
       const cx = this.sim.cols / 2, cy = this.sim.rows / 2;
-      const maxPanX = portrait ? 5.6 : 4.8;
-      const maxPanY = portrait ? 4.4 : 3.8;
+      const maxPanX = this.sim.immersive ? Math.max(0, (this.sim.cols * 0.24) * (1 - 1 / Math.max(1, this.zoom))) + 1.2 : (portrait ? 5.6 : 4.8);
+      const maxPanY = this.sim.immersive ? Math.max(0, (this.sim.rows * 0.22) * (1 - 1 / Math.max(1, this.zoom))) + 0.8 : (portrait ? 4.4 : 3.8);
       this.camX = Math.max(cx - maxPanX, Math.min(cx + maxPanX, this.camX));
       this.camY = Math.max(cy - maxPanY, Math.min(cy + maxPanY, this.camY));
 
-      // Exact FOV framing so battlefield fills the FULL viewport on both desktop & portrait Android!
+      // Exact FOV framing: edge-to-edge battlefield in Immersive Mode vs full island view in Normal Mode!
       const halfTan = Math.tan((this.camera.fov * 0.5 * Math.PI) / 180);
-      const fitW = 8.9 / Math.max(0.18, halfTan * this.camera.aspect);
-      const fitH = 6.9 / halfTan;
-      const baseDist = portrait ? Math.min(58, Math.max(fitW, fitH)) : Math.max(12.2, Math.min(15.2, fitH * 0.92));
-      const dist = Math.max(8.0, Math.min(60, baseDist / this.zoom));
-      const pitch = portrait ? 1.05 : 0.88;
-      this.camera.position.set(
-        this.camX,
-        Math.sin(pitch) * dist,
-        this.camY + Math.cos(pitch) * dist
-      );
-      this.camera.lookAt(this.camX, 0, this.camY);
+      if (this.sim.immersive) {
+        const pitch = 1.06; // crisp tactical TD aerial angle showing all 4 screen edges cleanly!
+        const fitH = ((this.sim.rows * 0.49) / halfTan);
+        const fitW = ((this.sim.cols * 0.49) / Math.max(0.18, halfTan * this.camera.aspect));
+        const baseDist = Math.min(fitH, fitW) * 0.99;
+        const dist = Math.max(7.2, Math.min(34, baseDist / this.zoom));
+        this.camera.position.set(this.camX, Math.sin(pitch) * dist, this.camY + Math.cos(pitch) * dist);
+        this.camera.lookAt(this.camX, 0, this.camY);
+      } else {
+        const fitW = 8.9 / Math.max(0.18, halfTan * this.camera.aspect);
+        const fitH = 6.9 / halfTan;
+        const baseDist = portrait ? Math.min(58, Math.max(fitW, fitH)) : Math.max(12.2, Math.min(15.2, fitH * 0.92));
+        const dist = Math.max(8.0, Math.min(60, baseDist / this.zoom));
+        const pitch = portrait ? 1.05 : 0.88;
+        this.camera.position.set(
+          this.camX,
+          Math.sin(pitch) * dist,
+          this.camY + Math.cos(pitch) * dist
+        );
+        this.camera.lookAt(this.camX, 0, this.camY);
+      }
       this.camera.updateMatrixWorld(true);
-      this.tileSize = Math.max(20, Math.min(96, (this.viewW / 16) * this.zoom * (portrait ? 1.1 : 1.0)));
+      this.tileSize = Math.max(20, Math.min(96, (this.viewW / this.sim.cols) * this.zoom * (portrait ? 1.1 : 1.0)));
     }
 
     panBy(dxPx, dyPx) {
@@ -7702,14 +8607,14 @@ body.modal-open.tut-open .toast { top: 14px; }
 
     zoomBy(mult) {
       if (this.fallback) { this.fallback.zoomBy(mult); return; }
-      this.zoom = Math.max(0.62, Math.min(2.35, this.zoom * mult));
+      this.zoom = Math.max(this.sim.immersive ? 1.0 : 0.62, Math.min(2.35, this.zoom * mult));
       this.updateProjection();
     }
 
     recenter() {
       if (this.fallback) { this.fallback.recenter(); return; }
       this.camX = this.sim.cols / 2;
-      this.camY = this.sim.rows / 2 + 0.15;
+      this.camY = this.sim.rows / 2 + (this.sim.immersive ? 0 : 0.15);
       this.zoom = 1.0;
       this.updateProjection();
     }
@@ -7770,41 +8675,81 @@ body.modal-open.tut-open .toast { top: 14px; }
       this.windmillSails = null;
 
       this.waterMat.color.setHex(pal.water);
-      this.scene.background.setHex(pal.sky);
-      this.scene.fog.color.setHex(pal.fog);
+      this.waterMesh.visible = !this.sim.immersive;
+      this.scene.background.setHex(this.sim.immersive ? pal.grass : pal.sky);
+      this.scene.fog.color.setHex(this.sim.immersive ? pal.grass : pal.fog);
+      this.scene.fog.density = this.sim.immersive ? 0.002 : 0.0045;
 
       const cx = this.sim.cols / 2, cz = this.sim.rows / 2;
 
-      // 1. Coral shallows glow halo sitting just above ocean
-      const reefGeo = new THREE.ShapeGeometry(this.makeBlobShape(THREE, 0.72, seed));
-      reefGeo.rotateX(Math.PI / 2);
-      const reef = new THREE.Mesh(reefGeo, new THREE.MeshBasicMaterial({ color: pal.reef, transparent: true, opacity: 0.28, side: THREE.DoubleSide }));
-      reef.position.set(cx, -0.26, cz);
-      this.terrainGroup.add(reef);
+      if (this.sim.immersive) {
+        // FULL-BLEED EDGE-TO-EDGE 3D BATTLEFIELD GROUND (no ocean, no beach, natural cliff/forest walls!)
+        const ground = new THREE.Mesh(
+          new THREE.PlaneGeometry(this.sim.cols + 26, this.sim.rows + 18),
+          new THREE.MeshStandardMaterial({ color: pal.grass, roughness: 0.94, metalness: 0.0 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.set(cx, -0.02, cz);
+        ground.receiveShadow = true;
+        this.terrainGroup.add(ground);
 
-      // 2. Stratified rocky cliff drop (strictly below sand & grass!)
-      const cliffGeo = new THREE.ExtrudeGeometry(this.makeBlobShape(THREE, 0.16, seed), { depth: 0.72, bevelEnabled: false });
-      cliffGeo.rotateX(Math.PI / 2);
-      const cliff = new THREE.Mesh(cliffGeo, new THREE.MeshStandardMaterial({ color: pal.cliff, roughness: 0.92, flatShading: true }));
-      cliff.position.set(cx, -0.11, cz);
-      cliff.receiveShadow = true;
-      this.terrainGroup.add(cliff);
+        // Biome cliff/mountain ridge blocks around border tiles (leaving 'S' portals clear!)
+        const cliffMat = new THREE.MeshStandardMaterial({ color: pal.cliff, roughness: 0.95, metalness: 0.0, flatShading: true });
+        const ridgeGeo = new THREE.DodecahedronGeometry(0.68, 0);
+        for (let gy = 0; gy < this.sim.rows; gy++) {
+          for (let gx = 0; gx < this.sim.cols; gx++) {
+            const isRim = (gx === 0 || gx === this.sim.cols - 1 || gy === 0 || gy === this.sim.rows - 1);
+            if (isRim && this.sim.getTile(gx, gy) === "T") {
+              const r = new THREE.Mesh(ridgeGeo, cliffMat);
+              r.scale.set(1.15, 0.55 + hash(gx * 5 + gy * 11) * 0.65, 1.1);
+              r.position.set(gx + 0.5, 0.14, gy + 0.5);
+              r.rotation.y = hash(gx + gy) * Math.PI;
+              r.receiveShadow = true; r.castShadow = true;
+              this.terrainGroup.add(r);
+            }
+          }
+        }
+        // Subtle recessed stone build-pad discs at strategic chokepoint corners
+        const padMat = new THREE.MeshStandardMaterial({ color: pal.road, roughness: 0.88, metalness: 0.0, transparent: true, opacity: 0.72 });
+        const padGeo = new THREE.CylinderGeometry(0.42, 0.46, 0.04, 16);
+        (this.sim.buildPads || []).forEach((bp) => {
+          const pd = new THREE.Mesh(padGeo, padMat);
+          pd.position.set(bp.x + 0.5, 0.015, bp.y + 0.5);
+          pd.receiveShadow = true;
+          this.terrainGroup.add(pd);
+        });
+      } else {
+        // 1. Coral shallows glow halo sitting just above ocean
+        const reefGeo = new THREE.ShapeGeometry(this.makeBlobShape(THREE, 0.72, seed));
+        reefGeo.rotateX(Math.PI / 2);
+        const reef = new THREE.Mesh(reefGeo, new THREE.MeshBasicMaterial({ color: pal.reef, transparent: true, opacity: 0.28, side: THREE.DoubleSide }));
+        reef.position.set(cx, -0.26, cz);
+        this.terrainGroup.add(reef);
 
-      // 3. Golden sandy beach shelf (bevel top sits at -0.055, cleanly beneath grass top 0.00!)
-      const sandGeo = new THREE.ExtrudeGeometry(this.makeBlobShape(THREE, 0.22, seed), { depth: 0.12, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.05, bevelSegments: 2 });
-      sandGeo.rotateX(Math.PI / 2);
-      const sand = new THREE.Mesh(sandGeo, new THREE.MeshStandardMaterial({ color: pal.sand, roughness: 0.88 }));
-      sand.position.set(cx, -0.095, cz);
-      sand.receiveShadow = true;
-      this.terrainGroup.add(sand);
+        // 2. Stratified rocky cliff drop (strictly below sand & grass!)
+        const cliffGeo = new THREE.ExtrudeGeometry(this.makeBlobShape(THREE, 0.16, seed), { depth: 0.72, bevelEnabled: false });
+        cliffGeo.rotateX(Math.PI / 2);
+        const cliff = new THREE.Mesh(cliffGeo, new THREE.MeshStandardMaterial({ color: pal.cliff, roughness: 0.92, flatShading: true }));
+        cliff.position.set(cx, -0.11, cz);
+        cliff.receiveShadow = true;
+        this.terrainGroup.add(cliff);
 
-      // 4. Main grass plateau (bevelThickness=0.04 so placing at -0.04 puts top face at EXACT y = 0!)
-      const grassGeo = new THREE.ExtrudeGeometry(this.makeBlobShape(THREE, -0.04, seed), { depth: 0.14, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.06, bevelSegments: 2 });
-      grassGeo.rotateX(Math.PI / 2);
-      const grass = new THREE.Mesh(grassGeo, new THREE.MeshStandardMaterial({ color: pal.grass, roughness: 0.82 }));
-      grass.position.set(cx, -0.04, cz);
-      grass.receiveShadow = true;
-      this.terrainGroup.add(grass);
+        // 3. Golden sandy beach shelf (bevel top sits at -0.055, cleanly beneath grass top 0.00!)
+        const sandGeo = new THREE.ExtrudeGeometry(this.makeBlobShape(THREE, 0.22, seed), { depth: 0.12, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.05, bevelSegments: 2 });
+        sandGeo.rotateX(Math.PI / 2);
+        const sand = new THREE.Mesh(sandGeo, new THREE.MeshStandardMaterial({ color: pal.sand, roughness: 0.88 }));
+        sand.position.set(cx, -0.095, cz);
+        sand.receiveShadow = true;
+        this.terrainGroup.add(sand);
+
+        // 4. Main grass plateau (bevelThickness=0.04 so placing at -0.04 puts top face at EXACT y = 0!)
+        const grassGeo = new THREE.ExtrudeGeometry(this.makeBlobShape(THREE, -0.04, seed), { depth: 0.14, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.06, bevelSegments: 2 });
+        grassGeo.rotateX(Math.PI / 2);
+        const grass = new THREE.Mesh(grassGeo, new THREE.MeshStandardMaterial({ color: pal.grass, roughness: 0.82 }));
+        grass.position.set(cx, -0.04, cz);
+        grass.receiveShadow = true;
+        this.terrainGroup.add(grass);
+      }
 
       // 5. Cobblestone raised road slabs where grid === 'R' or 'S' (clearly above y=0!)
       const roadMat = new THREE.MeshStandardMaterial({ color: pal.road, roughness: 0.86 });
@@ -7827,17 +8772,19 @@ body.modal-open.tut-open .toast { top: 14px; }
         }
       }
 
-      // 6. Soft elevated hill accents around edges (non-blocking visual depth!)
-      const moundGeo = new THREE.CylinderGeometry(1.2, 1.75, 0.18, 12);
-      const moundMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(pal.grass).offsetHSL(0.01, 0.03, 0.05), roughness: 0.9 });
-      [[2.0, 2.0], [13.9, 2.2], [2.2, 7.6], [13.8, 7.8]].forEach(([mx, mz]) => {
-        const m = new THREE.Mesh(moundGeo, moundMat);
-        m.position.set(mx, 0.01, mz);
-        m.receiveShadow = true;
-        this.terrainGroup.add(m);
-      });
+      // 6. Soft elevated hill accents (Normal Mode island corners only)
+      if (!this.sim.immersive) {
+        const moundGeo = new THREE.CylinderGeometry(1.2, 1.75, 0.18, 12);
+        const moundMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(pal.grass).offsetHSL(0.01, 0.03, 0.05), roughness: 0.9 });
+        [[2.0, 2.0], [13.9, 2.2], [2.2, 7.6], [13.8, 7.8]].forEach(([mx, mz]) => {
+          const m = new THREE.Mesh(moundGeo, moundMat);
+          m.position.set(mx, 0.01, mz);
+          m.receiveShadow = true;
+          this.terrainGroup.add(m);
+        });
+      }
 
-      this.terrainKey = `${this.sim.mode}_${this.sim.raidBase ? this.sim.raidBase.id : "home"}_${biome}`;
+      this.terrainKey = `${this.sim.immersive ? `IMP_${this.sim.cols}x${this.sim.rows}` : "NORM"}_${this.sim.mode}_${this.sim.raidBase ? this.sim.raidBase.id : "home"}_${biome}`;
       this.envBuiltVersion = -1;
     }
 
@@ -7857,48 +8804,64 @@ body.modal-open.tut-open .toast { top: 14px; }
         : (biome === "highland" ? "#3f6212" : "#2f7a3e")))));
 
       // Place real 3D trees / rocks / bushes along 'T' decor tiles & organic rim (clear of Windmill & Farm!)
+      const imm = !!this.sim.immersive;
       for (let gy = 0; gy < this.sim.rows; gy++) {
         for (let gx = 0; gx < this.sim.cols; gx++) {
           const ch = this.sim.getTile(gx, gy);
           if (ch === "T") {
-            if (this.sim.mode === "home" && ((gx === 11 && gy === 2) || (gx === 11 && gy === 6))) continue;
+            if (!imm && this.sim.mode === "home" && ((gx === 11 && gy === 2) || (gx === 11 && gy === 6))) continue;
             const tree = M3.instantiate("env/tree_1.glb", {
-              height: 1.32 + hash(gx + gy) * 0.48,
+              height: imm ? (1.15 + hash(gx * 3 + gy * 7) * 0.52) : (1.32 + hash(gx + gy) * 0.48),
               rotY: hash(gx * 19 + gy) * Math.PI * 2,
               tint: treeTint, tintAmt: biome === "frozen" ? 0.62 : 0.44,
               metalness: 0.0, roughness: 0.96
             });
-            if (tree) { tree.group.position.set(gx + 0.5, 0, gy + 0.5); this.envGroup.add(tree.group); }
+            if (tree) { tree.group.position.set(gx + 0.5, imm && (gx === 0 || gx === this.sim.cols - 1 || gy === 0 || gy === this.sim.rows - 1) ? 0.06 : 0, gy + 0.5); this.envGroup.add(tree.group); }
           } else if (ch === "S" && this.sim.mode === "home") {
-            const dk = M3.instantiate("buildings/dock.glb", { size: 1.45, fitAxis: "xz", rotY: gx === 0 ? Math.PI / 2 : (gx === this.sim.cols - 1 ? -Math.PI / 2 : 0) });
-            if (dk) { dk.group.position.set(gx + 0.5, -0.06, gy + 0.5); this.envGroup.add(dk.group); }
+            if (imm) {
+              // Stone enemy gate markers with crimson banners instead of harbor docks!
+              const pillarMat = new THREE.MeshStandardMaterial({ color: palForPortal(biome), roughness: 0.85, metalness: 0.0 });
+              const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.92, 0.18), pillarMat);
+              const p2 = p1.clone();
+              p1.position.set(gx + 0.5, 0.46, gy + 0.12);
+              p2.position.set(gx + 0.5, 0.46, gy + 0.88);
+              const flag = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.28, 0.44), new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0x881337, emissiveIntensity: 0.35 }));
+              flag.position.set(gx + 0.5, 0.82, gy + 0.5);
+              this.envGroup.add(p1, p2, flag);
+            } else {
+              const dk = M3.instantiate("buildings/dock.glb", { size: 1.45, fitAxis: "xz", rotY: gx === 0 ? Math.PI / 2 : (gx === this.sim.cols - 1 ? -Math.PI / 2 : 0) });
+              if (dk) { dk.group.position.set(gx + 0.5, -0.06, gy + 0.5); this.envGroup.add(dk.group); }
+            }
           }
         }
       }
+      function palForPortal(b) { return b === "frozen" ? 0x64748b : (b === "volcanic" ? 0x3f2e28 : 0x78716c); }
 
-      // Scenic perimeter groves & boulders (kept cleanly apart from Windmill, Farm & ship orbit!)
-      const rimTrees = this.sim.mode === "home"
-        ? [[2.1, 2.3], [3.0, 1.5], [14.1, 1.5], [1.9, 7.3], [2.9, 8.2], [14.1, 8.0], [12.7, 8.4]]
-        : [[2.1, 2.0], [13.8, 2.1], [2.0, 7.6], [13.7, 7.7], [1.5, 4.6], [14.4, 4.8]];
-      rimTrees.forEach(([tx, tz], i) => {
-        const tree = M3.instantiate("env/tree_1.glb", {
-          height: 1.2 + (i % 3) * 0.28,
-          rotY: i * 1.3,
-          tint: treeTint, tintAmt: biome === "frozen" ? 0.62 : 0.44,
-          metalness: 0.0, roughness: 0.96
+      if (!imm) {
+        // Scenic perimeter groves & boulders (Normal Mode island only!)
+        const rimTrees = this.sim.mode === "home"
+          ? [[2.1, 2.3], [3.0, 1.5], [14.1, 1.5], [1.9, 7.3], [2.9, 8.2], [14.1, 8.0], [12.7, 8.4]]
+          : [[2.1, 2.0], [13.8, 2.1], [2.0, 7.6], [13.7, 7.7], [1.5, 4.6], [14.4, 4.8]];
+        rimTrees.forEach(([tx, tz], i) => {
+          const tree = M3.instantiate("env/tree_1.glb", {
+            height: 1.2 + (i % 3) * 0.28,
+            rotY: i * 1.3,
+            tint: treeTint, tintAmt: biome === "frozen" ? 0.62 : 0.44,
+            metalness: 0.0, roughness: 0.96
+          });
+          if (tree) { tree.group.position.set(tx, 0, tz); this.envGroup.add(tree.group); }
+          const bush = M3.instantiate("env/bush_1.glb", { height: 0.36, rotY: i, tint: treeTint, tintAmt: 0.38, metalness: 0.0, roughness: 0.96 });
+          if (bush) { bush.group.position.set(tx + (i % 2 === 0 ? 0.52 : -0.45), 0, tz + 0.38); this.envGroup.add(bush.group); }
         });
-        if (tree) { tree.group.position.set(tx, 0, tz); this.envGroup.add(tree.group); }
-        const bush = M3.instantiate("env/bush_1.glb", { height: 0.36, rotY: i, tint: treeTint, tintAmt: 0.38, metalness: 0.0, roughness: 0.96 });
-        if (bush) { bush.group.position.set(tx + (i % 2 === 0 ? 0.52 : -0.45), 0, tz + 0.38); this.envGroup.add(bush.group); }
-      });
 
-      [[1.5, 3.2], [14.5, 6.2], [3.8, 8.4], [11.4, 1.2]].forEach(([rx, rz], i) => {
-        const rk = M3.instantiate(`env/rock_${1 + (i % 2)}.glb`, { height: 0.42 + (i % 2) * 0.16, rotY: i * 2 });
-        if (rk) { rk.group.position.set(rx, 0, rz); this.envGroup.add(rk.group); }
-      });
+        [[1.5, 3.2], [14.5, 6.2], [3.8, 8.4], [11.4, 1.2]].forEach(([rx, rz], i) => {
+          const rk = M3.instantiate(`env/rock_${1 + (i % 2)}.glb`, { height: 0.42 + (i % 2) * 0.16, rotY: i * 2 });
+          if (rk) { rk.group.position.set(rx, 0, rz); this.envGroup.add(rk.group); }
+        });
+      }
 
-      // Home Kingdom signature living landmarks: Brightened Windmill, Framed Wheat Farm, Campfire, Ship & Boat!
-      if (this.sim.mode === "home") {
+      // Home Kingdom signature living landmarks
+      if (this.sim.mode === "home" && !imm) {
         const wm = M3.instantiate("buildings/windmill.glb", { height: 2.15, rotY: 0.4, tint: "#e6c695", tintAmt: 0.36, emissive: "#3b2310", emissiveIntensity: 0.18 });
         if (wm) { wm.group.position.set(12.2, 0, 2.5); this.envGroup.add(wm.group); this.windmillSails = wm.group; }
 
@@ -8068,6 +9031,16 @@ body.modal-open.tut-open .toast { top: 14px; }
             const wTint = b.type === "wall" && lv >= 4 ? "#334155" : enemyTint;
             const inst = glb ? M3.instantiate(glb, { height, tint: wTint, tintAmt: wTint ? 0.36 : 0, forceTint: b.team === "enemy" || (b.type === "wall" && lv >= 4) }) : null;
             if (inst) {
+              if (b.type === "wall") {
+                const wb = new THREE.Box3().setFromObject(inst.group);
+                const wSize = wb.getSize(new THREE.Vector3());
+                const maxHoriz = Math.max(wSize.x, wSize.z);
+                if (maxHoriz > 1.04) {
+                  const s = 1.04 / maxHoriz;
+                  inst.group.scale.x *= s;
+                  inst.group.scale.z *= s;
+                }
+              }
               grp.add(inst.group);
             } else {
               const box = new THREE.Mesh(
@@ -8409,7 +9382,7 @@ body.modal-open.tut-open .toast { top: 14px; }
       if (!T) return;
       const { THREE } = T;
       const slots = this.sim.mode === "home"
-        ? (M.PEDESTAL_SPOTS || []).map((sp, i) => ({ x: sp.x + 0.5, y: sp.y + 0.5, gid: (this.sim.save.pedestals || [])[i] || null, idx: i }))
+        ? (this.sim.activePedestalSpots ? this.sim.activePedestalSpots() : (M.PEDESTAL_SPOTS || [])).map((sp, i) => ({ x: sp.x + 0.5, y: sp.y + 0.5, gid: (this.sim.save.pedestals || [])[i] || null, idx: i }))
         : (this.sim.raidBase && this.sim.raidBase.guardianId ? [{ x: 8.5, y: 4.5, gid: this.sim.raidBase.guardianId, idx: 99 }] : []);
 
       const seen = new Set();
@@ -8775,19 +9748,21 @@ body.modal-open.tut-open .toast { top: 14px; }
       this.clockT += dt;
       const t = this.clockT;
 
-      // Biome switch / terrain rebuild
+      // Biome switch / immersive toggle / terrain rebuild
       const biome = this.currentBiome();
-      const tk = `${this.sim.mode}_${this.sim.raidBase ? this.sim.raidBase.id : "home"}_${biome}`;
+      const tk = `${this.sim.immersive ? `IMP_${this.sim.cols}x${this.sim.rows}` : "NORM"}_${this.sim.mode}_${this.sim.raidBase ? this.sim.raidBase.id : "home"}_${biome}`;
       if (this.terrainKey !== tk) this.rebuildTerrain(biome);
       this.syncEnvProps(t);
 
-      // Gentle sunlit ocean vertex shimmer
-      const wp = this.waterMesh.geometry.attributes.position;
-      for (let i = 0; i < wp.count; i++) {
-        const wx = wp.getX(i), wz = wp.getZ(i);
-        wp.setY(i, Math.sin(wx * 0.35 + t * 1.6) * 0.06 + Math.cos(wz * 0.32 + t * 1.3) * 0.05);
+      // Gentle sunlit ocean vertex shimmer (Normal Mode only)
+      if (this.waterMesh.visible) {
+        const wp = this.waterMesh.geometry.attributes.position;
+        for (let i = 0; i < wp.count; i++) {
+          const wx = wp.getX(i), wz = wp.getZ(i);
+          wp.setY(i, Math.sin(wx * 0.35 + t * 1.6) * 0.06 + Math.cos(wz * 0.32 + t * 1.3) * 0.05);
+        }
+        wp.needsUpdate = true;
       }
-      wp.needsUpdate = true;
 
       // Ambient sailing ship on safe open-water elliptical orbit outside island reef & trees!
       if (this.shipNode) {
@@ -9253,6 +10228,8 @@ body.modal-open.tut-open .toast { top: 14px; }
   let customLoadout = { knight: 5, archer: 4, giant: 2, mage: 2 };
   let dropSession = null;
   let toastTimer = null;
+  let immBuildOpen = true;
+  let lastSimPhase = "build";
   let sim = null;
   let ren = null;
 
@@ -9301,8 +10278,13 @@ body.modal-open.tut-open .toast { top: 14px; }
     if (root) {
       const sc = Number(st.uiScale) || 1;
       $("hudTop").style.fontSize = `${Math.round(sc * 100)}%`;
-      $("hudBottom").style.transform = `translateX(-50%) scale(${sc})`;
-      $("hudBottom").style.transformOrigin = "bottom center";
+      if (sim.immersive) {
+        $("hudBottom").style.transform = sc === 1 ? "" : `scale(${sc})`;
+        $("hudBottom").style.transformOrigin = "bottom left";
+      } else {
+        $("hudBottom").style.transform = `translateX(-50%) scale(${sc})`;
+        $("hudBottom").style.transformOrigin = "bottom center";
+      }
     }
   }
 
@@ -9489,6 +10471,7 @@ body.modal-open.tut-open .toast { top: 14px; }
       A.tap();
       selectedBuildingId = b.id;
       ren.selectedTile = { gx: b.gx, gy: b.gy };
+      if (sim.immersive && window.innerWidth <= 960) immBuildOpen = false;
       syncUI();
       return;
     }
@@ -9588,15 +10571,56 @@ body.modal-open.tut-open .toast { top: 14px; }
     $("btnSpeed").textContent = `${sim.speedMult}×`;
     $("btnSpeed").classList.toggle("fast", sim.speedMult > 1);
 
-    // Bottom Docks
-    $("buildDock").classList.toggle("hidden", isRaid || sim.phase === "wave");
-    $("waveDock").classList.toggle("hidden", isRaid || sim.phase !== "wave");
+    // Bottom Docks & Immersive Fullscreen Landscape HUD
+    const inGame = $("titleOverlay").classList.contains("hidden");
+    const isImm = !!sim.immersive && inGame && !isRaid;
+    if (sim.phase !== lastSimPhase) {
+      if (sim.phase === "wave") immBuildOpen = false;
+      else if (sim.phase === "build") immBuildOpen = true;
+      lastSimPhase = sim.phase;
+    }
+    document.body.classList.toggle("immersive-mode", isImm);
+    document.body.classList.toggle("imm-build-open", isImm && immBuildOpen);
+
+    const fsBtn = $("btnFullscreen");
+    if (fsBtn) {
+      fsBtn.classList.toggle("active", !!sim.immersive);
+      fsBtn.textContent = sim.immersive ? "⤢" : "⛶";
+      fsBtn.title = sim.immersive ? "Exit Immersive Fullscreen" : "Immersive Fullscreen Battlefield";
+    }
+
+    const immTop = $("immTopCenter");
+    if (immTop) {
+      immTop.classList.toggle("hidden", !isImm);
+      if (isImm) {
+        $("immWaveLbl").textContent = `WAVE ${sim.save.wave}`;
+        const liveLeft = sim.units.filter((u) => u.team === "enemy").length + sim.spawnQueue.length;
+        const upcoming = sim.peekNextWave ? ((sim.peekNextWave().spawns || []).length) : 0;
+        $("immEnemyLbl").textContent = sim.phase === "wave" ? `${liveLeft} FOES` : `${upcoming} INCOMING`;
+        $("immFieldTag").textContent = `${sim.cols}×${sim.rows}`;
+      }
+    }
+    const immToggle = $("btnImmBuildToggle");
+    if (immToggle) immToggle.classList.toggle("hidden", !isImm);
+    const immPod = $("immActionPod");
+    if (immPod) {
+      immPod.classList.toggle("hidden", !isImm);
+      if (isImm) {
+        $("btnImmStartWave").classList.toggle("hidden", sim.phase === "wave");
+        $("immSkillPod").classList.toggle("hidden", sim.phase !== "wave");
+        $("immWaveBtnSub").textContent = `WAVE ${sim.save.wave}`;
+      }
+    }
+
+    const showBuildDock = !isRaid && (sim.phase === "build" || (isImm && immBuildOpen));
+    $("buildDock").classList.toggle("hidden", !showBuildDock);
+    $("waveDock").classList.toggle("hidden", isRaid || isImm || sim.phase !== "wave");
     $("raidDock").classList.toggle("hidden", !isRaid);
 
     const selActive = !!(selectedBuildingId && !isRaid && sim.buildings.some((b) => b.id === selectedBuildingId && b.hp > 0));
     const wpEl = $("wavePreview");
     if (wpEl) {
-      const showWp = !isRaid && sim.phase === "build" && !selActive && $("titleOverlay").classList.contains("hidden");
+      const showWp = !isRaid && sim.phase === "build" && !selActive && inGame && (!isImm || immBuildOpen);
       wpEl.classList.toggle("hidden", !showWp);
       if (showWp && sim.peekNextWave) {
         const w = sim.peekNextWave();
@@ -9622,7 +10646,7 @@ body.modal-open.tut-open .toast { top: 14px; }
       }
     }
 
-    if (!isRaid && sim.phase === "build") {
+    if (showBuildDock) {
       $("waveBtnSub").textContent = `WAVE ${sim.save.wave}`;
       $("buildCatTabs").querySelectorAll(".cat-tab").forEach((tb) => {
         tb.classList.toggle("active", tb.dataset.cat === buildCat);
@@ -9661,12 +10685,17 @@ body.modal-open.tut-open .toast { top: 14px; }
         btn.classList.toggle("active", selectedBuildType === id);
         btn.classList.toggle("poor", sim.save.gold < d.cost);
       });
-    } else if (!isRaid && sim.phase === "wave") {
+    }
+    if (!isRaid && sim.phase === "wave") {
       const left = sim.units.filter((u) => u.team === "enemy").length + sim.spawnQueue.length;
       const hd = sim.currentHeroDef();
+      const dashTxt = sim.dashCd > 0 ? `${sim.dashCd.toFixed(1)}s` : hd.skillName.split(" ")[0];
+      const metTxt = sim.meteorCd > 0 ? `${sim.meteorCd.toFixed(1)}s` : (targetingMeteor ? "TAP MAP!" : "METEOR");
+      const rageTxt = sim.rageCd > 0 ? `${sim.rageCd.toFixed(1)}s` : "RAGE";
       $("enemiesLeft").textContent = String(left);
-      $("dashLabel").textContent = sim.dashCd > 0 ? `${sim.dashCd.toFixed(1)}s` : hd.skillName.split(" ")[0];
+      $("dashLabel").textContent = dashTxt;
       $("btnDash").disabled = sim.dashCd > 0;
+      if ($("immDashLbl")) { $("immDashLbl").textContent = dashTxt; $("btnImmDash").disabled = sim.dashCd > 0; }
       // Individual controls & cooldowns for EVERY additional deployed Hero (in-place keyed update!)
       const strip = $("heroSkillStrip");
       if (strip) {
@@ -9694,11 +10723,13 @@ body.modal-open.tut-open .toast { top: 14px; }
           b.querySelector(".sh-hp").style.width = `${Math.max(0, Math.round((sh.hp / sh.maxHp) * 100))}%`;
         });
       }
-      $("meteorLabel").textContent = sim.meteorCd > 0 ? `${sim.meteorCd.toFixed(1)}s` : (targetingMeteor ? "TAP MAP!" : "METEOR");
+      $("meteorLabel").textContent = metTxt;
       $("btnMeteor").disabled = sim.meteorCd > 0;
       $("btnMeteor").classList.toggle("active", targetingMeteor);
-      $("rageLabel").textContent = sim.rageCd > 0 ? `${sim.rageCd.toFixed(1)}s` : "RAGE";
+      if ($("immMetLbl")) { $("immMetLbl").textContent = metTxt; $("btnImmMeteor").disabled = sim.meteorCd > 0; $("btnImmMeteor").classList.toggle("active", targetingMeteor); }
+      $("rageLabel").textContent = rageTxt;
       $("btnRage").disabled = sim.rageCd > 0;
+      if ($("immRagLbl")) { $("immRagLbl").textContent = rageTxt; $("btnImmRage").disabled = sim.rageCd > 0; }
     } else if (isRaid) {
       const rc = $("raidCards");
       const hd = sim.currentHeroDef();
@@ -10712,26 +11743,98 @@ body.modal-open.tut-open .toast { top: 14px; }
     $("btnPause").textContent = sim.paused ? "▶" : "⏸";
     showToast(sim.paused ? "Paused" : "Resumed");
   };
-  $("btnFullscreen").onclick = () => {
-    A.tap();
-    const req = document.documentElement.requestFullscreen;
-    if (!document.fullscreenElement) {
-      if (req) {
-        req.call(document.documentElement).then(() => {
-          $("btnFullscreen").classList.add("active");
-        }).catch(() => {
-          $("btnFullscreen").classList.remove("active");
-          showToast("Fullscreen unavailable in this window");
-        });
-      } else {
-        showToast("Fullscreen unavailable on this device");
-      }
-    } else if (document.exitFullscreen) {
-      document.exitFullscreen().then(() => {
-        $("btnFullscreen").classList.remove("active");
-      }).catch(() => {});
+  function clearSelectionState() {
+    selectedBuildType = null; selectedBuildingId = null; movingBuildingId = null;
+    dragHeroPlat = null; targetingMeteor = false; targetingRally = false;
+    ren.placingType = null; ren.movingBuilding = null; ren.selectedTile = null;
+    canvas.classList.remove("targeting");
+  }
+
+  function enterImmersiveMode() {
+    const w = window.innerWidth, h = window.innerHeight;
+    sim._lastViewW = w; sim._lastViewH = h;
+    if (sim.mode === "raid") {
+      showToast("Return to Kingdom to enter Immersive Battlefield!");
+      return;
     }
-  };
+    const ok = sim.enterImmersive(w, h);
+    if (!ok) return;
+    clearSelectionState();
+    immBuildOpen = sim.phase === "build";
+    lastSimPhase = sim.phase;
+    applyDOMAccessibility();
+    ren.resize(true);
+    syncUI();
+    const req = document.documentElement.requestFullscreen;
+    if (!document.fullscreenElement && req) {
+      req.call(document.documentElement).then(() => {
+        try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {}); } catch (_) {}
+      }).catch(() => {
+        showToast(`Immersive Battlefield (${sim.cols}×${sim.rows})`);
+      });
+    } else {
+      showToast(`Immersive Battlefield (${sim.cols}×${sim.rows})`);
+    }
+  }
+
+  function exitImmersiveMode(fromFsEvent) {
+    if (!sim.immersive) return;
+    clearSelectionState();
+    sim.exitImmersive();
+    applyDOMAccessibility();
+    ren.resize(true);
+    syncUI();
+    if (!fromFsEvent && document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) {}
+    showToast("Kingdom Island restored");
+  }
+
+  let lastFsToggleAt = 0;
+  function toggleImmersiveMode() {
+    const now = performance.now();
+    if (now - lastFsToggleAt < 300) return;
+    lastFsToggleAt = now;
+    A.tap();
+    if (sim.immersive) exitImmersiveMode(false);
+    else enterImmersiveMode();
+  }
+
+  $("btnFullscreen").onclick = toggleImmersiveMode;
+  if ($("btnImmBuildToggle")) {
+    $("btnImmBuildToggle").onclick = () => {
+      A.tap();
+      immBuildOpen = !immBuildOpen;
+      if (immBuildOpen && window.innerWidth <= 960) {
+        selectedBuildingId = null; ren.selectedTile = null;
+      }
+      syncUI();
+    };
+  }
+  if ($("btnImmStartWave")) {
+    $("btnImmStartWave").onclick = () => {
+      clearSelectionState();
+      immBuildOpen = false;
+      sim.startWave();
+      syncUI();
+    };
+  }
+  if ($("btnImmDash")) $("btnImmDash").onclick = () => { sim.triggerHeroDash(); syncUI(); };
+  if ($("btnImmMeteor")) $("btnImmMeteor").onclick = () => { if (sim.meteorCd > 0) return; targetingMeteor = !targetingMeteor; canvas.classList.toggle("targeting", targetingMeteor); if (targetingMeteor) showToast("Tap map for METEOR!"); syncUI(); };
+  if ($("btnImmRage")) $("btnImmRage").onclick = () => { sim.castRage(); syncUI(); };
+
+  document.addEventListener("fullscreenchange", () => {
+    // Keep Immersive Battlefield stable even if OS/webview exits native fullscreen; user exits explicitly via ⤢
+    document.body.dataset.hadNativeFs = document.fullscreenElement ? "1" : "0";
+    if (sim.immersive) {
+      const w = window.innerWidth, h = window.innerHeight;
+      sim._lastViewW = w; sim._lastViewH = h;
+      ren.resize(false);
+      syncUI();
+    }
+  });
+
   $("btnSelTarget").onclick = () => {
     if (!selectedBuildingId) return;
     const mode = sim.cycleTowerTarget(selectedBuildingId);
@@ -10752,7 +11855,21 @@ body.modal-open.tut-open .toast { top: 14px; }
   $("btnSelClose").onclick = () => { selectedBuildingId = null; movingBuildingId = null; ren.movingBuilding = null; ren.selectedTile = null; syncUI(); };
   wireSettings();
 
-  window.addEventListener("resize", () => ren.resize(false));
+  function handleViewportResize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    sim._lastViewW = w; sim._lastViewH = h;
+    let dimsChanged = false;
+    if (sim.immersive && sim.mode === "home") {
+      dimsChanged = sim.resizeImmersive(w, h);
+    }
+    ren.resize(dimsChanged);
+    if (dimsChanged) {
+      selectedBuildType = null; ren.placingType = null;
+      syncUI();
+    }
+  }
+  window.addEventListener("resize", handleViewportResize);
+  window.addEventListener("orientationchange", () => setTimeout(handleViewportResize, 120));
 
   // ====== MAIN LOOP ======
   let lastT = performance.now(), uiAcc = 0;

@@ -341,26 +341,36 @@
       if (!this.ok) return;
       const portrait = this.viewW < this.viewH;
       const cx = this.sim.cols / 2, cy = this.sim.rows / 2;
-      const maxPanX = portrait ? 5.6 : 4.8;
-      const maxPanY = portrait ? 4.4 : 3.8;
+      const maxPanX = this.sim.immersive ? Math.max(0, (this.sim.cols * 0.24) * (1 - 1 / Math.max(1, this.zoom))) + 1.2 : (portrait ? 5.6 : 4.8);
+      const maxPanY = this.sim.immersive ? Math.max(0, (this.sim.rows * 0.22) * (1 - 1 / Math.max(1, this.zoom))) + 0.8 : (portrait ? 4.4 : 3.8);
       this.camX = Math.max(cx - maxPanX, Math.min(cx + maxPanX, this.camX));
       this.camY = Math.max(cy - maxPanY, Math.min(cy + maxPanY, this.camY));
 
-      // Exact FOV framing so battlefield fills the FULL viewport on both desktop & portrait Android!
+      // Exact FOV framing: edge-to-edge battlefield in Immersive Mode vs full island view in Normal Mode!
       const halfTan = Math.tan((this.camera.fov * 0.5 * Math.PI) / 180);
-      const fitW = 8.9 / Math.max(0.18, halfTan * this.camera.aspect);
-      const fitH = 6.9 / halfTan;
-      const baseDist = portrait ? Math.min(58, Math.max(fitW, fitH)) : Math.max(12.2, Math.min(15.2, fitH * 0.92));
-      const dist = Math.max(8.0, Math.min(60, baseDist / this.zoom));
-      const pitch = portrait ? 1.05 : 0.88;
-      this.camera.position.set(
-        this.camX,
-        Math.sin(pitch) * dist,
-        this.camY + Math.cos(pitch) * dist
-      );
-      this.camera.lookAt(this.camX, 0, this.camY);
+      if (this.sim.immersive) {
+        const pitch = 1.06; // crisp tactical TD aerial angle showing all 4 screen edges cleanly!
+        const fitH = ((this.sim.rows * 0.49) / halfTan);
+        const fitW = ((this.sim.cols * 0.49) / Math.max(0.18, halfTan * this.camera.aspect));
+        const baseDist = Math.min(fitH, fitW) * 0.99;
+        const dist = Math.max(7.2, Math.min(34, baseDist / this.zoom));
+        this.camera.position.set(this.camX, Math.sin(pitch) * dist, this.camY + Math.cos(pitch) * dist);
+        this.camera.lookAt(this.camX, 0, this.camY);
+      } else {
+        const fitW = 8.9 / Math.max(0.18, halfTan * this.camera.aspect);
+        const fitH = 6.9 / halfTan;
+        const baseDist = portrait ? Math.min(58, Math.max(fitW, fitH)) : Math.max(12.2, Math.min(15.2, fitH * 0.92));
+        const dist = Math.max(8.0, Math.min(60, baseDist / this.zoom));
+        const pitch = portrait ? 1.05 : 0.88;
+        this.camera.position.set(
+          this.camX,
+          Math.sin(pitch) * dist,
+          this.camY + Math.cos(pitch) * dist
+        );
+        this.camera.lookAt(this.camX, 0, this.camY);
+      }
       this.camera.updateMatrixWorld(true);
-      this.tileSize = Math.max(20, Math.min(96, (this.viewW / 16) * this.zoom * (portrait ? 1.1 : 1.0)));
+      this.tileSize = Math.max(20, Math.min(96, (this.viewW / this.sim.cols) * this.zoom * (portrait ? 1.1 : 1.0)));
     }
 
     panBy(dxPx, dyPx) {
@@ -374,14 +384,14 @@
 
     zoomBy(mult) {
       if (this.fallback) { this.fallback.zoomBy(mult); return; }
-      this.zoom = Math.max(0.62, Math.min(2.35, this.zoom * mult));
+      this.zoom = Math.max(this.sim.immersive ? 1.0 : 0.62, Math.min(2.35, this.zoom * mult));
       this.updateProjection();
     }
 
     recenter() {
       if (this.fallback) { this.fallback.recenter(); return; }
       this.camX = this.sim.cols / 2;
-      this.camY = this.sim.rows / 2 + 0.15;
+      this.camY = this.sim.rows / 2 + (this.sim.immersive ? 0 : 0.15);
       this.zoom = 1.0;
       this.updateProjection();
     }
@@ -442,41 +452,81 @@
       this.windmillSails = null;
 
       this.waterMat.color.setHex(pal.water);
-      this.scene.background.setHex(pal.sky);
-      this.scene.fog.color.setHex(pal.fog);
+      this.waterMesh.visible = !this.sim.immersive;
+      this.scene.background.setHex(this.sim.immersive ? pal.grass : pal.sky);
+      this.scene.fog.color.setHex(this.sim.immersive ? pal.grass : pal.fog);
+      this.scene.fog.density = this.sim.immersive ? 0.002 : 0.0045;
 
       const cx = this.sim.cols / 2, cz = this.sim.rows / 2;
 
-      // 1. Coral shallows glow halo sitting just above ocean
-      const reefGeo = new THREE.ShapeGeometry(this.makeBlobShape(THREE, 0.72, seed));
-      reefGeo.rotateX(Math.PI / 2);
-      const reef = new THREE.Mesh(reefGeo, new THREE.MeshBasicMaterial({ color: pal.reef, transparent: true, opacity: 0.28, side: THREE.DoubleSide }));
-      reef.position.set(cx, -0.26, cz);
-      this.terrainGroup.add(reef);
+      if (this.sim.immersive) {
+        // FULL-BLEED EDGE-TO-EDGE 3D BATTLEFIELD GROUND (no ocean, no beach, natural cliff/forest walls!)
+        const ground = new THREE.Mesh(
+          new THREE.PlaneGeometry(this.sim.cols + 26, this.sim.rows + 18),
+          new THREE.MeshStandardMaterial({ color: pal.grass, roughness: 0.94, metalness: 0.0 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.set(cx, -0.02, cz);
+        ground.receiveShadow = true;
+        this.terrainGroup.add(ground);
 
-      // 2. Stratified rocky cliff drop (strictly below sand & grass!)
-      const cliffGeo = new THREE.ExtrudeGeometry(this.makeBlobShape(THREE, 0.16, seed), { depth: 0.72, bevelEnabled: false });
-      cliffGeo.rotateX(Math.PI / 2);
-      const cliff = new THREE.Mesh(cliffGeo, new THREE.MeshStandardMaterial({ color: pal.cliff, roughness: 0.92, flatShading: true }));
-      cliff.position.set(cx, -0.11, cz);
-      cliff.receiveShadow = true;
-      this.terrainGroup.add(cliff);
+        // Biome cliff/mountain ridge blocks around border tiles (leaving 'S' portals clear!)
+        const cliffMat = new THREE.MeshStandardMaterial({ color: pal.cliff, roughness: 0.95, metalness: 0.0, flatShading: true });
+        const ridgeGeo = new THREE.DodecahedronGeometry(0.68, 0);
+        for (let gy = 0; gy < this.sim.rows; gy++) {
+          for (let gx = 0; gx < this.sim.cols; gx++) {
+            const isRim = (gx === 0 || gx === this.sim.cols - 1 || gy === 0 || gy === this.sim.rows - 1);
+            if (isRim && this.sim.getTile(gx, gy) === "T") {
+              const r = new THREE.Mesh(ridgeGeo, cliffMat);
+              r.scale.set(1.15, 0.55 + hash(gx * 5 + gy * 11) * 0.65, 1.1);
+              r.position.set(gx + 0.5, 0.14, gy + 0.5);
+              r.rotation.y = hash(gx + gy) * Math.PI;
+              r.receiveShadow = true; r.castShadow = true;
+              this.terrainGroup.add(r);
+            }
+          }
+        }
+        // Subtle recessed stone build-pad discs at strategic chokepoint corners
+        const padMat = new THREE.MeshStandardMaterial({ color: pal.road, roughness: 0.88, metalness: 0.0, transparent: true, opacity: 0.72 });
+        const padGeo = new THREE.CylinderGeometry(0.42, 0.46, 0.04, 16);
+        (this.sim.buildPads || []).forEach((bp) => {
+          const pd = new THREE.Mesh(padGeo, padMat);
+          pd.position.set(bp.x + 0.5, 0.015, bp.y + 0.5);
+          pd.receiveShadow = true;
+          this.terrainGroup.add(pd);
+        });
+      } else {
+        // 1. Coral shallows glow halo sitting just above ocean
+        const reefGeo = new THREE.ShapeGeometry(this.makeBlobShape(THREE, 0.72, seed));
+        reefGeo.rotateX(Math.PI / 2);
+        const reef = new THREE.Mesh(reefGeo, new THREE.MeshBasicMaterial({ color: pal.reef, transparent: true, opacity: 0.28, side: THREE.DoubleSide }));
+        reef.position.set(cx, -0.26, cz);
+        this.terrainGroup.add(reef);
 
-      // 3. Golden sandy beach shelf (bevel top sits at -0.055, cleanly beneath grass top 0.00!)
-      const sandGeo = new THREE.ExtrudeGeometry(this.makeBlobShape(THREE, 0.22, seed), { depth: 0.12, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.05, bevelSegments: 2 });
-      sandGeo.rotateX(Math.PI / 2);
-      const sand = new THREE.Mesh(sandGeo, new THREE.MeshStandardMaterial({ color: pal.sand, roughness: 0.88 }));
-      sand.position.set(cx, -0.095, cz);
-      sand.receiveShadow = true;
-      this.terrainGroup.add(sand);
+        // 2. Stratified rocky cliff drop (strictly below sand & grass!)
+        const cliffGeo = new THREE.ExtrudeGeometry(this.makeBlobShape(THREE, 0.16, seed), { depth: 0.72, bevelEnabled: false });
+        cliffGeo.rotateX(Math.PI / 2);
+        const cliff = new THREE.Mesh(cliffGeo, new THREE.MeshStandardMaterial({ color: pal.cliff, roughness: 0.92, flatShading: true }));
+        cliff.position.set(cx, -0.11, cz);
+        cliff.receiveShadow = true;
+        this.terrainGroup.add(cliff);
 
-      // 4. Main grass plateau (bevelThickness=0.04 so placing at -0.04 puts top face at EXACT y = 0!)
-      const grassGeo = new THREE.ExtrudeGeometry(this.makeBlobShape(THREE, -0.04, seed), { depth: 0.14, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.06, bevelSegments: 2 });
-      grassGeo.rotateX(Math.PI / 2);
-      const grass = new THREE.Mesh(grassGeo, new THREE.MeshStandardMaterial({ color: pal.grass, roughness: 0.82 }));
-      grass.position.set(cx, -0.04, cz);
-      grass.receiveShadow = true;
-      this.terrainGroup.add(grass);
+        // 3. Golden sandy beach shelf (bevel top sits at -0.055, cleanly beneath grass top 0.00!)
+        const sandGeo = new THREE.ExtrudeGeometry(this.makeBlobShape(THREE, 0.22, seed), { depth: 0.12, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.05, bevelSegments: 2 });
+        sandGeo.rotateX(Math.PI / 2);
+        const sand = new THREE.Mesh(sandGeo, new THREE.MeshStandardMaterial({ color: pal.sand, roughness: 0.88 }));
+        sand.position.set(cx, -0.095, cz);
+        sand.receiveShadow = true;
+        this.terrainGroup.add(sand);
+
+        // 4. Main grass plateau (bevelThickness=0.04 so placing at -0.04 puts top face at EXACT y = 0!)
+        const grassGeo = new THREE.ExtrudeGeometry(this.makeBlobShape(THREE, -0.04, seed), { depth: 0.14, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.06, bevelSegments: 2 });
+        grassGeo.rotateX(Math.PI / 2);
+        const grass = new THREE.Mesh(grassGeo, new THREE.MeshStandardMaterial({ color: pal.grass, roughness: 0.82 }));
+        grass.position.set(cx, -0.04, cz);
+        grass.receiveShadow = true;
+        this.terrainGroup.add(grass);
+      }
 
       // 5. Cobblestone raised road slabs where grid === 'R' or 'S' (clearly above y=0!)
       const roadMat = new THREE.MeshStandardMaterial({ color: pal.road, roughness: 0.86 });
@@ -499,17 +549,19 @@
         }
       }
 
-      // 6. Soft elevated hill accents around edges (non-blocking visual depth!)
-      const moundGeo = new THREE.CylinderGeometry(1.2, 1.75, 0.18, 12);
-      const moundMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(pal.grass).offsetHSL(0.01, 0.03, 0.05), roughness: 0.9 });
-      [[2.0, 2.0], [13.9, 2.2], [2.2, 7.6], [13.8, 7.8]].forEach(([mx, mz]) => {
-        const m = new THREE.Mesh(moundGeo, moundMat);
-        m.position.set(mx, 0.01, mz);
-        m.receiveShadow = true;
-        this.terrainGroup.add(m);
-      });
+      // 6. Soft elevated hill accents (Normal Mode island corners only)
+      if (!this.sim.immersive) {
+        const moundGeo = new THREE.CylinderGeometry(1.2, 1.75, 0.18, 12);
+        const moundMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(pal.grass).offsetHSL(0.01, 0.03, 0.05), roughness: 0.9 });
+        [[2.0, 2.0], [13.9, 2.2], [2.2, 7.6], [13.8, 7.8]].forEach(([mx, mz]) => {
+          const m = new THREE.Mesh(moundGeo, moundMat);
+          m.position.set(mx, 0.01, mz);
+          m.receiveShadow = true;
+          this.terrainGroup.add(m);
+        });
+      }
 
-      this.terrainKey = `${this.sim.mode}_${this.sim.raidBase ? this.sim.raidBase.id : "home"}_${biome}`;
+      this.terrainKey = `${this.sim.immersive ? `IMP_${this.sim.cols}x${this.sim.rows}` : "NORM"}_${this.sim.mode}_${this.sim.raidBase ? this.sim.raidBase.id : "home"}_${biome}`;
       this.envBuiltVersion = -1;
     }
 
@@ -529,48 +581,64 @@
         : (biome === "highland" ? "#3f6212" : "#2f7a3e")))));
 
       // Place real 3D trees / rocks / bushes along 'T' decor tiles & organic rim (clear of Windmill & Farm!)
+      const imm = !!this.sim.immersive;
       for (let gy = 0; gy < this.sim.rows; gy++) {
         for (let gx = 0; gx < this.sim.cols; gx++) {
           const ch = this.sim.getTile(gx, gy);
           if (ch === "T") {
-            if (this.sim.mode === "home" && ((gx === 11 && gy === 2) || (gx === 11 && gy === 6))) continue;
+            if (!imm && this.sim.mode === "home" && ((gx === 11 && gy === 2) || (gx === 11 && gy === 6))) continue;
             const tree = M3.instantiate("env/tree_1.glb", {
-              height: 1.32 + hash(gx + gy) * 0.48,
+              height: imm ? (1.15 + hash(gx * 3 + gy * 7) * 0.52) : (1.32 + hash(gx + gy) * 0.48),
               rotY: hash(gx * 19 + gy) * Math.PI * 2,
               tint: treeTint, tintAmt: biome === "frozen" ? 0.62 : 0.44,
               metalness: 0.0, roughness: 0.96
             });
-            if (tree) { tree.group.position.set(gx + 0.5, 0, gy + 0.5); this.envGroup.add(tree.group); }
+            if (tree) { tree.group.position.set(gx + 0.5, imm && (gx === 0 || gx === this.sim.cols - 1 || gy === 0 || gy === this.sim.rows - 1) ? 0.06 : 0, gy + 0.5); this.envGroup.add(tree.group); }
           } else if (ch === "S" && this.sim.mode === "home") {
-            const dk = M3.instantiate("buildings/dock.glb", { size: 1.45, fitAxis: "xz", rotY: gx === 0 ? Math.PI / 2 : (gx === this.sim.cols - 1 ? -Math.PI / 2 : 0) });
-            if (dk) { dk.group.position.set(gx + 0.5, -0.06, gy + 0.5); this.envGroup.add(dk.group); }
+            if (imm) {
+              // Stone enemy gate markers with crimson banners instead of harbor docks!
+              const pillarMat = new THREE.MeshStandardMaterial({ color: palForPortal(biome), roughness: 0.85, metalness: 0.0 });
+              const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.92, 0.18), pillarMat);
+              const p2 = p1.clone();
+              p1.position.set(gx + 0.5, 0.46, gy + 0.12);
+              p2.position.set(gx + 0.5, 0.46, gy + 0.88);
+              const flag = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.28, 0.44), new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0x881337, emissiveIntensity: 0.35 }));
+              flag.position.set(gx + 0.5, 0.82, gy + 0.5);
+              this.envGroup.add(p1, p2, flag);
+            } else {
+              const dk = M3.instantiate("buildings/dock.glb", { size: 1.45, fitAxis: "xz", rotY: gx === 0 ? Math.PI / 2 : (gx === this.sim.cols - 1 ? -Math.PI / 2 : 0) });
+              if (dk) { dk.group.position.set(gx + 0.5, -0.06, gy + 0.5); this.envGroup.add(dk.group); }
+            }
           }
         }
       }
+      function palForPortal(b) { return b === "frozen" ? 0x64748b : (b === "volcanic" ? 0x3f2e28 : 0x78716c); }
 
-      // Scenic perimeter groves & boulders (kept cleanly apart from Windmill, Farm & ship orbit!)
-      const rimTrees = this.sim.mode === "home"
-        ? [[2.1, 2.3], [3.0, 1.5], [14.1, 1.5], [1.9, 7.3], [2.9, 8.2], [14.1, 8.0], [12.7, 8.4]]
-        : [[2.1, 2.0], [13.8, 2.1], [2.0, 7.6], [13.7, 7.7], [1.5, 4.6], [14.4, 4.8]];
-      rimTrees.forEach(([tx, tz], i) => {
-        const tree = M3.instantiate("env/tree_1.glb", {
-          height: 1.2 + (i % 3) * 0.28,
-          rotY: i * 1.3,
-          tint: treeTint, tintAmt: biome === "frozen" ? 0.62 : 0.44,
-          metalness: 0.0, roughness: 0.96
+      if (!imm) {
+        // Scenic perimeter groves & boulders (Normal Mode island only!)
+        const rimTrees = this.sim.mode === "home"
+          ? [[2.1, 2.3], [3.0, 1.5], [14.1, 1.5], [1.9, 7.3], [2.9, 8.2], [14.1, 8.0], [12.7, 8.4]]
+          : [[2.1, 2.0], [13.8, 2.1], [2.0, 7.6], [13.7, 7.7], [1.5, 4.6], [14.4, 4.8]];
+        rimTrees.forEach(([tx, tz], i) => {
+          const tree = M3.instantiate("env/tree_1.glb", {
+            height: 1.2 + (i % 3) * 0.28,
+            rotY: i * 1.3,
+            tint: treeTint, tintAmt: biome === "frozen" ? 0.62 : 0.44,
+            metalness: 0.0, roughness: 0.96
+          });
+          if (tree) { tree.group.position.set(tx, 0, tz); this.envGroup.add(tree.group); }
+          const bush = M3.instantiate("env/bush_1.glb", { height: 0.36, rotY: i, tint: treeTint, tintAmt: 0.38, metalness: 0.0, roughness: 0.96 });
+          if (bush) { bush.group.position.set(tx + (i % 2 === 0 ? 0.52 : -0.45), 0, tz + 0.38); this.envGroup.add(bush.group); }
         });
-        if (tree) { tree.group.position.set(tx, 0, tz); this.envGroup.add(tree.group); }
-        const bush = M3.instantiate("env/bush_1.glb", { height: 0.36, rotY: i, tint: treeTint, tintAmt: 0.38, metalness: 0.0, roughness: 0.96 });
-        if (bush) { bush.group.position.set(tx + (i % 2 === 0 ? 0.52 : -0.45), 0, tz + 0.38); this.envGroup.add(bush.group); }
-      });
 
-      [[1.5, 3.2], [14.5, 6.2], [3.8, 8.4], [11.4, 1.2]].forEach(([rx, rz], i) => {
-        const rk = M3.instantiate(`env/rock_${1 + (i % 2)}.glb`, { height: 0.42 + (i % 2) * 0.16, rotY: i * 2 });
-        if (rk) { rk.group.position.set(rx, 0, rz); this.envGroup.add(rk.group); }
-      });
+        [[1.5, 3.2], [14.5, 6.2], [3.8, 8.4], [11.4, 1.2]].forEach(([rx, rz], i) => {
+          const rk = M3.instantiate(`env/rock_${1 + (i % 2)}.glb`, { height: 0.42 + (i % 2) * 0.16, rotY: i * 2 });
+          if (rk) { rk.group.position.set(rx, 0, rz); this.envGroup.add(rk.group); }
+        });
+      }
 
-      // Home Kingdom signature living landmarks: Brightened Windmill, Framed Wheat Farm, Campfire, Ship & Boat!
-      if (this.sim.mode === "home") {
+      // Home Kingdom signature living landmarks
+      if (this.sim.mode === "home" && !imm) {
         const wm = M3.instantiate("buildings/windmill.glb", { height: 2.15, rotY: 0.4, tint: "#e6c695", tintAmt: 0.36, emissive: "#3b2310", emissiveIntensity: 0.18 });
         if (wm) { wm.group.position.set(12.2, 0, 2.5); this.envGroup.add(wm.group); this.windmillSails = wm.group; }
 
@@ -740,6 +808,16 @@
             const wTint = b.type === "wall" && lv >= 4 ? "#334155" : enemyTint;
             const inst = glb ? M3.instantiate(glb, { height, tint: wTint, tintAmt: wTint ? 0.36 : 0, forceTint: b.team === "enemy" || (b.type === "wall" && lv >= 4) }) : null;
             if (inst) {
+              if (b.type === "wall") {
+                const wb = new THREE.Box3().setFromObject(inst.group);
+                const wSize = wb.getSize(new THREE.Vector3());
+                const maxHoriz = Math.max(wSize.x, wSize.z);
+                if (maxHoriz > 1.04) {
+                  const s = 1.04 / maxHoriz;
+                  inst.group.scale.x *= s;
+                  inst.group.scale.z *= s;
+                }
+              }
               grp.add(inst.group);
             } else {
               const box = new THREE.Mesh(
@@ -1081,7 +1159,7 @@
       if (!T) return;
       const { THREE } = T;
       const slots = this.sim.mode === "home"
-        ? (M.PEDESTAL_SPOTS || []).map((sp, i) => ({ x: sp.x + 0.5, y: sp.y + 0.5, gid: (this.sim.save.pedestals || [])[i] || null, idx: i }))
+        ? (this.sim.activePedestalSpots ? this.sim.activePedestalSpots() : (M.PEDESTAL_SPOTS || [])).map((sp, i) => ({ x: sp.x + 0.5, y: sp.y + 0.5, gid: (this.sim.save.pedestals || [])[i] || null, idx: i }))
         : (this.sim.raidBase && this.sim.raidBase.guardianId ? [{ x: 8.5, y: 4.5, gid: this.sim.raidBase.guardianId, idx: 99 }] : []);
 
       const seen = new Set();
@@ -1447,19 +1525,21 @@
       this.clockT += dt;
       const t = this.clockT;
 
-      // Biome switch / terrain rebuild
+      // Biome switch / immersive toggle / terrain rebuild
       const biome = this.currentBiome();
-      const tk = `${this.sim.mode}_${this.sim.raidBase ? this.sim.raidBase.id : "home"}_${biome}`;
+      const tk = `${this.sim.immersive ? `IMP_${this.sim.cols}x${this.sim.rows}` : "NORM"}_${this.sim.mode}_${this.sim.raidBase ? this.sim.raidBase.id : "home"}_${biome}`;
       if (this.terrainKey !== tk) this.rebuildTerrain(biome);
       this.syncEnvProps(t);
 
-      // Gentle sunlit ocean vertex shimmer
-      const wp = this.waterMesh.geometry.attributes.position;
-      for (let i = 0; i < wp.count; i++) {
-        const wx = wp.getX(i), wz = wp.getZ(i);
-        wp.setY(i, Math.sin(wx * 0.35 + t * 1.6) * 0.06 + Math.cos(wz * 0.32 + t * 1.3) * 0.05);
+      // Gentle sunlit ocean vertex shimmer (Normal Mode only)
+      if (this.waterMesh.visible) {
+        const wp = this.waterMesh.geometry.attributes.position;
+        for (let i = 0; i < wp.count; i++) {
+          const wx = wp.getX(i), wz = wp.getZ(i);
+          wp.setY(i, Math.sin(wx * 0.35 + t * 1.6) * 0.06 + Math.cos(wz * 0.32 + t * 1.3) * 0.05);
+        }
+        wp.needsUpdate = true;
       }
-      wp.needsUpdate = true;
 
       // Ambient sailing ship on safe open-water elliptical orbit outside island reef & trees!
       if (this.shipNode) {

@@ -2,6 +2,19 @@
 
 An original living **hybrid 3D & painted 2.5D fantasy tower defense, kingdom-building, hero-defense, and raid strategy game** built on **Three.js r170**, **73 curated CC0-1.0 `.glb` assets**, and **7 studio-grade painted WebP hero/boss cutouts & portraits** (`~420 KB` total) — zero backend dependencies required.
 
+## Highlights (v11 — Adaptive Edge-to-Edge Immersive Fullscreen Landscape Battlefield)
+
+- **True Separate Adaptive Battlefield (`src/adaptiveField.js`):** Pressing `⛶` enters a dedicated edge-to-edge landscape tower-defense battlefield (never stretching, cropping, or zooming the Normal Mode island) across `4:3`, `16:9`, `16:10`, `18:9`, `19.5:9`, `20:9`, and `21:9`:
+  - Recalculates grid dimensions (`16×12`, `18×10`, `19×12`, `20×10`, `22×10`, `23×10`), zero ocean tiles, biome-matched cliff/forest borders, multi-bend switchback roads, crimson entrance portals, right-center Keep citadel, Guardian pedestals, Keep-clear chokepoint Hero Platforms, and curated corner build pads.
+  - Both **3D (`src/renderer3d.js`)** and **2.5D (`src/renderer.js`)** renderers support full edge-to-edge terrain with zero ocean or blank margins.
+- **Redesigned Thumb-Friendly Landscape HUD (`src/template.html`, `src/ui.css`, `src/main.js`):**
+  - Safe-area inset support (`env(safe-area-inset-*)`), top-left compact resources, top-center live wave/enemy/dimension pill (`#immTopCenter`), top-right pause/speed/settings/exit (`⤢`).
+  - Bottom-left collapsible tower drawer (`#btnImmBuildToggle`, auto-collapses when a wave starts or a tower is selected on narrow phones), bottom-right launch/ability pod (`#immActionPod`: `DEFEND ▸` / `SKILL` / `METEOR` / `RAGE`), unobstructed center battlefield, and floating contextual `#selBar`.
+- **Shared State & Bugfixes (`src/simulation.js`, `src/renderer3d.js`, `src/main.js`):**
+  - Seamless Normal ↔ Immersive round-trip preserving gold, wave, new/upgraded towers, hero assignments, and tower `targetMode` (also fixed pre-existing `targetMode` drop in `makeBuildingEntity` and `sanitizeHomeBuildings`).
+  - Guarded `fullscreenchange` against webview/OS bounce so Immersive Mode stays active until explicitly exited via `⤢`.
+  - Clamped 3D `wall` mesh horizontal extent to `~1.04` tiles so walls never spill over adjacent roads, cleared Keep courtyard footprint for `buildPads`/`heroAnchors`, and nudged villagers onto an outer courtyard patrol ring.
+
 ## Highlights (v10 Polish & Bugfix Pass)
 
 - **Bulletproof 4-Mode Hybrid Rendering (`src/renderer3d.js`, `src/renderer.js`):** Selectable live in Settings with zero lost progress and an **honest `Active Renderer` status badge** (`Real-Time 3D` / `Painted 2.5D` / `Painted 2.5D (WebGL Unavailable)` / `Performance 2.5D`):

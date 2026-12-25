@@ -428,26 +428,27 @@
   ];
 
   // Escalating wave generator with smooth Wave 1 -> Wave 2 ramp!
-  function makeWave(waveNum, gameMode = "campaign") {
+  function makeWave(waveNum, gameMode = "campaign", customLanes = null) {
     const spawns = [];
-    const lanes = [
-      { x: 0.4, y: 4.5 }, { x: 15.6, y: 4.5 }, { x: 7.5, y: 0.4 }, { x: 7.5, y: 9.6 }
-    ];
+    const lanes = (Array.isArray(customLanes) && customLanes.length)
+      ? customLanes
+      : [{ x: 0.4, y: 4.5 }, { x: 15.6, y: 4.5 }, { x: 7.5, y: 0.4 }, { x: 7.5, y: 9.6 }];
+    const l1 = lanes[1 % lanes.length];
 
     // Handcrafted Wave 1 intro: engaging 8-raider West/East test (~12-16s!)
     if (waveNum === 1 && gameMode === "campaign") {
       return {
         theme: "Harbor Raiders",
-        activeLanes: [lanes[0], lanes[1]],
+        activeLanes: lanes.length > 1 ? [lanes[0], l1] : [lanes[0]],
         spawns: [
           { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 0.3 },
           { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 1.8 },
-          { type: "scout",  elite: false, x: lanes[1].x, y: lanes[1].y, delay: 3.1 },
+          { type: "scout",  elite: false, x: l1.x, y: l1.y, delay: 3.1 },
           { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 4.5 },
-          { type: "goblin", elite: false, x: lanes[1].x, y: lanes[1].y, delay: 5.8 },
+          { type: "goblin", elite: false, x: l1.x, y: l1.y, delay: 5.8 },
           { type: "scout",  elite: false, x: lanes[0].x, y: lanes[0].y, delay: 7.0 },
           { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 8.2 },
-          { type: "archer", elite: false, x: lanes[1].x, y: lanes[1].y, delay: 9.4 }
+          { type: "archer", elite: false, x: l1.x, y: l1.y, delay: 9.4 }
         ]
       };
     }
@@ -456,21 +457,21 @@
     if (waveNum === 2 && gameMode === "campaign") {
       return {
         theme: "Shieldwall March — Magic Counters Shields!",
-        activeLanes: [lanes[0], lanes[1]],
+        activeLanes: lanes.length > 1 ? [lanes[0], l1] : [lanes[0]],
         spawns: [
           { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 0.4 },
           { type: "shield", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 2.0 },
-          { type: "goblin", elite: false, x: lanes[1].x, y: lanes[1].y, delay: 3.4 },
+          { type: "goblin", elite: false, x: l1.x, y: l1.y, delay: 3.4 },
           { type: "archer", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 5.0 },
-          { type: "scout",  elite: false, x: lanes[1].x, y: lanes[1].y, delay: 6.6 },
-          { type: "goblin", elite: false, x: lanes[1].x, y: lanes[1].y, delay: 8.2 },
+          { type: "scout",  elite: false, x: l1.x, y: l1.y, delay: 6.6 },
+          { type: "goblin", elite: false, x: l1.x, y: l1.y, delay: 8.2 },
           { type: "goblin", elite: false, x: lanes[0].x, y: lanes[0].y, delay: 9.8 },
-          { type: "archer", elite: false, x: lanes[1].x, y: lanes[1].y, delay: 11.4 }
+          { type: "archer", elite: false, x: l1.x, y: l1.y, delay: 11.4 }
         ]
       };
     }
 
-    const activeLanes = waveNum === 1 ? [lanes[0]] : (waveNum === 2 ? [lanes[0], lanes[1]] : lanes);
+    const activeLanes = waveNum === 1 ? [lanes[0]] : (waveNum === 2 ? (lanes.length > 1 ? [lanes[0], l1] : [lanes[0]]) : lanes);
 
     if (gameMode === "boss_rush") {
       const bossCount = 1 + Math.floor(waveNum / 2);

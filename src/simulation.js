@@ -141,6 +141,12 @@
       this.save = loadSave();
       this.mode = "home"; // "home" | "raid"
       this.phase = "build"; // "build" | "wave" | "raid_prep" | "raid_active" | "raid_end" | "gameover"
+      this.immersive = false;
+      this.adaptiveField = null;
+      this.normalSnapshot = null;
+      this.pedestalSpots = M.PEDESTAL_SPOTS;
+      this.spawnLanes = null;
+      this.buildPads = [];
       this.grid = M.HOME_GRID;
       this.cols = M.COLS;
       this.rows = M.ROWS;
@@ -373,10 +379,14 @@
       this.save.battlefieldId = bf.id;
       this.battlefield = bf;
       if (this.mode === "home") {
-        this.grid = bf.grid;
-        this.repairBuildingsOntoGrass();
-        this.spawnHeroAndGuards();
-        this.recomputePreviewPaths();
+        if (this.immersive && root.CV_ADAPTIVE) {
+          this.enterImmersive(this._lastViewW || window.innerWidth, this._lastViewH || window.innerHeight);
+        } else {
+          this.grid = bf.grid;
+          this.repairBuildingsOntoGrass();
+          this.spawnHeroAndGuards();
+          this.recomputePreviewPaths();
+        }
       }
       this.persist();
       this.notifyUI();
@@ -402,18 +412,189 @@
       });
     }
 
-    persist() {
-      if (this.mode === "home") {
-        this.save.buildings = this.buildings.map((b) => ({
-          id: b.id,
-          type: b.type,
-          x: Math.floor(b.gx),
-          y: Math.floor(b.gy),
-          lv: b.lv,
-          branch: b.branch || null,
-          targetMode: b.targetMode || "first",
+    activePedestalSpots() {
+      return (this.immersive && Array.isArray(this.pedestalSpots) && this.pedestalSpots.length)
+        ? this.pedestalSpots
+        : (M.PEDESTAL_SPOTS || []);
+    }
+
+    syncNormalSnapshotFromLive() {
+      if (!this.normalSnapshot) return;
+      const baseMap = new Map(this.normalSnapshot.map((s) => [s.id, { ...s }]));
+      const next = [];
+      const liveIds = new Set();
+      this.buildings.forEach((b) => {
+        liveIds.add(b.id);
+        const orig = baseMap.get(b.id);
+        if (orig) {
+          next.push({
+            ...orig,
+            lv: b.lv,
+            branch: b.branch || null,
+            targetMode: b.targetMode || "first",
+            heroId: b.type === "hero_tile" ? (b.heroId || null) : undefined
+          });
+        } else {
+          // Newly built during Immersive Mode: find a clean normalized tile inside Normal Mode home grid
+          const bfGrid = (this.battlefield && this.battlefield.grid) || M.HOME_GRID;
+          const used = new Set(next.map((o) => `${Math.floor(o.x)},${Math.floor(o.y)}`));
+          const peds = new Set((M.PEDESTAL_SPOTS || []).map((p) => `${p.x},${p.y}`));
+          let gx = Math.max(1, Math.min(M.COLS - 2, Math.round((b.gx / Math.max(1, this.cols - 1)) * (M.COLS - 2))));
+          let gy = Math.max(1, Math.min(M.ROWS - 2, Math.round((b.gy / Math.max(1, this.rows - 1)) * (M.ROWS - 2))));
+          if (bfGrid[gy][gx] !== "G" || used.has(`${gx},${gy}`) || peds.has(`${gx},${gy}`)) {
+            let best = null, bd = 999;
+            for (let y = 1; y < M.ROWS - 1; y++) {
+              for (let x = 1; x < M.COLS - 1; x++) {
+                if (bfGrid[y][x] !== "G" || used.has(`${x},${y}`) || peds.has(`${x},${y}`)) continue;
+                const d = (x - gx) * (x - gx) + (y - gy) * (y - gy);
+                if (d < bd) { bd = d; best = { x, y }; }
+              }
+            }
+            if (best) { gx = best.x; gy = best.y; }
+          }
+          next.push({
+            id: b.id, type: b.type, x: gx, y: gy, lv: b.lv,
+            branch: b.branch || null,
+            targetMode: b.targetMode || "first",
+            heroId: b.type === "hero_tile" ? (b.heroId || null) : undefined
+          });
+        }
+      });
+      this.normalSnapshot = next.filter((s) => liveIds.has(s.id));
+    }
+
+    remapVillagersToField(field) {
+      const k = field.keep;
+      this.villagers.forEach((v, i) => {
+        if (v.role === "fisher") {
+          v.x = k.x + 1.5; v.y = Math.min(field.rows - 2.2, k.y + 2.2);
+          v.tx = v.x; v.ty = v.y;
+          return;
+        }
+        const ang = (i / Math.max(1, this.villagers.length)) * Math.PI * 2 + 0.4;
+        const rad = 2.0 + (i % 2) * 0.45;
+        v.x = Math.max(1.5, Math.min(field.cols - 1.5, k.x + 0.5 + Math.cos(ang) * rad));
+        v.y = Math.max(1.5, Math.min(field.rows - 1.5, k.y + 0.5 + Math.sin(ang) * rad));
+        v.tx = Math.max(1.5, Math.min(field.cols - 1.5, k.x + 0.5 + Math.cos(ang + 0.8) * rad));
+        v.ty = Math.max(1.5, Math.min(field.rows - 1.5, k.y + 0.5 + Math.sin(ang + 0.8) * rad));
+      });
+      this.birds.forEach((b) => {
+        b.x = Math.random() * field.cols;
+        b.y = 0.8 + Math.random() * (field.rows - 1.6);
+      });
+    }
+
+    enterImmersive(viewW, viewH) {
+      const A2 = root.CV_ADAPTIVE;
+      if (!A2 || this.mode !== "home") return false;
+      if (!this.immersive) {
+        this.normalSnapshot = this.buildings.map((b) => ({
+          id: b.id, type: b.type, x: Math.floor(b.gx), y: Math.floor(b.gy),
+          lv: b.lv, branch: b.branch || null, targetMode: b.targetMode || "first",
           heroId: b.type === "hero_tile" ? (b.heroId || null) : undefined
         }));
+      }
+      const biome = (this.battlefield && this.battlefield.biome) || "emerald";
+      const field = A2.buildBattlefield(viewW, viewH, biome);
+      const oldCols = this.cols, oldRows = this.rows;
+      this.immersive = true;
+      this.adaptiveField = field;
+      this.cols = field.cols;
+      this.rows = field.rows;
+      this.grid = field.grid;
+      this.pedestalSpots = field.pedestalSpots;
+      this.spawnLanes = field.lanes;
+      this.buildPads = field.buildPads;
+      this.buildings = A2.mapBuildingsToAdaptive(this.buildings, field);
+      this.remapVillagersToField(field);
+      // Preserve live combat wave units smoothly inside the new adaptive arena!
+      if (this.phase === "wave") {
+        this.units.forEach((u) => {
+          if (u.type === "hero") {
+            const plat = u.platformId && this.buildings.find((b) => b.id === u.platformId);
+            if (plat) { u.x = plat.x; u.y = plat.y; u.homeX = plat.x; u.homeY = plat.y; }
+            else { u.x = field.keep.x - 0.5; u.y = field.keep.y + 0.5; u.homeX = u.x; u.homeY = u.y; }
+          } else {
+            u.x = Math.max(0.6, Math.min(this.cols - 0.6, (u.x / Math.max(1, oldCols)) * this.cols));
+            u.y = Math.max(0.6, Math.min(this.rows - 0.6, (u.y / Math.max(1, oldRows)) * this.rows));
+            u.path = [];
+          }
+        });
+        this.spawnQueue.forEach((sp, i) => {
+          const l = field.lanes[i % field.lanes.length];
+          sp.x = l.x; sp.y = l.y;
+        });
+      } else {
+        this.spawnHeroAndGuards();
+      }
+      this._nextWavePlan = null;
+      this._nextWaveKey = "";
+      this.recomputePreviewPaths();
+      this.notifyUI();
+      return true;
+    }
+
+    resizeImmersive(viewW, viewH) {
+      if (!this.immersive || !root.CV_ADAPTIVE || this.mode !== "home") return false;
+      const dims = root.CV_ADAPTIVE.computeGridDims(viewW, viewH);
+      if (dims.cols === this.cols && dims.rows === this.rows) return false;
+      return this.enterImmersive(viewW, viewH);
+    }
+
+    exitImmersive() {
+      if (!this.immersive) return false;
+      this.syncNormalSnapshotFromLive();
+      const restored = this.normalSnapshot ? this.normalSnapshot.map((s) => ({ ...s })) : this.save.buildings;
+      this.immersive = false;
+      this.adaptiveField = null;
+      this.pedestalSpots = M.PEDESTAL_SPOTS;
+      this.spawnLanes = null;
+      this.buildPads = [];
+      this.cols = M.COLS;
+      this.rows = M.ROWS;
+      this.grid = (this.battlefield && this.battlefield.grid) || M.HOME_GRID;
+      this.save.buildings = restored;
+      this.normalSnapshot = null;
+      if (this.mode === "home") {
+        const healed = this.sanitizeHomeBuildings(this.save.buildings);
+        this.save.buildings = healed.buildings;
+        this.buildings = healed.buildings.map((s) => this.makeBuildingEntity(s, "player"));
+        this.initLivingWorld();
+        if (this.phase === "wave") {
+          this.units.forEach((u) => {
+            u.x = Math.max(0.6, Math.min(this.cols - 0.6, u.x));
+            u.y = Math.max(0.6, Math.min(this.rows - 0.6, u.y));
+            u.path = [];
+          });
+        } else {
+          this.spawnHeroAndGuards();
+        }
+        this._nextWavePlan = null;
+        this._nextWaveKey = "";
+        this.recomputePreviewPaths();
+      }
+      this.persist();
+      this.notifyUI();
+      return true;
+    }
+
+    persist() {
+      if (this.mode === "home") {
+        if (this.immersive && this.normalSnapshot) {
+          this.syncNormalSnapshotFromLive();
+          this.save.buildings = this.normalSnapshot.map((s) => ({ ...s }));
+        } else {
+          this.save.buildings = this.buildings.map((b) => ({
+            id: b.id,
+            type: b.type,
+            x: Math.floor(b.gx),
+            y: Math.floor(b.gy),
+            lv: b.lv,
+            branch: b.branch || null,
+            targetMode: b.targetMode || "first",
+            heroId: b.type === "hero_tile" ? (b.heroId || null) : undefined
+          }));
+        }
       }
       this.save.lastTs = Date.now();
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.save)); } catch (_) {}
@@ -457,6 +638,7 @@
         gy,
         lv: spec.lv || 1,
         branch: spec.branch || null,
+        targetMode: spec.targetMode || "first",
         heroId: spec.type === "hero_tile" ? (spec.heroId || null) : null,
         hp: maxHp,
         maxHp,
@@ -633,6 +815,7 @@
           y: gy,
           lv: Math.max(1, Math.min(M.BUILDINGS[s.type].maxLv, Math.floor(s.lv || 1))),
           branch: s.branch || null,
+          targetMode: s.targetMode || "first",
           heroId
         });
       }
@@ -711,7 +894,7 @@
     }
 
     getTile(gx, gy) {
-      if (gx < 0 || gy < 0 || gx >= this.cols || gy >= this.rows) return "W";
+      if (gx < 0 || gy < 0 || gx >= this.cols || gy >= this.rows) return this.immersive ? "T" : "W";
       return this.grid[gy][gx];
     }
 
@@ -720,6 +903,7 @@
     }
 
     isInsideOrganicIsland(gx, gy) {
+      if (this.immersive) return gx >= 0 && gy >= 0 && gx < this.cols && gy < this.rows;
       const nx = ((gx + 0.5) - this.cols / 2) / ((this.cols - 1.9) * 0.5);
       const ny = ((gy + 0.5) - this.rows / 2) / ((this.rows - 1.65) * 0.5);
       return Math.pow(Math.abs(nx), 2.5) + Math.pow(Math.abs(ny), 2.4) <= 1.03;
@@ -728,7 +912,8 @@
     canBuildAt(gx, gy) {
       const ch = this.getTile(gx, gy);
       if (ch !== "G") return false;
-      if (this.mode === "home" && M.PEDESTAL_SPOTS && M.PEDESTAL_SPOTS.some((sp) => sp.x === gx && sp.y === gy)) return false;
+      const peds = this.activePedestalSpots();
+      if (this.mode === "home" && peds.some((sp) => sp.x === gx && sp.y === gy)) return false;
       return !this.getBuildingAt(gx, gy);
     }
 
@@ -750,7 +935,7 @@
       if (this.mode !== "home") return;
       const keep = this.getKeep("player");
       if (!keep) return;
-      const wave = M.makeWave(this.save.wave);
+      const wave = M.makeWave(this.save.wave, this.save.gameMode || "campaign", this.spawnLanes);
       const cf = this.costFnFor("enemy");
       wave.activeLanes.forEach((l) => {
         const path = P.findPath(this.cols, this.rows, l.x, l.y, keep.gx, keep.gy, cf, true);
@@ -1281,9 +1466,9 @@
 
     peekNextWave() {
       const mode = this.save.gameMode || "campaign";
-      const key = `${this.save.wave}_${mode}_${this.battlefield ? this.battlefield.id : "emerald"}`;
+      const key = `${this.save.wave}_${mode}_${this.battlefield ? this.battlefield.id : "emerald"}_${this.immersive ? `${this.cols}x${this.rows}` : "norm"}`;
       if (!this._nextWavePlan || this._nextWaveKey !== key) {
-        this._nextWavePlan = M.makeWave(this.save.wave, mode);
+        this._nextWavePlan = M.makeWave(this.save.wave, mode, this.spawnLanes);
         this._nextWaveKey = key;
       }
       return this._nextWavePlan;
@@ -1468,10 +1653,16 @@
 
     // ====== RAID MODE (WORLD MAP -> SCOUT -> LOADOUT -> DROP & DESTROY!) ======
     startRaid(baseId, customLoadout = null) {
+      if (this.immersive) {
+        this._resumeImmersiveAfterRaid = true;
+        this.exitImmersive();
+      }
       const base = M.RAID_BASES.find((b) => b.id === baseId) || M.RAID_BASES[0];
       this.mode = "raid";
       this.phase = "raid_prep";
       this.raidBase = base;
+      this.cols = M.COLS;
+      this.rows = M.ROWS;
       this.grid = base.grid;
       this.buildings = base.buildings.map((s) => this.makeBuildingEntity(s, "enemy"));
       this.raidTotalBuildings = this.buildings.length;
@@ -1552,6 +1743,10 @@
 
     returnHome() {
       this.initHome();
+      if (this._resumeImmersiveAfterRaid) {
+        this._resumeImmersiveAfterRaid = false;
+        this.enterImmersive(this._lastViewW || window.innerWidth, this._lastViewH || window.innerHeight);
+      }
       if (this.cb.onHome) this.cb.onHome();
     }
 
@@ -2189,6 +2384,11 @@
           }
         }
       }
+      this.units.forEach((u) => {
+        if (u.hp <= 0) return;
+        u.x = Math.max(0.45, Math.min(this.cols - 0.45, u.x));
+        u.y = Math.max(0.45, Math.min(this.rows - 0.45, u.y));
+      });
       this.units = this.units.filter((u) => u.hp > 0);
 
       // 5. Projectiles

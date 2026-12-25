@@ -35,6 +35,8 @@
   let customLoadout = { knight: 5, archer: 4, giant: 2, mage: 2 };
   let dropSession = null;
   let toastTimer = null;
+  let immBuildOpen = true;
+  let lastSimPhase = "build";
   let sim = null;
   let ren = null;
 
@@ -83,8 +85,13 @@
     if (root) {
       const sc = Number(st.uiScale) || 1;
       $("hudTop").style.fontSize = `${Math.round(sc * 100)}%`;
-      $("hudBottom").style.transform = `translateX(-50%) scale(${sc})`;
-      $("hudBottom").style.transformOrigin = "bottom center";
+      if (sim.immersive) {
+        $("hudBottom").style.transform = sc === 1 ? "" : `scale(${sc})`;
+        $("hudBottom").style.transformOrigin = "bottom left";
+      } else {
+        $("hudBottom").style.transform = `translateX(-50%) scale(${sc})`;
+        $("hudBottom").style.transformOrigin = "bottom center";
+      }
     }
   }
 
@@ -271,6 +278,7 @@
       A.tap();
       selectedBuildingId = b.id;
       ren.selectedTile = { gx: b.gx, gy: b.gy };
+      if (sim.immersive && window.innerWidth <= 960) immBuildOpen = false;
       syncUI();
       return;
     }
@@ -370,15 +378,56 @@
     $("btnSpeed").textContent = `${sim.speedMult}×`;
     $("btnSpeed").classList.toggle("fast", sim.speedMult > 1);
 
-    // Bottom Docks
-    $("buildDock").classList.toggle("hidden", isRaid || sim.phase === "wave");
-    $("waveDock").classList.toggle("hidden", isRaid || sim.phase !== "wave");
+    // Bottom Docks & Immersive Fullscreen Landscape HUD
+    const inGame = $("titleOverlay").classList.contains("hidden");
+    const isImm = !!sim.immersive && inGame && !isRaid;
+    if (sim.phase !== lastSimPhase) {
+      if (sim.phase === "wave") immBuildOpen = false;
+      else if (sim.phase === "build") immBuildOpen = true;
+      lastSimPhase = sim.phase;
+    }
+    document.body.classList.toggle("immersive-mode", isImm);
+    document.body.classList.toggle("imm-build-open", isImm && immBuildOpen);
+
+    const fsBtn = $("btnFullscreen");
+    if (fsBtn) {
+      fsBtn.classList.toggle("active", !!sim.immersive);
+      fsBtn.textContent = sim.immersive ? "⤢" : "⛶";
+      fsBtn.title = sim.immersive ? "Exit Immersive Fullscreen" : "Immersive Fullscreen Battlefield";
+    }
+
+    const immTop = $("immTopCenter");
+    if (immTop) {
+      immTop.classList.toggle("hidden", !isImm);
+      if (isImm) {
+        $("immWaveLbl").textContent = `WAVE ${sim.save.wave}`;
+        const liveLeft = sim.units.filter((u) => u.team === "enemy").length + sim.spawnQueue.length;
+        const upcoming = sim.peekNextWave ? ((sim.peekNextWave().spawns || []).length) : 0;
+        $("immEnemyLbl").textContent = sim.phase === "wave" ? `${liveLeft} FOES` : `${upcoming} INCOMING`;
+        $("immFieldTag").textContent = `${sim.cols}×${sim.rows}`;
+      }
+    }
+    const immToggle = $("btnImmBuildToggle");
+    if (immToggle) immToggle.classList.toggle("hidden", !isImm);
+    const immPod = $("immActionPod");
+    if (immPod) {
+      immPod.classList.toggle("hidden", !isImm);
+      if (isImm) {
+        $("btnImmStartWave").classList.toggle("hidden", sim.phase === "wave");
+        $("immSkillPod").classList.toggle("hidden", sim.phase !== "wave");
+        $("immWaveBtnSub").textContent = `WAVE ${sim.save.wave}`;
+      }
+    }
+
+    const showBuildDock = !isRaid && (sim.phase === "build" || (isImm && immBuildOpen));
+    $("buildDock").classList.toggle("hidden", !showBuildDock);
+    $("waveDock").classList.toggle("hidden", isRaid || isImm || sim.phase !== "wave");
     $("raidDock").classList.toggle("hidden", !isRaid);
 
     const selActive = !!(selectedBuildingId && !isRaid && sim.buildings.some((b) => b.id === selectedBuildingId && b.hp > 0));
     const wpEl = $("wavePreview");
     if (wpEl) {
-      const showWp = !isRaid && sim.phase === "build" && !selActive && $("titleOverlay").classList.contains("hidden");
+      const showWp = !isRaid && sim.phase === "build" && !selActive && inGame && (!isImm || immBuildOpen);
       wpEl.classList.toggle("hidden", !showWp);
       if (showWp && sim.peekNextWave) {
         const w = sim.peekNextWave();
@@ -404,7 +453,7 @@
       }
     }
 
-    if (!isRaid && sim.phase === "build") {
+    if (showBuildDock) {
       $("waveBtnSub").textContent = `WAVE ${sim.save.wave}`;
       $("buildCatTabs").querySelectorAll(".cat-tab").forEach((tb) => {
         tb.classList.toggle("active", tb.dataset.cat === buildCat);
@@ -443,12 +492,17 @@
         btn.classList.toggle("active", selectedBuildType === id);
         btn.classList.toggle("poor", sim.save.gold < d.cost);
       });
-    } else if (!isRaid && sim.phase === "wave") {
+    }
+    if (!isRaid && sim.phase === "wave") {
       const left = sim.units.filter((u) => u.team === "enemy").length + sim.spawnQueue.length;
       const hd = sim.currentHeroDef();
+      const dashTxt = sim.dashCd > 0 ? `${sim.dashCd.toFixed(1)}s` : hd.skillName.split(" ")[0];
+      const metTxt = sim.meteorCd > 0 ? `${sim.meteorCd.toFixed(1)}s` : (targetingMeteor ? "TAP MAP!" : "METEOR");
+      const rageTxt = sim.rageCd > 0 ? `${sim.rageCd.toFixed(1)}s` : "RAGE";
       $("enemiesLeft").textContent = String(left);
-      $("dashLabel").textContent = sim.dashCd > 0 ? `${sim.dashCd.toFixed(1)}s` : hd.skillName.split(" ")[0];
+      $("dashLabel").textContent = dashTxt;
       $("btnDash").disabled = sim.dashCd > 0;
+      if ($("immDashLbl")) { $("immDashLbl").textContent = dashTxt; $("btnImmDash").disabled = sim.dashCd > 0; }
       // Individual controls & cooldowns for EVERY additional deployed Hero (in-place keyed update!)
       const strip = $("heroSkillStrip");
       if (strip) {
@@ -476,11 +530,13 @@
           b.querySelector(".sh-hp").style.width = `${Math.max(0, Math.round((sh.hp / sh.maxHp) * 100))}%`;
         });
       }
-      $("meteorLabel").textContent = sim.meteorCd > 0 ? `${sim.meteorCd.toFixed(1)}s` : (targetingMeteor ? "TAP MAP!" : "METEOR");
+      $("meteorLabel").textContent = metTxt;
       $("btnMeteor").disabled = sim.meteorCd > 0;
       $("btnMeteor").classList.toggle("active", targetingMeteor);
-      $("rageLabel").textContent = sim.rageCd > 0 ? `${sim.rageCd.toFixed(1)}s` : "RAGE";
+      if ($("immMetLbl")) { $("immMetLbl").textContent = metTxt; $("btnImmMeteor").disabled = sim.meteorCd > 0; $("btnImmMeteor").classList.toggle("active", targetingMeteor); }
+      $("rageLabel").textContent = rageTxt;
       $("btnRage").disabled = sim.rageCd > 0;
+      if ($("immRagLbl")) { $("immRagLbl").textContent = rageTxt; $("btnImmRage").disabled = sim.rageCd > 0; }
     } else if (isRaid) {
       const rc = $("raidCards");
       const hd = sim.currentHeroDef();
@@ -1494,26 +1550,98 @@
     $("btnPause").textContent = sim.paused ? "▶" : "⏸";
     showToast(sim.paused ? "Paused" : "Resumed");
   };
-  $("btnFullscreen").onclick = () => {
-    A.tap();
-    const req = document.documentElement.requestFullscreen;
-    if (!document.fullscreenElement) {
-      if (req) {
-        req.call(document.documentElement).then(() => {
-          $("btnFullscreen").classList.add("active");
-        }).catch(() => {
-          $("btnFullscreen").classList.remove("active");
-          showToast("Fullscreen unavailable in this window");
-        });
-      } else {
-        showToast("Fullscreen unavailable on this device");
-      }
-    } else if (document.exitFullscreen) {
-      document.exitFullscreen().then(() => {
-        $("btnFullscreen").classList.remove("active");
-      }).catch(() => {});
+  function clearSelectionState() {
+    selectedBuildType = null; selectedBuildingId = null; movingBuildingId = null;
+    dragHeroPlat = null; targetingMeteor = false; targetingRally = false;
+    ren.placingType = null; ren.movingBuilding = null; ren.selectedTile = null;
+    canvas.classList.remove("targeting");
+  }
+
+  function enterImmersiveMode() {
+    const w = window.innerWidth, h = window.innerHeight;
+    sim._lastViewW = w; sim._lastViewH = h;
+    if (sim.mode === "raid") {
+      showToast("Return to Kingdom to enter Immersive Battlefield!");
+      return;
     }
-  };
+    const ok = sim.enterImmersive(w, h);
+    if (!ok) return;
+    clearSelectionState();
+    immBuildOpen = sim.phase === "build";
+    lastSimPhase = sim.phase;
+    applyDOMAccessibility();
+    ren.resize(true);
+    syncUI();
+    const req = document.documentElement.requestFullscreen;
+    if (!document.fullscreenElement && req) {
+      req.call(document.documentElement).then(() => {
+        try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {}); } catch (_) {}
+      }).catch(() => {
+        showToast(`Immersive Battlefield (${sim.cols}×${sim.rows})`);
+      });
+    } else {
+      showToast(`Immersive Battlefield (${sim.cols}×${sim.rows})`);
+    }
+  }
+
+  function exitImmersiveMode(fromFsEvent) {
+    if (!sim.immersive) return;
+    clearSelectionState();
+    sim.exitImmersive();
+    applyDOMAccessibility();
+    ren.resize(true);
+    syncUI();
+    if (!fromFsEvent && document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) {}
+    showToast("Kingdom Island restored");
+  }
+
+  let lastFsToggleAt = 0;
+  function toggleImmersiveMode() {
+    const now = performance.now();
+    if (now - lastFsToggleAt < 300) return;
+    lastFsToggleAt = now;
+    A.tap();
+    if (sim.immersive) exitImmersiveMode(false);
+    else enterImmersiveMode();
+  }
+
+  $("btnFullscreen").onclick = toggleImmersiveMode;
+  if ($("btnImmBuildToggle")) {
+    $("btnImmBuildToggle").onclick = () => {
+      A.tap();
+      immBuildOpen = !immBuildOpen;
+      if (immBuildOpen && window.innerWidth <= 960) {
+        selectedBuildingId = null; ren.selectedTile = null;
+      }
+      syncUI();
+    };
+  }
+  if ($("btnImmStartWave")) {
+    $("btnImmStartWave").onclick = () => {
+      clearSelectionState();
+      immBuildOpen = false;
+      sim.startWave();
+      syncUI();
+    };
+  }
+  if ($("btnImmDash")) $("btnImmDash").onclick = () => { sim.triggerHeroDash(); syncUI(); };
+  if ($("btnImmMeteor")) $("btnImmMeteor").onclick = () => { if (sim.meteorCd > 0) return; targetingMeteor = !targetingMeteor; canvas.classList.toggle("targeting", targetingMeteor); if (targetingMeteor) showToast("Tap map for METEOR!"); syncUI(); };
+  if ($("btnImmRage")) $("btnImmRage").onclick = () => { sim.castRage(); syncUI(); };
+
+  document.addEventListener("fullscreenchange", () => {
+    // Keep Immersive Battlefield stable even if OS/webview exits native fullscreen; user exits explicitly via ⤢
+    document.body.dataset.hadNativeFs = document.fullscreenElement ? "1" : "0";
+    if (sim.immersive) {
+      const w = window.innerWidth, h = window.innerHeight;
+      sim._lastViewW = w; sim._lastViewH = h;
+      ren.resize(false);
+      syncUI();
+    }
+  });
+
   $("btnSelTarget").onclick = () => {
     if (!selectedBuildingId) return;
     const mode = sim.cycleTowerTarget(selectedBuildingId);
@@ -1534,7 +1662,21 @@
   $("btnSelClose").onclick = () => { selectedBuildingId = null; movingBuildingId = null; ren.movingBuilding = null; ren.selectedTile = null; syncUI(); };
   wireSettings();
 
-  window.addEventListener("resize", () => ren.resize(false));
+  function handleViewportResize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    sim._lastViewW = w; sim._lastViewH = h;
+    let dimsChanged = false;
+    if (sim.immersive && sim.mode === "home") {
+      dimsChanged = sim.resizeImmersive(w, h);
+    }
+    ren.resize(dimsChanged);
+    if (dimsChanged) {
+      selectedBuildType = null; ren.placingType = null;
+      syncUI();
+    }
+  }
+  window.addEventListener("resize", handleViewportResize);
+  window.addEventListener("orientationchange", () => setTimeout(handleViewportResize, 120));
 
   // ====== MAIN LOOP ======
   let lastT = performance.now(), uiAcc = 0;

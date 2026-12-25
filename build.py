@@ -9,6 +9,7 @@ data_files = [
     "fsm.js",
     "audio.js",
     "maps.js",
+    "adaptiveField.js",
     "sprites.js",
     "simulation.js",
     "renderer.js",

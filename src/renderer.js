@@ -56,14 +56,19 @@
       this.viewH = h;
 
       const portrait = w < h;
-      const padX = portrait ? 8 : 36;
-      const padTop = portrait ? 68 : 66;
-      const padBot = portrait ? 78 : 82;
-      const availW = Math.max(200, w - padX * 2);
-      const availH = Math.max(200, h - padTop - padBot);
-
-      const fitBoth = Math.min(availW / this.sim.cols, availH / this.sim.rows);
-      this.baseTileSize = portrait ? Math.max(20, fitBoth * 0.96) : Math.max(26, Math.min(84, fitBoth));
+      if (this.sim.immersive) {
+        // Fill 100.0% of all four screen edges (zero ocean, zero empty margins!)
+        const cover = Math.max(w / this.sim.cols, h / this.sim.rows);
+        this.baseTileSize = Math.max(24, Math.min(120, cover));
+      } else {
+        const padX = portrait ? 8 : 36;
+        const padTop = portrait ? 68 : 66;
+        const padBot = portrait ? 78 : 82;
+        const availW = Math.max(200, w - padX * 2);
+        const availH = Math.max(200, h - padTop - padBot);
+        const fitBoth = Math.min(availW / this.sim.cols, availH / this.sim.rows);
+        this.baseTileSize = portrait ? Math.max(20, fitBoth * 0.96) : Math.max(26, Math.min(84, fitBoth));
+      }
       if (resetCam) {
         this.zoom = 1.0;
         this.camX = this.sim.cols / 2;
@@ -73,20 +78,32 @@
     }
 
     updateProjection() {
-      this.tileSize = Math.max(20, Math.min(110, this.baseTileSize * this.zoom));
+      const minZoom = this.sim.immersive ? this.baseTileSize : 20;
+      this.tileSize = Math.max(minZoom, Math.min(140, this.baseTileSize * this.zoom));
       const mapW = this.sim.cols * this.tileSize;
       const mapH = this.sim.rows * this.tileSize;
-      const maxPanX = Math.max(0, (mapW - this.viewW) / (2 * this.tileSize) + 1.4);
-      const maxPanY = Math.max(0, (mapH - this.viewH) / (2 * this.tileSize) + 1.2);
-      const cx = this.sim.cols / 2, cy = this.sim.rows / 2;
-      this.camX = Math.max(cx - maxPanX, Math.min(cx + maxPanX, this.camX));
-      this.camY = Math.max(cy - maxPanY, Math.min(cy + maxPanY, this.camY));
+      if (this.sim.immersive) {
+        // Never allow panning past terrain edges into empty void!
+        const halfW = this.viewW / (2 * this.tileSize);
+        const halfH = this.viewH / (2 * this.tileSize);
+        const cx = this.sim.cols / 2, cy = this.sim.rows / 2;
+        const maxPanX = Math.max(0, mapW / (2 * this.tileSize) - halfW);
+        const maxPanY = Math.max(0, mapH / (2 * this.tileSize) - halfH);
+        this.camX = Math.max(cx - maxPanX, Math.min(cx + maxPanX, this.camX));
+        this.camY = Math.max(cy - maxPanY, Math.min(cy + maxPanY, this.camY));
+      } else {
+        const maxPanX = Math.max(0, (mapW - this.viewW) / (2 * this.tileSize) + 1.4);
+        const maxPanY = Math.max(0, (mapH - this.viewH) / (2 * this.tileSize) + 1.2);
+        const cx = this.sim.cols / 2, cy = this.sim.rows / 2;
+        this.camX = Math.max(cx - maxPanX, Math.min(cx + maxPanX, this.camX));
+        this.camY = Math.max(cy - maxPanY, Math.min(cy + maxPanY, this.camY));
+      }
       this.offsetX = Math.round(this.viewW / 2 - this.camX * this.tileSize);
       this.offsetY = Math.round(this.viewH / 2 - this.camY * this.tileSize);
     }
 
     panBy(dxPx, dyPx) { this.camX -= dxPx / this.tileSize; this.camY -= dyPx / this.tileSize; this.updateProjection(); }
-    zoomBy(mult) { this.zoom = Math.max(0.55, Math.min(2.2, this.zoom * mult)); this.updateProjection(); }
+    zoomBy(mult) { this.zoom = Math.max(this.sim.immersive ? 1.0 : 0.55, Math.min(2.2, this.zoom * mult)); this.updateProjection(); }
     recenter() { this.camX = this.sim.cols / 2; this.camY = this.sim.rows / 2; this.zoom = 1.0; this.updateProjection(); }
     screenToGrid(sx, sy) {
       const gx = (sx - this.offsetX) / this.tileSize, gy = (sy - this.offsetY) / this.tileSize;
@@ -131,11 +148,12 @@
     ensureTerrainCache(biome, keepLv) {
       const ts = 64; // crisp fixed logical unit scaled smoothly at draw time
       const bfId = this.sim.battlefield ? this.sim.battlefield.id : "emerald";
-      const key = `${this.sim.mode}_${this.sim.raidBase ? this.sim.raidBase.id : bfId}_${biome}_${keepLv >= 3 ? 3 : keepLv}`;
+      const imm = !!this.sim.immersive;
+      const key = `${imm ? `IMP_${this.sim.cols}x${this.sim.rows}` : "NORM"}_${this.sim.mode}_${this.sim.raidBase ? this.sim.raidBase.id : bfId}_${biome}_${keepLv >= 3 ? 3 : keepLv}`;
       if (this.cacheKey === key) return;
       this.cacheKey = key;
 
-      const pad = 42;
+      const pad = imm ? 0 : 42;
       const w = this.sim.cols * ts + pad * 2;
       const h = this.sim.rows * ts + pad * 2;
       this.terrainCache.width = w;
@@ -163,43 +181,72 @@
       const pal = palettes[biome] || palettes.meadow;
       const seed = biome === "meadow" ? 1.2 : (biome === "ash" ? 4.4 : 2.8);
 
-      // 1. Submerged coral shallows shelf
-      ctx.fillStyle = pal.reef;
-      this.traceIslandBlob(ctx, ts, ts * 0.65, seed);
-      ctx.fill();
+      if (imm) {
+        // FULL EDGE-TO-EDGE LANDSCAPE BATTLEFIELD (no ocean, no beach, natural cliff/forest/mountain perimeter!)
+        ctx.save();
+        const bgGrad = ctx.createRadialGradient(this.sim.cols * ts * 0.42, this.sim.rows * ts * 0.42, ts * 1.5, this.sim.cols * ts * 0.5, this.sim.rows * ts * 0.5, Math.max(w, h) * 0.65);
+        bgGrad.addColorStop(0, pal.hi);
+        bgGrad.addColorStop(0.6, pal.mid);
+        bgGrad.addColorStop(1, pal.deep);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
 
-      // 2. Stratified rocky cliff drop underneath island
-      ctx.save();
-      ctx.translate(0, ts * 0.34);
-      ctx.fillStyle = pal.cliff3;
-      this.traceIslandBlob(ctx, ts, ts * 0.14, seed);
-      ctx.fill();
-      ctx.translate(0, -ts * 0.1);
-      ctx.fillStyle = pal.cliff2;
-      this.traceIslandBlob(ctx, ts, ts * 0.14, seed);
-      ctx.fill();
-      ctx.translate(0, -ts * 0.11);
-      ctx.fillStyle = pal.cliff1;
-      this.traceIslandBlob(ctx, ts, ts * 0.14, seed);
-      ctx.fill();
-      ctx.restore();
+        // Biome terrain elevation bands & ridges around perimeter edges
+        for (let gy = 0; gy < this.sim.rows; gy++) {
+          for (let gx = 0; gx < this.sim.cols; gx++) {
+            const isRim = (gx === 0 || gx === this.sim.cols - 1 || gy === 0 || gy === this.sim.rows - 1);
+            if (isRim && this.sim.getTile(gx, gy) !== "S" && this.sim.getTile(gx, gy) !== "R") {
+              ctx.fillStyle = pal.cliff2;
+              ctx.fillRect(gx * ts, gy * ts, ts + 1, ts + 1);
+              ctx.fillStyle = pal.cliff1;
+              rr(ctx, gx * ts + 4, gy * ts + 4, ts - 8, ts - 10, 10);
+              ctx.fill();
+              ctx.fillStyle = pal.deep;
+              ctx.beginPath();
+              ctx.arc(gx * ts + ts * 0.5, gy * ts + ts * 0.48, ts * 0.34, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+      } else {
+        // 1. Submerged coral shallows shelf
+        ctx.fillStyle = pal.reef;
+        this.traceIslandBlob(ctx, ts, ts * 0.65, seed);
+        ctx.fill();
 
-      // 3. Golden sandy beach rim
-      ctx.fillStyle = pal.sand;
-      this.traceIslandBlob(ctx, ts, ts * 0.13, seed);
-      ctx.fill();
+        // 2. Stratified rocky cliff drop underneath island
+        ctx.save();
+        ctx.translate(0, ts * 0.34);
+        ctx.fillStyle = pal.cliff3;
+        this.traceIslandBlob(ctx, ts, ts * 0.14, seed);
+        ctx.fill();
+        ctx.translate(0, -ts * 0.1);
+        ctx.fillStyle = pal.cliff2;
+        this.traceIslandBlob(ctx, ts, ts * 0.14, seed);
+        ctx.fill();
+        ctx.translate(0, -ts * 0.11);
+        ctx.fillStyle = pal.cliff1;
+        this.traceIslandBlob(ctx, ts, ts * 0.14, seed);
+        ctx.fill();
+        ctx.restore();
 
-      // 4. Main organic painted meadow plateau (clipped for soft washes & textures!)
-      ctx.save();
-      this.traceIslandBlob(ctx, ts, -ts * 0.04, seed);
-      ctx.clip();
+        // 3. Golden sandy beach rim
+        ctx.fillStyle = pal.sand;
+        this.traceIslandBlob(ctx, ts, ts * 0.13, seed);
+        ctx.fill();
 
-      const bgGrad = ctx.createRadialGradient(this.sim.cols * ts * 0.35, this.sim.rows * ts * 0.25, ts, this.sim.cols * ts * 0.5, this.sim.rows * ts * 0.5, this.sim.cols * ts * 0.58);
-      bgGrad.addColorStop(0, pal.hi);
-      bgGrad.addColorStop(0.55, pal.mid);
-      bgGrad.addColorStop(1, pal.deep);
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(-pad, -pad, w, h);
+        // 4. Main organic painted meadow plateau (clipped for soft washes & textures!)
+        ctx.save();
+        this.traceIslandBlob(ctx, ts, -ts * 0.04, seed);
+        ctx.clip();
+
+        const bgGrad = ctx.createRadialGradient(this.sim.cols * ts * 0.35, this.sim.rows * ts * 0.25, ts, this.sim.cols * ts * 0.5, this.sim.rows * ts * 0.5, this.sim.cols * ts * 0.58);
+        bgGrad.addColorStop(0, pal.hi);
+        bgGrad.addColorStop(0.55, pal.mid);
+        bgGrad.addColorStop(1, pal.deep);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(-pad, -pad, w, h);
+      }
 
       // Soft painterly meadow patches (NO sharp square edges!)
       for (let i = 0; i < 48; i++) {
@@ -275,113 +322,135 @@
         }
       }
 
-      // Evolving Royal Courtyard Plaza around Keep (Lv.2+ paved circle, Lv.3+ gilded sun compass!)
-      if (this.sim.mode === "home" && keepLv >= 2) {
-        const kx = 7.5 * ts, ky = 4.5 * ts;
-        ctx.fillStyle = "rgba(235,222,190,0.92)";
+      // Evolving Royal Courtyard Plaza around dynamic Keep position!
+      const keepEnt = this.sim.getKeep ? this.sim.getKeep("player") : null;
+      if (this.sim.mode === "home" && keepEnt && (keepLv >= 2 || imm)) {
+        const kx = keepEnt.x * ts, ky = keepEnt.y * ts;
+        ctx.fillStyle = "rgba(235,222,190,0.88)";
         ctx.strokeStyle = keepLv >= 3 ? "rgba(217,119,6,0.65)" : "rgba(120,104,80,0.5)";
         ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.ellipse(kx, ky, ts * 1.65, ts * 1.38, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(kx, ky, ts * 1.55, ts * 1.32, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         if (keepLv >= 3) {
           ctx.strokeStyle = "rgba(250,204,21,0.55)";
           ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.ellipse(kx, ky, ts * 1.3, ts * 1.08, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(kx, ky, ts * 1.24, ts * 1.04, 0, 0, Math.PI * 2); ctx.stroke();
         }
       }
 
-      // Ancient Sunstone Ruin landmark in the northwest grove + Golden Wheat Farm + Stream feeding southern waterfall!
-      if (this.sim.mode === "home") {
-        // Soft elevated grassy terrace under NW ruin
-        ctx.fillStyle = "rgba(42,88,36,0.22)";
-        ctx.beginPath(); ctx.ellipse(2.6 * ts, 2.55 * ts, ts * 1.35, ts * 0.78, -0.1, 0, Math.PI * 2); ctx.fill();
-        const rx = 2.6 * ts, ry = 2.5 * ts;
-        ctx.fillStyle = "rgba(20,38,24,0.28)";
-        ctx.beginPath(); ctx.ellipse(rx, ry + ts * 0.18, ts * 0.72, ts * 0.34, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#9ca3af";
-        rr(ctx, rx - ts * 0.45, ry - ts * 0.48, ts * 0.18, ts * 0.56, 3); ctx.fill();
-        rr(ctx, rx + ts * 0.27, ry - ts * 0.42, ts * 0.18, ts * 0.5, 3); ctx.fill();
-        ctx.fillStyle = "#cbd5e1";
-        rr(ctx, rx - ts * 0.52, ry - ts * 0.62, ts * 1.04, ts * 0.16, 4); ctx.fill();
-        ctx.fillStyle = "rgba(56,189,248,0.65)";
-        ctx.beginPath(); ctx.arc(rx, ry - ts * 0.54, 4, 0, Math.PI * 2); ctx.fill();
-
-        // Sparkling meadow stream winding south into the waterfall + arched timber footbridge!
-        ctx.save();
-        ctx.strokeStyle = "#38bdf8";
-        ctx.lineCap = "round";
-        ctx.lineWidth = ts * 0.42;
-        ctx.beginPath();
-        ctx.moveTo(3.4 * ts, 5.2 * ts);
-        ctx.quadraticCurveTo(3.8 * ts, 7.1 * ts, 4.2 * ts, 9.1 * ts);
-        ctx.stroke();
-        ctx.strokeStyle = "rgba(224,242,254,0.45)";
-        ctx.lineWidth = ts * 0.14;
-        ctx.beginPath();
-        ctx.moveTo(3.4 * ts, 5.2 * ts);
-        ctx.quadraticCurveTo(3.8 * ts, 7.1 * ts, 4.2 * ts, 9.1 * ts);
-        ctx.stroke();
-        // Arched wooden footbridge crossing stream
-        ctx.fillStyle = "#7c4a26";
-        ctx.strokeStyle = "#3b2312";
-        ctx.lineWidth = 2;
-        rr(ctx, 3.4 * ts, 6.72 * ts, ts * 0.85, ts * 0.42, 6); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#a66f3e";
-        for (let i = 0; i < 4; i++) ctx.fillRect(3.48 * ts + i * ts * 0.18, 6.76 * ts, ts * 0.12, ts * 0.34);
-        ctx.restore();
-
-        // Sunlit golden wheat farm patch (tended by the Farmer citizen, clear of tree at 11,6!)
-        const fx = 12.12 * ts, fy = 6.02 * ts, fw = ts * 1.65, fh = ts * 1.12;
-        ctx.fillStyle = "#6e4e2d";
-        ctx.strokeStyle = "#4d351c";
-        ctx.lineWidth = 3;
-        rr(ctx, fx, fy, fw, fh, 10); ctx.fill(); ctx.stroke();
-        for (let row = 0; row < 4; row++) {
-          ctx.fillStyle = row % 2 === 0 ? "#facc15" : "#eab308";
-          for (let col = 0; col < 7; col++) {
-            const wx = fx + 14 + col * (fw - 28) / 6;
-            const wy = fy + 12 + row * (fh - 24) / 3;
-            ctx.beginPath(); ctx.ellipse(wx, wy, 6, 4, 0.25, 0, Math.PI * 2); ctx.fill();
+      if (imm) {
+        // Subtle recessed stone tower build-pads right beside chokepoint bends!
+        (this.sim.buildPads || []).forEach((bp) => {
+          const px = (bp.x + 0.5) * ts, py = (bp.y + 0.5) * ts;
+          ctx.fillStyle = "rgba(241,245,249,0.22)";
+          ctx.strokeStyle = "rgba(250,204,21,0.45)";
+          ctx.lineWidth = 2;
+          rr(ctx, px - ts * 0.4, py - ts * 0.4, ts * 0.8, ts * 0.8, 9);
+          ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = "rgba(255,255,255,0.28)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(px, py, ts * 0.22, 0, Math.PI * 2); ctx.stroke();
+        });
+        // Stone Enemy Portal Gateways along 'S' spawn points (NO ocean docks!)
+        for (let gy = 0; gy < this.sim.rows; gy++) {
+          for (let gx = 0; gx < this.sim.cols; gx++) {
+            if (this.sim.getTile(gx, gy) !== "S") continue;
+            const x = gx * ts, y = gy * ts;
+            ctx.fillStyle = "rgba(225,29,72,0.26)";
+            rr(ctx, x + 3, y + 3, ts - 6, ts - 6, 8); ctx.fill();
+            ctx.fillStyle = pal.cliff2;
+            ctx.fillRect(x + 4, y + 2, 10, ts - 4);
+            ctx.fillStyle = "#e11d48";
+            ctx.beginPath(); ctx.moveTo(x + 14, y + 10); ctx.lineTo(x + 36, y + 18); ctx.lineTo(x + 14, y + 26); ctx.closePath(); ctx.fill();
           }
         }
-        // Wooden fence posts around farm edge
-        ctx.fillStyle = "#5c3a1e";
-        for (let i = 0; i <= 4; i++) {
-          ctx.fillRect(fx + i * (fw / 4) - 3, fy - 5, 6, 10);
-          ctx.fillRect(fx + i * (fw / 4) - 3, fy + fh - 5, 6, 10);
-        }
-      }
+        ctx.restore();
+      } else {
+        // Ancient Sunstone Ruin landmark in the northwest grove + Golden Wheat Farm + Stream feeding southern waterfall!
+        if (this.sim.mode === "home") {
+          ctx.fillStyle = "rgba(42,88,36,0.22)";
+          ctx.beginPath(); ctx.ellipse(2.6 * ts, 2.55 * ts, ts * 1.35, ts * 0.78, -0.1, 0, Math.PI * 2); ctx.fill();
+          const rx = 2.6 * ts, ry = 2.5 * ts;
+          ctx.fillStyle = "rgba(20,38,24,0.28)";
+          ctx.beginPath(); ctx.ellipse(rx, ry + ts * 0.18, ts * 0.72, ts * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#9ca3af";
+          rr(ctx, rx - ts * 0.45, ry - ts * 0.48, ts * 0.18, ts * 0.56, 3); ctx.fill();
+          rr(ctx, rx + ts * 0.27, ry - ts * 0.42, ts * 0.18, ts * 0.5, 3); ctx.fill();
+          ctx.fillStyle = "#cbd5e1";
+          rr(ctx, rx - ts * 0.52, ry - ts * 0.62, ts * 1.04, ts * 0.16, 4); ctx.fill();
+          ctx.fillStyle = "rgba(56,189,248,0.65)";
+          ctx.beginPath(); ctx.arc(rx, ry - ts * 0.54, 4, 0, Math.PI * 2); ctx.fill();
 
-      // Soft cliff-rim hanging emerald vines
-      ctx.fillStyle = pal.deep;
-      for (let i = 0; i < 14; i++) {
-        const vx = (2.2 + i * 0.9) * ts;
-        const vy = (this.sim.rows - 1.05) * ts;
-        ctx.beginPath(); ctx.arc(vx, vy, ts * 0.16, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
-
-      // 5. Wooden Harbor Docks & Piers along 'S' spawn points
-      for (let gy = 0; gy < this.sim.rows; gy++) {
-        for (let gx = 0; gx < this.sim.cols; gx++) {
-          if (this.sim.getTile(gx, gy) !== "S") continue;
-          const x = gx * ts, y = gy * ts;
-          ctx.fillStyle = "rgba(8,36,52,0.4)";
-          rr(ctx, x + 2, y + 6, ts - 4, ts - 2, 6); ctx.fill();
-          ctx.fillStyle = "#6e4323";
-          rr(ctx, x + 4, y + 2, ts - 8, ts - 4, 5); ctx.fill();
+          ctx.save();
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineCap = "round";
+          ctx.lineWidth = ts * 0.42;
+          ctx.beginPath();
+          ctx.moveTo(3.4 * ts, 5.2 * ts);
+          ctx.quadraticCurveTo(3.8 * ts, 7.1 * ts, 4.2 * ts, 9.1 * ts);
+          ctx.stroke();
+          ctx.strokeStyle = "rgba(224,242,254,0.45)";
+          ctx.lineWidth = ts * 0.14;
+          ctx.beginPath();
+          ctx.moveTo(3.4 * ts, 5.2 * ts);
+          ctx.quadraticCurveTo(3.8 * ts, 7.1 * ts, 4.2 * ts, 9.1 * ts);
+          ctx.stroke();
+          ctx.fillStyle = "#7c4a26";
+          ctx.strokeStyle = "#3b2312";
+          ctx.lineWidth = 2;
+          rr(ctx, 3.4 * ts, 6.72 * ts, ts * 0.85, ts * 0.42, 6); ctx.fill(); ctx.stroke();
           ctx.fillStyle = "#a66f3e";
-          for (let p = 0; p < 5; p++) ctx.fillRect(x + 7, y + 5 + p * (ts / 5.2), ts - 14, ts / 7.5);
-          ctx.fillStyle = "#4d2f18";
-          ctx.beginPath(); ctx.arc(x + 9, y + 9, 4, 0, Math.PI * 2); ctx.arc(x + ts - 9, y + 9, 4, 0, Math.PI * 2);
-          ctx.arc(x + 9, y + ts - 9, 4, 0, Math.PI * 2); ctx.arc(x + ts - 9, y + ts - 9, 4, 0, Math.PI * 2); ctx.fill();
-        }
-      }
+          for (let i = 0; i < 4; i++) ctx.fillRect(3.48 * ts + i * ts * 0.18, 6.76 * ts, ts * 0.12, ts * 0.34);
+          ctx.restore();
 
-      // Soft rim highlight on top coastline
-      ctx.strokeStyle = "rgba(255,255,240,0.22)";
-      ctx.lineWidth = 3;
-      this.traceIslandBlob(ctx, ts, -ts * 0.04, seed);
-      ctx.stroke();
+          const fx = 12.12 * ts, fy = 6.02 * ts, fw = ts * 1.65, fh = ts * 1.12;
+          ctx.fillStyle = "#6e4e2d";
+          ctx.strokeStyle = "#4d351c";
+          ctx.lineWidth = 3;
+          rr(ctx, fx, fy, fw, fh, 10); ctx.fill(); ctx.stroke();
+          for (let row = 0; row < 4; row++) {
+            ctx.fillStyle = row % 2 === 0 ? "#facc15" : "#eab308";
+            for (let col = 0; col < 7; col++) {
+              const wx = fx + 14 + col * (fw - 28) / 6;
+              const wy = fy + 12 + row * (fh - 24) / 3;
+              ctx.beginPath(); ctx.ellipse(wx, wy, 6, 4, 0.25, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+          ctx.fillStyle = "#5c3a1e";
+          for (let i = 0; i <= 4; i++) {
+            ctx.fillRect(fx + i * (fw / 4) - 3, fy - 5, 6, 10);
+            ctx.fillRect(fx + i * (fw / 4) - 3, fy + fh - 5, 6, 10);
+          }
+        }
+
+        ctx.fillStyle = pal.deep;
+        for (let i = 0; i < 14; i++) {
+          const vx = (2.2 + i * 0.9) * ts;
+          const vy = (this.sim.rows - 1.05) * ts;
+          ctx.beginPath(); ctx.arc(vx, vy, ts * 0.16, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+
+        for (let gy = 0; gy < this.sim.rows; gy++) {
+          for (let gx = 0; gx < this.sim.cols; gx++) {
+            if (this.sim.getTile(gx, gy) !== "S") continue;
+            const x = gx * ts, y = gy * ts;
+            ctx.fillStyle = "rgba(8,36,52,0.4)";
+            rr(ctx, x + 2, y + 6, ts - 4, ts - 2, 6); ctx.fill();
+            ctx.fillStyle = "#6e4323";
+            rr(ctx, x + 4, y + 2, ts - 8, ts - 4, 5); ctx.fill();
+            ctx.fillStyle = "#a66f3e";
+            for (let p = 0; p < 5; p++) ctx.fillRect(x + 7, y + 5 + p * (ts / 5.2), ts - 14, ts / 7.5);
+            ctx.fillStyle = "#4d2f18";
+            ctx.beginPath(); ctx.arc(x + 9, y + 9, 4, 0, Math.PI * 2); ctx.arc(x + ts - 9, y + 9, 4, 0, Math.PI * 2);
+            ctx.arc(x + 9, y + ts - 9, 4, 0, Math.PI * 2); ctx.arc(x + ts - 9, y + ts - 9, 4, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        ctx.strokeStyle = "rgba(255,255,240,0.22)";
+        ctx.lineWidth = 3;
+        this.traceIslandBlob(ctx, ts, -ts * 0.04, seed);
+        ctx.stroke();
+      }
 
       ctx.restore();
     }
@@ -412,31 +481,39 @@
         ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
       }
 
-      // 1. Rich Sunlit-to-Twilight Ocean Backdrop
-      const seaGrad = ctx.createLinearGradient(0, 0, 0, this.viewH);
-      seaGrad.addColorStop(0, nightAmt > 0.5 ? "#123f60" : "#1ca0cc");
-      seaGrad.addColorStop(0.55, nightAmt > 0.5 ? "#0d2d47" : "#12759e");
-      seaGrad.addColorStop(1, nightAmt > 0.5 ? "#091e30" : "#0b4e6e");
-      ctx.fillStyle = seaGrad;
-      ctx.fillRect(0, 0, this.viewW, this.viewH);
+      const imm = !!s.immersive;
+      if (imm) {
+        // Fill background strictly with matching biome earth color (zero blue ocean flash!)
+        const edgeBg = { meadow: "#437d32", emerald: "#34692b", forest: "#315e2a", frozen: "#b9d4ec", desert: "#b58240", highland: "#3d5e35", volcanic: "#2e201c", ash: "#47372b", haunted: "#1e2e28", coastal: "#437d35", ruins: "#34523f", capital: "#324f31", storm: "#284045" };
+        ctx.fillStyle = edgeBg[biome] || "#34692b";
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
+      } else {
+        // 1. Rich Sunlit-to-Twilight Ocean Backdrop
+        const seaGrad = ctx.createLinearGradient(0, 0, 0, this.viewH);
+        seaGrad.addColorStop(0, nightAmt > 0.5 ? "#123f60" : "#1ca0cc");
+        seaGrad.addColorStop(0.55, nightAmt > 0.5 ? "#0d2d47" : "#12759e");
+        seaGrad.addColorStop(1, nightAmt > 0.5 ? "#091e30" : "#0b4e6e");
+        ctx.fillStyle = seaGrad;
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
 
-      // Gentle ocean wave glints
-      ctx.strokeStyle = `rgba(255,255,255,${nightAmt > 0.5 ? 0.08 : 0.16})`;
-      ctx.lineWidth = 2;
-      const glintCount = balanced ? 14 : 28;
-      for (let i = 0; i < glintCount; i++) {
-        const wx = ((i * 173 + t * (14 + (i % 4) * 5)) % (this.viewW + 140)) - 70;
-        const wy = (i * 97) % this.viewH;
-        const wl = 24 + (i % 5) * 16;
-        ctx.beginPath(); ctx.moveTo(wx, wy); ctx.quadraticCurveTo(wx + wl * 0.5, wy - 4, wx + wl, wy); ctx.stroke();
+        // Gentle ocean wave glints
+        ctx.strokeStyle = `rgba(255,255,255,${nightAmt > 0.5 ? 0.08 : 0.16})`;
+        ctx.lineWidth = 2;
+        const glintCount = balanced ? 14 : 28;
+        for (let i = 0; i < glintCount; i++) {
+          const wx = ((i * 173 + t * (14 + (i % 4) * 5)) % (this.viewW + 140)) - 70;
+          const wy = (i * 97) % this.viewH;
+          const wl = 24 + (i % 5) * 16;
+          ctx.beginPath(); ctx.moveTo(wx, wy); ctx.quadraticCurveTo(wx + wl * 0.5, wy - 4, wx + wl, wy); ctx.stroke();
+        }
+
+        // Merchant caravel ship cruising across the sea horizon!
+        if (s.ship) this.drawShip(s.ship, t);
       }
 
-      // Merchant caravel ship cruising across the sea horizon!
-      if (s.ship) this.drawShip(s.ship, t);
-
-      // Soft drifting cloud shadows over ocean
+      // Soft drifting cloud shadows
       if (!balanced) {
-        ctx.fillStyle = "rgba(255,255,255,0.12)";
+        ctx.fillStyle = imm ? "rgba(15,23,42,0.06)" : "rgba(255,255,255,0.12)";
         for (let c = 0; c < 4; c++) {
           const cx = ((c * 340 + t * (11 + c * 3)) % (this.viewW + 260)) - 130;
           const cy = 90 + c * (this.viewH * 0.22);
@@ -444,26 +521,26 @@
         }
       }
 
-      // Animated breathing sea-foam ring around the organic island
       const scale = ts / 64;
-      ctx.save();
-      ctx.translate(this.offsetX, this.offsetY);
-      ctx.scale(scale, scale);
-      ctx.fillStyle = `rgba(220,250,255,${0.26 + Math.sin(t * 2.1) * 0.08})`;
-      this.traceIslandBlob(ctx, 64, 15 + Math.sin(t * 2.1) * 4, biome === "meadow" ? 1.2 : (biome === "ash" ? 4.4 : 2.8));
-      ctx.fill();
-      ctx.restore();
+      if (!imm) {
+        ctx.save();
+        ctx.translate(this.offsetX, this.offsetY);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = `rgba(220,250,255,${0.26 + Math.sin(t * 2.1) * 0.08})`;
+        this.traceIslandBlob(ctx, 64, 15 + Math.sin(t * 2.1) * 4, biome === "meadow" ? 1.2 : (biome === "ash" ? 4.4 : 2.8));
+        ctx.fill();
+        ctx.restore();
+      }
 
-      // 2. Blit Offscreen Painted Organic Island Cache!
-      const padPx = 42 * scale;
+      // 2. Blit Offscreen Painted Terrain Cache!
+      const padPx = (imm ? 0 : 42) * scale;
       ctx.drawImage(this.terrainCache, this.offsetX - padPx, this.offsetY - padPx, this.terrainCache.width * scale, this.terrainCache.height * scale);
 
-      // 3. Animated Cascading Waterfall along the Southern Cliffside + Rising Foam Mist!
-      this.drawWaterfall(4.2, 8.95, t);
-
-      // 4. Bobbing Fishing Boat moored beside the Southern Pier & Spinning Windmill by Wheat Farm!
-      this.drawFishingBoat(8.75, 9.25, t, nightAmt);
-      if (s.mode === "home") this.drawWindmill(12.95, 5.75, t);
+      if (!imm) {
+        this.drawWaterfall(4.2, 8.95, t);
+        this.drawFishingBoat(8.75, 9.25, t, nightAmt);
+        if (s.mode === "home") this.drawWindmill(12.95, 5.75, t);
+      }
       // Scorched rubble scars under destroyed buildings
       s.buildings.forEach((b) => {
         if (b.hp > 0) return;
@@ -620,8 +697,9 @@
 
       // 10. Depth-Sorted Drawables (Guardians roam inside physical biome habitats!)
       const drawList = [];
-      if (s.mode === "home" && M.PEDESTAL_SPOTS) {
-        M.PEDESTAL_SPOTS.forEach((sp, i) => {
+      if (s.mode === "home") {
+        const peds = s.activePedestalSpots ? s.activePedestalSpots() : (M.PEDESTAL_SPOTS || []);
+        peds.forEach((sp, i) => {
           const gid = s.save.pedestals && s.save.pedestals[i];
           const g = gid ? s.guardianDef(gid) : null;
           drawList.push({ y: sp.y + 0.35, fn: () => this.drawPedestal(sp.x + 0.5, sp.y + 0.5, g, t + i * 1.4, gid ? s.guardianEvo(gid) : 1) });
@@ -631,7 +709,9 @@
         drawList.push({ y: 4.9, fn: () => this.drawPedestal(8.5, 4.5, g, t, 1) });
       }
       if (s.mode === "home") {
-        [{ x: 6.1, y: 3.1 }, { x: 8.9, y: 3.1 }, { x: 6.1, y: 5.9 }, { x: 8.9, y: 5.9 }].forEach((ln) => {
+        const kp = s.getKeep ? s.getKeep("player") : null;
+        const lx = kp ? kp.x : 7.5, ly = kp ? kp.y : 4.5;
+        [{ x: lx - 1.4, y: ly - 1.4 }, { x: lx + 1.4, y: ly - 1.4 }, { x: lx - 1.4, y: ly + 1.4 }, { x: lx + 1.4, y: ly + 1.4 }].forEach((ln) => {
           drawList.push({ y: ln.y, fn: () => this.drawLantern(ln.x, ln.y, t, Math.max(nightAmt, duskAmt)) });
         });
         s.villagers.forEach((v) => drawList.push({ y: v.y, fn: () => this.drawVillager(v, t, nightAmt) }));

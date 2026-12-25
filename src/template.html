@@ -52,7 +52,7 @@
 
     <!-- Clean Diegetic HUD (SVG icons, zero destructive reset here!) -->
     <header id="hudTop" class="hud-top hidden">
-      <div class="hud-group">
+      <div class="hud-group hud-left">
         <div class="pill gold-pill">
           <span class="ico" id="icoGold"></span>
           <strong id="hudGold">180</strong>
@@ -78,7 +78,14 @@
         </div>
       </div>
 
-      <div class="hud-group">
+      <!-- Immersive Mode Top-Center Status (Wave Progress + Live Enemy Count) -->
+      <div id="immTopCenter" class="imm-top-center hidden">
+        <span id="immWaveLbl" class="imm-wave-lbl">WAVE 1</span>
+        <span id="immEnemyLbl" class="imm-enemy-lbl">8 FOES</span>
+        <span id="immFieldTag" class="imm-field-tag">18×10</span>
+      </div>
+
+      <div class="hud-group hud-right">
         <button id="btnOpenRaid" class="hud-btn map-btn" type="button"><span id="icoMap"></span><span>MAP</span></button>
         <button id="btnOpenDrop" class="hud-btn relic-btn" type="button"><span id="icoDrop"></span><span>RELICS</span><span id="dropBadge" class="mini-badge hidden">1</span></button>
         <button id="btnOpenArmy" class="hud-btn royal-btn" type="button"><span id="icoHero"></span><span>HEROES</span><span id="armyDot" class="dot hidden"></span></button>
@@ -86,7 +93,7 @@
         <button id="btnQuests" class="hud-icon" type="button" title="Missions & Modes" style="position:relative;"><span id="icoQuest"></span><span id="questDot" class="dot hidden"></span></button>
         <button id="btnPause" class="hud-icon" type="button" title="Pause / Resume">⏸</button>
         <button id="btnSpeed" class="hud-icon speed-btn" type="button" title="Toggle 1x/2x Speed">1×</button>
-        <button id="btnFullscreen" class="hud-icon" type="button" title="Fullscreen">⛶</button>
+        <button id="btnFullscreen" class="hud-icon" type="button" title="Immersive Fullscreen Battlefield">⛶</button>
         <button id="btnSettings" class="hud-icon" type="button" title="Settings &amp; Renderer"></button>
       </div>
     </header>
@@ -107,6 +114,11 @@
         <button id="btnSelClose" class="btn-ghost-sm" type="button">✕</button>
       </div>
     </div>
+
+    <!-- Bottom-Left Collapsible Build Toggle (Immersive Landscape Mode!) -->
+    <button id="btnImmBuildToggle" class="imm-build-toggle hidden" type="button" title="Toggle Build Drawer">
+      <span>⚒</span><strong>BUILD</strong>
+    </button>
 
     <!-- Bottom Contextual Dock -->
     <footer id="hudBottom" class="hud-bottom hidden">
@@ -148,6 +160,19 @@
         <button id="btnExitRaid" class="btn-red-sm big-exit" type="button">HOME</button>
       </div>
     </footer>
+
+    <!-- Bottom-Right Thumb Combat & Launch Pod (Immersive Landscape Mode!) -->
+    <div id="immActionPod" class="imm-action-pod hidden">
+      <button id="btnImmStartWave" class="imm-launch-btn" type="button">
+        <small id="immWaveBtnSub">WAVE 1</small>
+        <strong>DEFEND ▸</strong>
+      </button>
+      <div id="immSkillPod" class="imm-skill-pod hidden">
+        <button id="btnImmDash" class="btn-skill imm-pwr" type="button"><strong id="immDashLbl">SKILL</strong></button>
+        <button id="btnImmMeteor" class="btn-skill meteor-btn imm-pwr" type="button"><strong id="immMetLbl">METEOR</strong></button>
+        <button id="btnImmRage" class="btn-skill rage-btn imm-pwr" type="button"><strong id="immRagLbl">RAGE</strong></button>
+      </div>
+    </div>
 
     <!-- Modal 1: Illustrated Archipelago World Map & Pre-Battle Scout -->
     <div id="raidModal" class="modal-bg">
